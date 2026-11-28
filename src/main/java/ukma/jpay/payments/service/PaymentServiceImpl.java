@@ -1,5 +1,7 @@
 package ukma.jpay.payments.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,8 @@ import java.util.UUID;
 @Service
 class PaymentServiceImpl implements PaymentService {
 
+    private static final Logger log = LoggerFactory.getLogger(PaymentServiceImpl.class);
+
     private final PaymentRepository paymentRepository;
     private final MerchantRepository merchantRepository;
     private final PaymentProviderRepository providerRepository;
@@ -49,6 +53,8 @@ class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public Payment create(UUID merchantId, BigDecimal amount, String currency, String merchantReference) {
+        log.debug("Creating payment: merchantId={}, amount={} {}, reference={}",
+                merchantId, amount, currency, merchantReference);
         if (!merchantRepository.existsById(merchantId)) {
             throw new MerchantNotFoundException(merchantId);
         }
@@ -60,6 +66,8 @@ class PaymentServiceImpl implements PaymentService {
                 .filter(client -> client.supports(currency))
                 .findFirst()
                 .orElseThrow(() -> new UnsupportedCurrencyException(currency));
+        log.debug("Selected provider {} for currency {} (enabled for merchant: {})",
+                provider.providerId(), currency, enabledProviderIds);
 
         Payment payment = new Payment(
                 UUID.randomUUID(),
@@ -77,6 +85,8 @@ class PaymentServiceImpl implements PaymentService {
         paymentRepository.save(processing);
         eventPublisher.publishEvent(new PaymentStatusChanged(
                 processing.id(), TransactionStatus.INITIATED, TransactionStatus.PROCESSING));
+        log.debug("Payment saved: id={}, status={}, provider={}",
+                processing.id(), processing.status(), processing.providerId());
 
         return processing;
     }
