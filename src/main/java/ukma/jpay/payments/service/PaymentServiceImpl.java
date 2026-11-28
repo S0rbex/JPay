@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
 import ukma.jpay.payments.domain.PaymentStatusChanged;
@@ -52,6 +53,7 @@ class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    @AuditAction("PAYMENT_CREATE")
     public Payment create(UUID merchantId, BigDecimal amount, String currency, String merchantReference) {
         log.debug("Creating payment: merchantId={}, amount={} {}, reference={}",
                 merchantId, amount, currency, merchantReference);
@@ -105,6 +107,7 @@ class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    @AuditAction("PAYMENT_UPDATE_REFERENCE")
     public Payment updateReference(UUID paymentId, String merchantReference) {
         Payment current = get(paymentId);
         return paymentRepository.save(new Payment(
@@ -114,6 +117,7 @@ class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    @AuditAction("PAYMENT_DELETE")
     public void delete(UUID paymentId) {
         Payment current = get(paymentId);
         if (current.status() != TransactionStatus.FAILED) {
@@ -124,6 +128,7 @@ class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
+    @AuditAction("PAYMENT_UPDATE_STATUS")
     public void updateStatus(UUID paymentId, String providerId, TransactionStatus status) {
         Payment current = get(paymentId);
         if (!current.providerId().equals(providerId)) {

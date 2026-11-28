@@ -3,6 +3,7 @@ package ukma.jpay.payments.service;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.PaymentProvider;
 import ukma.jpay.payments.error.DuplicateProviderException;
 import ukma.jpay.payments.error.ProviderNotFoundException;
@@ -33,6 +34,7 @@ class ProviderServiceImpl implements ProviderService {
 
     @Override
     @Transactional
+    @AuditAction("PROVIDER_CREATE")
     public PaymentProvider create(String id, String name, int priority) {
         if (providers.existsById(id)) {
             throw new DuplicateProviderException(id);
@@ -56,6 +58,7 @@ class ProviderServiceImpl implements ProviderService {
 
     @Override
     @Transactional
+    @AuditAction("PROVIDER_UPDATE")
     public PaymentProvider update(String providerId, String name, int priority) {
         PaymentProviderEntity provider = find(providerId);
         provider.update(name, priority);
@@ -64,6 +67,7 @@ class ProviderServiceImpl implements ProviderService {
 
     @Override
     @Transactional
+    @AuditAction("PROVIDER_DELETE")
     public void delete(String providerId) {
         PaymentProviderEntity provider = find(providerId);
         if (payments.existsByProviderId(providerId)

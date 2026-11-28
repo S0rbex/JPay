@@ -2,6 +2,7 @@ package ukma.jpay.payments.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.Merchant;
 import ukma.jpay.payments.error.DuplicateMerchantEmailException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
@@ -38,6 +39,7 @@ class MerchantServiceImpl implements MerchantService {
 
     @Override
     @Transactional
+    @AuditAction("MERCHANT_CREATE")
     public Merchant create(String name, String contactEmail, String defaultCurrency,
                            List<String> providerIds) {
         String email = normalize(contactEmail);
@@ -63,6 +65,7 @@ class MerchantServiceImpl implements MerchantService {
 
     @Override
     @Transactional
+    @AuditAction("MERCHANT_UPDATE")
     public Merchant update(UUID merchantId, String name, String contactEmail, String defaultCurrency,
                            List<String> providerIds) {
         MerchantEntity merchant = find(merchantId);
@@ -83,6 +86,7 @@ class MerchantServiceImpl implements MerchantService {
 
     @Override
     @Transactional
+    @AuditAction("MERCHANT_DELETE")
     public void delete(UUID merchantId) {
         MerchantEntity merchant = find(merchantId);
         if (payments.existsByMerchantId(merchantId)) {

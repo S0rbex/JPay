@@ -2,6 +2,7 @@ package ukma.jpay.payments.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.PaymentAttempt;
 import ukma.jpay.payments.error.AttemptNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
@@ -33,6 +34,7 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
 
     @Override
     @Transactional
+    @AuditAction("ATTEMPT_CREATE")
     public PaymentAttempt create(UUID paymentId, String providerId, AttemptResult result) {
         PaymentEntity payment = payments.findById(paymentId)
                 .orElseThrow(() -> new PaymentNotFoundException(paymentId));
@@ -64,6 +66,7 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
 
     @Override
     @Transactional
+    @AuditAction("ATTEMPT_UPDATE_RESULT")
     public PaymentAttempt updateResult(UUID paymentId, UUID attemptId, AttemptResult result) {
         requirePayment(paymentId);
         PaymentAttemptEntity attempt = find(paymentId, attemptId);
@@ -73,6 +76,7 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
 
     @Override
     @Transactional
+    @AuditAction("ATTEMPT_DELETE")
     public void delete(UUID paymentId, UUID attemptId) {
         requirePayment(paymentId);
         PaymentAttemptEntity attempt = find(paymentId, attemptId);
