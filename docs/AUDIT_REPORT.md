@@ -1,30 +1,27 @@
 # JPay: аспектний аудит бізнес-операцій — звіт
 
-Підсистема аудиту записує кожен виклик бізнес-методу в таблицю `audit_log`: хто, який метод, з якими аргументами,
-що повернув або який виняток кинув і коли. Завдання з 6 пунктів; пункти 1–3 зробив Rodion Shapoval, пункти 4–6 —
-Vitalii Martynyshyn. Нижче повний опис.
+Підсистема аудиту пише кожен виклик бізнес-методу в таблицю `audit_log`: хто, який метод, з якими аргументами, що
+повернув або який виняток кинув і коли.
 
 ## 1. Файли
 
-| Файл | Що робить |
+| Файл | Призначення |
 |---|---|
-| `src/main/java/ukma/jpay/audit/AuditAction.java` | Анотація `@AuditAction`. `value` — назва операції (`"PAYMENT_CREATE"`); без неї береться `Клас.метод` |
-| `src/main/java/ukma/jpay/audit/AuditAspect.java` | Аспект з порадою `@Around`: користувач, метод, аргументи, результат, виняток, час |
-| `src/main/java/ukma/jpay/audit/AuditLogWriter.java` | Запис одного рядка в **окремій транзакції** (`REQUIRES_NEW`) — пункт 4 |
-| `src/main/java/ukma/jpay/audit/AuditLogEntity.java` | JPA-сутність, таблиця `audit_log` |
-| `src/main/java/ukma/jpay/audit/AuditLogRepository.java` | `JpaRepository<AuditLogEntity, Long>` |
-| `src/test/java/ukma/jpay/integration/AuditLogIT.java` | Інтеграційні тести підсистеми (пункт 5) |
-| 4 сервіси в `payments/service/*ServiceImpl.java` | 13 методів позначені `@AuditAction` |
+| `audit/AuditAction.java` | анотація `@AuditAction`; `value` — назва операції, без неї береться `Клас.метод` |
+| `audit/AuditAspect.java` | порада `@Around`: користувач, метод, аргументи, результат, виняток, час |
+| `audit/AuditLogWriter.java` | запис рядка в окремій транзакції (`REQUIRES_NEW`) |
+| `audit/AuditLogEntity.java` | JPA-сутність, таблиця `audit_log` |
+| `audit/AuditLogRepository.java` | `JpaRepository<AuditLogEntity, Long>` |
+| `integration/AuditLogIT.java` | інтеграційні тести |
 
-`audit` — окремий модуль Spring Modulith, не залежить від `payments` (це `payments` використовує його анотацію);
-`ModularityTest` це перевіряє.
+`audit` — окремий модуль Spring Modulith, не залежить від `payments`.
 
-## 2. Як працює аспект (пункти 1–3)
+## 2. Аспект
 
 ```java
 @Aspect
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)      // аспект ЗОВНІ транзакції сервісу
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class AuditAspect {
 
     @Around("@annotation(ukma.jpay.audit.AuditAction)")
@@ -33,72 +30,60 @@ class AuditAspect {
         long startedNanos = System.nanoTime();
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         AuditAction auditAction = signature.getMethod().getAnnotation(AuditAction.class);
-        String action   = auditAction.value().isBlank() ? methodName : auditAction.value();
-        String username = currentUsername();                       // з SecurityContextHolder або "anonymous"
-        String arguments = describeArguments(...);                 // JSON {ім'я параметра: значення}
+        String action = auditAction.value().isBlank() ? methodName : auditAction.value();
+        String username = currentUsername();
+        String arguments = describeArguments(...);
 
         try {
             Object result = joinPoint.proceed();
-            save(AuditLogEntity.success(occurredAt, elapsedMillis(startedNanos), username, action,
-                    methodName, arguments, toJson(result)), action);
+            save(AuditLogEntity.success(...), action);
             return result;
         } catch (Throwable exception) {
             try {
-                writer.write(AuditLogEntity.failure(occurredAt, elapsedMillis(startedNanos), username, action,
-                        methodName, arguments, exception));
+                writer.write(AuditLogEntity.failure(..., exception));
             } catch (RuntimeException auditFailure) {
-                exception.addSuppressed(auditFailure);             // не маскуємо оригінальний виняток
-                log.warn("Could not write audit record for failed action {}", action, auditFailure);
+                exception.addSuppressed(auditFailure);
             }
-            throw exception;                                       // кидаємо ТОЙ САМИЙ об'єкт далі
+            throw exception;
         }
     }
 }
 ```
 
-Поточний користувач береться з `SecurityContextHolder`; якщо входу немає або це анонім — записується `anonymous`.
-Аргументи та результат серіалізуються в JSON (Jackson 3, `tools.jackson`); довгі значення обрізаються до 4000
-символів, повідомлення винятку — до 1000. Час початку (`occurred_at`) фіксується до `proceed()`, тривалість
-(`duration_ms`) — через `System.nanoTime()`.
+Користувач береться з `SecurityContextHolder` (немає входу або анонім → `anonymous`). Аргументи й результат — JSON
+(Jackson 3), обрізаються до 4000 символів, повідомлення винятку — до 1000. `occurred_at` фіксується до `proceed()`,
+`duration_ms` — через `System.nanoTime()`.
 
-### Які методи аудитуються
+### Аудитовані методи
 
-| Сервіс | Методи → `action` |
+| Сервіс | `action` |
 |---|---|
-| `MerchantServiceImpl` | `create` → `MERCHANT_CREATE`, `update` → `MERCHANT_UPDATE`, `delete` → `MERCHANT_DELETE` |
-| `ProviderServiceImpl` | `create` → `PROVIDER_CREATE`, `update` → `PROVIDER_UPDATE`, `delete` → `PROVIDER_DELETE` |
-| `PaymentServiceImpl` | `create` → `PAYMENT_CREATE`, `updateReference` → `PAYMENT_UPDATE_REFERENCE`, `delete` → `PAYMENT_DELETE`, `updateStatus` → `PAYMENT_UPDATE_STATUS` |
-| `PaymentAttemptServiceImpl` | `create` → `ATTEMPT_CREATE`, `updateResult` → `ATTEMPT_UPDATE_RESULT`, `delete` → `ATTEMPT_DELETE` |
+| `MerchantServiceImpl` | `MERCHANT_CREATE`, `MERCHANT_UPDATE`, `MERCHANT_DELETE` |
+| `ProviderServiceImpl` | `PROVIDER_CREATE`, `PROVIDER_UPDATE`, `PROVIDER_DELETE` |
+| `PaymentServiceImpl` | `PAYMENT_CREATE`, `PAYMENT_UPDATE_REFERENCE`, `PAYMENT_DELETE`, `PAYMENT_UPDATE_STATUS` |
+| `PaymentAttemptServiceImpl` | `ATTEMPT_CREATE`, `ATTEMPT_UPDATE_RESULT`, `ATTEMPT_DELETE` |
 
-Читання (`get`, `list`) не аудитуються навмисно.
+Читання (`get`, `list`) не аудитуються.
 
-## 3. Пункт 4: збереження аудиту при помилках без маскування винятку
+## 3. Збереження аудиту при помилках (пункт 4)
 
-**Проблема.** Сервісні методи транзакційні (`@Transactional`). Якщо писати рядок аудиту всередині цієї транзакції,
-то при помилці бізнес-операції `rollback` відкотив би і запис аудиту — факт помилки було б втрачено. Додатково, якщо
-сам запис аудиту впаде (flush валідації), його виняток міг би підмінити оригінальний.
+Сервісні методи транзакційні. Якщо писати аудит у тій самій транзакції, то при помилці бізнес-операції rollback
+відкотив би й рядок аудиту. Рішення — три кроки разом:
 
-**Рішення (3 кроки, усі обов'язкові разом):**
+1. `AuditLogWriter.write(...)` з `@Transactional(propagation = REQUIRES_NEW)` — запис комітиться окремо і переживає
+   rollback бізнес-операції. Це окремий бін, бо виклик `this.write(...)` з аспекту пройшов би повз проксі.
+2. Аспект зовні транзакції — `@Order(HIGHEST_PRECEDENCE)`. Транзакція сервісу комітиться всередині `proceed()`, тож
+   помилки на коміті (відкладена валідація сутності) аспект бачить як виняток.
+3. Оригінальний виняток не маскується: якщо впав сам запис аудиту, його додаємо через `addSuppressed(...)`, а далі
+   кидаємо той самий виняток бізнес-операції.
 
-1. **Окрема транзакція для запису.** `AuditLogWriter.write(...)` позначено
-   `@Transactional(propagation = Propagation.REQUIRES_NEW)`. Запис аудиту призупиняє транзакцію сервісу і комітиться
-   сам по собі, тому переживає `rollback` бізнес-операції. Це окремий бін: виклик `this.write(...)` з аспекту пройшов
-   би повз проксі і `REQUIRES_NEW` не спрацював би.
-2. **Аспект зовні транзакції** — `@Order(Ordered.HIGHEST_PRECEDENCE)`. Тоді транзакція сервісу відкривається і
-   комітиться всередині `joinPoint.proceed()`, і помилки на коміті (наприклад відкладена валідація сутності) аспект
-   бачить як кинутий виняток.
-3. **Не маскувати оригінальний виняток.** Якщо запис аудиту сам впав, його додаємо через `addSuppressed(...)` і
-   логуємо, а далі кидаємо **той самий** об'єкт винятку бізнес-операції без обгортання.
-
-Два види помилок валідації:
-- **Погане тіло HTTP-запиту** відхиляє `@Valid` у контролері **до** виклику сервісу → сервіс не викликається, рядка
-  аудиту немає, і це правильно.
-- **Валідація на рівні сутності/бізнес-правило** (приклади нижче) → сервіс викликано, рядок аудиту зберігається з
-  `exception_thrown = true`, а виняток доходить до клієнта незмінним.
+Помилки валідації бувають двох видів. Погане тіло HTTP-запиту `@Valid` відхиляє в контролері до виклику сервісу —
+рядка аудиту нема, і це правильно. Валідація на рівні сутності/бізнес-правило — сервіс викликано, рядок аудиту є,
+виняток доходить до клієнта незмінним.
 
 ## 4. Таблиця `audit_log`
 
-Створюється Hibernate автоматично (`ddl-auto`). DDL під PostgreSQL:
+Створюється Hibernate (`ddl-auto`). DDL під PostgreSQL:
 
 ```sql
 CREATE TABLE audit_log (
@@ -118,25 +103,22 @@ CREATE INDEX idx_audit_log_occurred_at ON audit_log (occurred_at);
 CREATE INDEX idx_audit_log_action      ON audit_log (action);
 ```
 
-## 5. Запити для перегляду журналу
+## 5. Запити
 
 ```sql
--- загальний огляд
 SELECT id, occurred_at, username, action, method_name, exception_thrown
 FROM audit_log ORDER BY id;
 
--- лише помилки
 SELECT id, occurred_at, username, action, exception_type, exception_message
 FROM audit_log WHERE exception_thrown ORDER BY id;
 
--- зведення по користувачу й операції
 SELECT username, action, count(*) AS calls, round(avg(duration_ms), 1) AS avg_ms
 FROM audit_log GROUP BY username, action ORDER BY username, action;
 ```
 
-## 6. Приклади записів у таблиці
+## 6. Приклади записів
 
-Отримані реальним прогоном сценаріїв проти PostgreSQL (аспект + `REQUIRES_NEW`). Перший запит:
+Реальний прогон сценаріїв проти PostgreSQL:
 
 ```
 id  occurred_at                  user    action           method_name                  exc    exception_type
@@ -147,61 +129,51 @@ id  occurred_at                  user    action           method_name           
 5   2026-11-29 01:25:44.907834   admin   PAYMENT_CREATE   PaymentServiceImpl.create    true   ukma.jpay.payments.error.UnsupportedCurrencyException
 ```
 
-Деталі (`arguments` / `result` / `exception_message`):
-
 | # | Сценарій | arguments | result | exception_message |
 |---|---|---|---|---|
-| 1 | **успіх** | `{"id":"demo-pay","name":"Demo Pay","priority":3}` | `{"id":"demo-pay","name":"Demo Pay","priority":3}` | — |
-| 2 | **бізнес-правило** (дубль `stripe`) | `{"id":"stripe","name":"Again","priority":1}` | `null` | `Provider already exists: stripe` |
-| 3 | **валідація** (`name=""`, `priority=0`) | `{"id":"bad-1","name":"","priority":0}` | `null` | `Could not commit JPA transaction` |
+| 1 | успіх | `{"id":"demo-pay","name":"Demo Pay","priority":3}` | `{"id":"demo-pay","name":"Demo Pay","priority":3}` | — |
+| 2 | дубль `stripe` | `{"id":"stripe","name":"Again","priority":1}` | `null` | `Provider already exists: stripe` |
+| 3 | валідація (`name=""`, `priority=0`) | `{"id":"bad-1","name":"","priority":0}` | `null` | `Could not commit JPA transaction` |
 | 4 | успіх | `{"name":"Demo Shop",...,"providerIds":["stripe"]}` | `{"id":"85e2…","name":"Demo Shop",...}` | — |
-| 5 | **rollback бізнес-даних** (валюта JPY без провайдера) | `{"merchantId":"85e2…","amount":12.50,"currency":"JPY",...}` | `null` | `No provider supports currency: JPY` |
+| 5 | валюта JPY без провайдера | `{"merchantId":"85e2…","amount":12.50,"currency":"JPY",...}` | `null` | `No provider supports currency: JPY` |
 
-Важливі деталі:
-
-- **Рядок 5** доводить пункт 4: платіж у БД **не створено** (транзакція сервісу відкотилась), але рядок аудиту
-  зберігся, бо писався в окремій транзакції.
-- **Рядок 3** (валідація): записаний тип — `TransactionSystemException`. Це не маскування: сутність
-  `PaymentProviderEntity` має `@NotBlank name` і `@Min(1) priority`, валідація спрацьовує на коміті JPA-транзакції;
-  Spring віддає `TransactionSystemException`, у `cause` якого лежить `jakarta.validation.ConstraintViolationException`.
-  Клієнт отримує саме цю помилку, аспект її не підмінює.
-- **Виняток не поглинається**: у кожному з рядків 2, 3, 5 оригінальний виняток після запису аудиту кидається далі.
-  HTTP-поведінка не змінилась — дубль провайдера через `POST /api/v1/providers` як і раніше дає `409`
-  (`type = urn:jpay:problem:duplicate-provider`), що перевіряє тест `duplicateProviderOverHttpStillReturns409AndIsAudited`.
+- Рядок 5: платіж у БД не створено (rollback), але рядок аудиту зберігся — писався в окремій транзакції.
+- Рядок 3: тип — `TransactionSystemException`, бо валідація сутності спрацьовує на коміті JPA; у його `cause` лежить
+  `jakarta.validation.ConstraintViolationException`. Клієнт отримує саме цю помилку, аспект її не підмінює.
+- Виняток не поглинається: у рядках 2, 3, 5 оригінальний виняток після запису аудиту кидається далі. Дубль
+  провайдера через `POST /api/v1/providers` як і раніше дає `409` (`type = urn:jpay:problem:duplicate-provider`).
 
 ## 7. Інтеграційні тести (пункт 5)
 
-`src/test/java/ukma/jpay/integration/AuditLogIT.java` (PostgreSQL через Testcontainers). Викликає **сервіси** і
-перевіряє рядки в `audit_log` через `JdbcClient`. Клас **не** `@Transactional` — щоб бачити реальний rollback.
+`AuditLogIT.java` — PostgreSQL через Testcontainers, викликає сервіси, перевіряє рядки в `audit_log` через
+`JdbcClient`. Клас не `@Transactional`, щоб бачити реальний rollback.
 
 | Тест | Перевіряє |
 |---|---|
-| `successfulOperationIsAudited` | успіх → рядок з `username`, `method_name`, `arguments`, `result`, `exception_thrown=false`, `occurred_at` |
-| `businessRuleViolationIsAuditedAndExceptionIsNotMasked` | дубль → кинуто саме `DuplicateProviderException`, у таблиці рядок з `exception_thrown=true` |
-| `failingTransactionalOperationRollsBackBusinessDataButKeepsAuditRow` | валюта JPY → платежу в БД немає, рядок аудиту є |
-| `validationErrorIsAuditedAndExceptionIsNotMasked` | `name=""`, `priority=0` → виняток кинуто, рядок аудиту з `exception_thrown=true` |
-| `callWithoutAuthenticatedUserIsAuditedAsAnonymous` | без входу → `username='anonymous'` |
-| `duplicateProviderOverHttpStillReturns409AndIsAudited` | через HTTP статус `409` не змінився, рядок аудиту є |
+| `successfulOperationIsAudited` | успіх → `username`, `method_name`, `arguments`, `result`, `exception_thrown=false`, `occurred_at` |
+| `businessRuleViolationIsAuditedAndExceptionIsNotMasked` | кинуто саме `DuplicateProviderException`, рядок з `exception_thrown=true` |
+| `failingTransactionalOperationRollsBackBusinessDataButKeepsAuditRow` | платежу в БД нема, рядок аудиту є |
+| `validationErrorIsAuditedAndExceptionIsNotMasked` | виняток кинуто, рядок з `exception_thrown=true` |
+| `callWithoutAuthenticatedUserIsAuditedAsAnonymous` | `username='anonymous'` |
+| `duplicateProviderOverHttpStillReturns409AndIsAudited` | HTTP `409` не змінився, рядок аудиту є |
 
 ## 8. Результати тестів
 
 `./mvnw verify`:
 
 ```
-[INFO] Results:
 [INFO] Tests run: 96, Failures: 0, Errors: 0, Skipped: 0     ← модульні (surefire)
-...
 [INFO] Tests run: 59, Failures: 0, Errors: 0, Skipped: 0     ← інтеграційні + e2e (failsafe), з них AuditLogIT = 6
 [INFO] BUILD SUCCESS
 ```
 
-Лише аудит:
-`./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=AuditLogIT` → `Tests run: 6, Failures: 0`.
+Лише аудит: `./mvnw verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=AuditLogIT` →
+`Tests run: 6, Failures: 0`.
 
-> Скриншоти консолі (`./mvnw verify` і psql-запити з розділів 5–6) покласти в `docs/screenshots/`, нумерація з `20-`.
+Скриншоти консолі та psql-запитів — у `docs/screenshots/` (нумерація з `20-`).
 
 ## 9. Архів
 
 ```bash
-git archive --format=zip --output=JPay.zip HEAD   # лише закомічені файли, без target/, .env, .idea, logs/
+git archive --format=zip --output=JPay.zip HEAD
 ```
