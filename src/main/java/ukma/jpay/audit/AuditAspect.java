@@ -4,6 +4,10 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,27 +22,39 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Writes one {@link AuditLogEntity} for every call of a method marked with {@link AuditAction}.
+ *
+ * <p>{@link Ordered#HIGHEST_PRECEDENCE} puts this advice outside the {@code @Transactional} advice of the
+ * audited services. The service's transaction therefore opens and commits inside {@link #audit}'s call to
+ * {@code joinPoint.proceed()}, so a commit-time failure (for example a deferred bean validation) surfaces as a
+ * thrown exception that this aspect can see and record. Combined with {@link AuditLogWriter}'s
+ * {@code REQUIRES_NEW}, the audit row is committed on its own and is never rolled back with the business data.
  */
 @Aspect
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class AuditAspect {
 
     static final String ANONYMOUS = "anonymous";
 
-    private final AuditLogRepository repository;
+    private static final Logger log = LoggerFactory.getLogger(AuditAspect.class);
+
+    private final AuditLogWriter writer;
     private final JsonMapper jsonMapper;
 
-    AuditAspect(AuditLogRepository repository, JsonMapper jsonMapper) {
-        this.repository = repository;
+    AuditAspect(AuditLogWriter writer, JsonMapper jsonMapper) {
+        this.writer = writer;
         this.jsonMapper = jsonMapper;
     }
 
-    @Around("@annotation(auditAction)")
-    public Object audit(ProceedingJoinPoint joinPoint, AuditAction auditAction) throws Throwable {
+    @Around("@annotation(ukma.jpay.audit.AuditAction)")
+    public Object audit(ProceedingJoinPoint joinPoint) throws Throwable {
         Instant occurredAt = Instant.now();
         long startedNanos = System.nanoTime();
 
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        // Read the annotation from the signature rather than binding it as an advice parameter: an inline
+        // @annotation(x) binding combined with HIGHEST_PRECEDENCE ordering fails to bind under CGLIB proxies.
+        AuditAction auditAction = signature.getMethod().getAnnotation(AuditAction.class);
         String methodName = signature.getDeclaringType().getSimpleName() + "." + signature.getName();
         String action = auditAction.value().isBlank() ? methodName : auditAction.value();
         String username = currentUsername();
@@ -46,15 +62,30 @@ class AuditAspect {
 
         try {
             Object result = joinPoint.proceed();
-            repository.save(AuditLogEntity.success(occurredAt, elapsedMillis(startedNanos), username, action,
-                    methodName, arguments, result == null ? null : toJson(result)));
+            save(AuditLogEntity.success(occurredAt, elapsedMillis(startedNanos), username, action,
+                    methodName, arguments, result == null ? null : toJson(result)), action);
             return result;
         } catch (Throwable exception) {
-            // Part 2 of the assignment (docs/AUDIT_HANDOFF.md): this record must survive the rollback of
-            // the business transaction, and a failure to save it must never replace `exception`.
-            repository.save(AuditLogEntity.failure(occurredAt, elapsedMillis(startedNanos), username, action,
-                    methodName, arguments, exception));
+            // The audit row is written in its own transaction (AuditLogWriter.REQUIRES_NEW), so it survives the
+            // rollback of the failed business operation. A failure to write the audit row must never replace the
+            // original exception: it is attached as suppressed and the original is rethrown unchanged.
+            try {
+                writer.write(AuditLogEntity.failure(occurredAt, elapsedMillis(startedNanos), username, action,
+                        methodName, arguments, exception));
+            } catch (RuntimeException auditFailure) {
+                exception.addSuppressed(auditFailure);
+                log.warn("Could not write audit record for failed action {}", action, auditFailure);
+            }
             throw exception;
+        }
+    }
+
+    private void save(AuditLogEntity entry, String action) {
+        try {
+            writer.write(entry);
+        } catch (RuntimeException auditFailure) {
+            // The operation itself succeeded; losing its audit row must not fail the call. Log and move on.
+            log.warn("Could not write audit record for action {}", action, auditFailure);
         }
     }
 
