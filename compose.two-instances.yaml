@@ -1,0 +1,26 @@
+# Two app instances on one PostgreSQL, to compare plain @Scheduled jobs with ShedLock jobs.
+# Short schedules so every job fires once a minute, at its own second.
+#
+#   docker compose -p jpay-shedlock -f compose.yaml -f compose.two-instances.yaml up -d --build --scale app=1
+#   # wait for "Started JPayApplication", then add the second instance on the same database:
+#   docker compose -p jpay-shedlock -f compose.yaml -f compose.two-instances.yaml up -d --no-recreate --scale app=2
+#   docker compose -p jpay-shedlock -f compose.yaml -f compose.two-instances.yaml logs -f app
+#   docker compose -p jpay-shedlock -f compose.yaml -f compose.two-instances.yaml exec db psql -U jpay -d jpay -c 'SELECT * FROM shedlock'
+services:
+  app:
+    ports: !override
+      - "${JPAY_PORT_RANGE:-8080-8081}:8080"
+    environment:
+      # Each instance writes its own log file instead of sharing the app-logs volume.
+      JPAY_LOGGING_DIR: /tmp/logs
+      # @Scheduled without ShedLock: runs on every instance.
+      JPAY_SCHEDULING_INITIAL_DELAY: PT20S
+      JPAY_SCHEDULING_PAYMENT_REPORT_RATE: PT1M
+      JPAY_SCHEDULING_STALE_MONITOR_CRON: "5 * * * * *"
+      JPAY_SCHEDULING_AUDIT_RETENTION_CRON: "15 * * * * *"
+      # @Scheduled + @SchedulerLock: runs on one instance per tick.
+      JPAY_SCHEDULING_DAILY_SUMMARY_CRON: "30 * * * * *"
+      JPAY_SCHEDULING_RETRY_SWEEP_CRON: "40 * * * * *"
+      JPAY_SCHEDULING_PROVIDER_HEALTH_CRON: "50 * * * * *"
+      # Shows "Not executing '<job>'. It's locked." on the instance that skipped the tick.
+      LOGGING_LEVEL_NET_JAVACRUMBS_SHEDLOCK: DEBUG
