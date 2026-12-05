@@ -1,12 +1,24 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Access denied')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header}"></header>
+<header th:replace="~{fragments/layout :: header('')}"></header>
 <main class="container">
-    <h1>403 · Access denied</h1>
-    <p class="alert alert-error">You do not have permission to view this page.</p>
-    <a class="btn" th:href="@{/merchants}">Back to merchants</a>
+    <div class="error-page">
+        <svg class="dead-route" viewBox="0 0 240 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="22" class="hub"/>
+            <text x="32" y="40" text-anchor="middle" class="hub-letter">J</text>
+            <path d="M54 32 H130" class="wire"/>
+            <path d="M130 32 H196" class="wire wire-dead"/>
+            <circle cx="212" cy="32" r="13" class="end"/>
+        </svg>
+        <h1>
+            <span class="error-code">403</span>
+            <span class="error-title">This page is for administrators</span>
+        </h1>
+        <p>Your account can see merchants but can't add or change them. Ask an administrator if you need that access.</p>
+        <a class="btn btn-secondary" th:href="@{/merchants}">Back to merchants</a>
+    </div>
 </main>
 </body>
 </html>

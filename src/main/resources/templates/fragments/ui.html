@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* Merchant avatar: initials on a stable colour derived from the name. */-->
+<span th:fragment="avatar(name)" class="avatar" aria-hidden="true"
+      th:classappend="'tone-' + ${@ui.tone(name)}" th:text="${@ui.initials(name)}">KC</span>
+
+<!--/* Currency: round coin with the symbol (when known) + ISO code. */-->
+<span th:fragment="currency(code)" class="currency" th:with="symbol=${@ui.currencySymbol(code)}">
+    <span class="coin" th:if="${symbol}" th:text="${symbol}" aria-hidden="true">₴</span>
+    <span class="code" th:text="${code}">UAH</span>
+</span>
+
+<!--/*
+  Provider mark: official logo from static/img/providers/ (<id>.svg square mark or
+  <id>-wordmark.svg), otherwise a monogram tile (first letter on a tone colour).
+*/-->
+<span th:fragment="providerMark(id, name)" class="provider-mark"
+      th:with="logo=${@ui.providerLogo(id)}, wide=${@ui.providerLogoIsWordmark(id)}"
+      th:classappend="${wide} ? 'is-wordmark' : (${logo} ? 'is-logo' : 'is-tile')">
+    <img th:if="${logo}" class="provider-logo" th:src="@{${logo}}" th:alt="${name}">
+    <span th:unless="${logo}" class="provider-tile" aria-hidden="true"
+          th:classappend="'tone-' + ${@ui.tone(id)}"
+          th:text="${#strings.toUpperCase(#strings.substring(name, 0, 1))}">S</span>
+</span>
+
+<!--/* Provider badge for tables: a wordmark alone, or mark/tile + name. */-->
+<span th:fragment="providerBadge(id, name)" class="provider-badge" th:title="${name}">
+    <span th:replace="~{fragments/ui :: providerMark(${id}, ${name})}"></span>
+    <span th:unless="${@ui.providerLogoIsWordmark(id)}" th:text="${name}">Stripe</span>
+</span>
+
+</body>
+</html>

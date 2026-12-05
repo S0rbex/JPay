@@ -1,29 +1,86 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Log in')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <h1>Log in</h1>
+<main class="auth">
+    <!--/* Left: how JPay routes a payment — the real rule, drawn once on load. */-->
+    <section class="auth-story" aria-labelledby="route-title">
+        <picture>
+            <source th:srcset="@{/img/logo/jpay-horizontal-dark.svg}" media="(prefers-color-scheme: dark)">
+            <img class="auth-logo" th:src="@{/img/logo/jpay-horizontal.svg}" alt="JPay" width="140" height="54">
+        </picture>
 
-    <p class="alert alert-error" th:if="${param.error}">Invalid username or password</p>
-    <p class="alert alert-success" th:if="${param.logout}">You have been logged out</p>
+        <svg class="route" viewBox="0 0 520 300" role="img" aria-labelledby="route-title route-desc">
+            <title id="route-title">How JPay routes a hryvnia payment</title>
+            <desc id="route-desc">A 1,250.00 UAH payment enters JPay. Stripe accepts only EUR and USD, so JPay
+                sends the payment to LiqPay, which accepts UAH.</desc>
 
-    <form class="form" th:action="@{/login}" method="post">
-        <label>
-            Username
-            <input type="text" name="username" autofocus required>
-        </label>
+            <!--/* incoming payment */-->
+            <g class="route-in">
+                <rect x="4" y="124" width="140" height="52" rx="26" class="node-chip"/>
+                <text x="74" y="157" text-anchor="middle" class="amount">₴1,250.00</text>
+                <text x="74" y="204" text-anchor="middle" class="note">UAH payment</text>
+            </g>
+            <path class="wire wire-in" pathLength="1" d="M144 150 H212"/>
 
-        <label>
-            Password
-            <input type="password" name="password" required>
-        </label>
+            <!--/* JPay node */-->
+            <g class="route-hub">
+                <circle cx="250" cy="150" r="38" class="hub"/>
+                <text x="250" y="163" text-anchor="middle" class="hub-letter">J</text>
+            </g>
 
-        <div class="actions">
-            <button type="submit" class="btn">Log in</button>
+            <!--/* skipped branch: Stripe */-->
+            <path class="wire wire-skip" pathLength="1" d="M288 150 H300 C340 150 326 66 368 66"/>
+            <g class="route-skip">
+                <rect x="368" y="40" width="148" height="52" rx="12" class="plate"/>
+                <image th:href="@{/img/providers/stripe.svg}" href="/img/providers/stripe.svg"
+                       x="382" y="53" width="26" height="26"/>
+                <text x="418" y="72" class="plate-name">Stripe</text>
+                <text x="368" y="112" class="note">EUR, USD only</text>
+            </g>
+
+            <!--/* chosen branch: LiqPay */-->
+            <path class="wire wire-go" pathLength="1" d="M288 150 H300 C340 150 326 234 368 234"/>
+            <g class="route-go">
+                <rect x="368" y="208" width="148" height="52" rx="12" class="plate plate-go"/>
+                <image th:href="@{/img/providers/liqpay-wordmark.svg}" href="/img/providers/liqpay-wordmark.svg"
+                       x="386" y="225" width="112" height="25"/>
+                <text x="368" y="282" class="note note-go">Accepts UAH</text>
+            </g>
+        </svg>
+
+        <p class="auth-caption">
+            Each payment goes to the first of the merchant's providers that accepts its currency.
+            Stripe can't take hryvnia, so this one goes to LiqPay.
+        </p>
+    </section>
+
+    <!--/* Right: sign-in form */-->
+    <section class="auth-form" aria-labelledby="login-title">
+        <div class="auth-form-inner">
+            <h1 id="login-title">Log in to JPay</h1>
+            <p class="lead">Use the account your administrator gave you.</p>
+
+            <p class="alert alert-error" role="alert" th:if="${param.error}">Wrong username or password. Check both and try again.</p>
+            <p class="alert alert-success" role="status" th:if="${param.logout}">You've logged out.</p>
+
+            <form class="form" th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input class="input" type="text" id="username" name="username"
+                           autocomplete="username" autofocus required>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input class="input" type="password" id="password" name="password"
+                           autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="btn btn-block">Log in</button>
+            </form>
         </div>
-    </form>
+    </section>
 </main>
 </body>
 </html>

@@ -43,6 +43,11 @@ abstract class HttpProviderClient implements PaymentProviderClient {
     }
 
     @Override
+    public Set<String> supportedCurrencies() {
+        return supportedCurrencies;
+    }
+
+    @Override
     public void submit(Payment payment) {
         log.info("Submitting payment {} ({} {}) to {} over HTTP",
                 payment.id(), payment.amount(), payment.currency(), providerId);

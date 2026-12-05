@@ -26,6 +26,11 @@ class StripeMockProviderClient implements PaymentProviderClient {
     }
 
     @Override
+    public Set<String> supportedCurrencies() {
+        return SUPPORTED_CURRENCIES;
+    }
+
+    @Override
     public void submit(Payment payment) {
         log.info("Submitting payment {} ({} {}) to stripe", payment.id(), payment.amount(), payment.currency());
     }

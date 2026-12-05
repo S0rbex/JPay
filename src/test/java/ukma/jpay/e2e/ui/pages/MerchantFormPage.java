@@ -23,8 +23,8 @@ public class MerchantFormPage {
         return this;
     }
 
-    public MerchantFormPage fillCurrency(String currency) {
-        page.locator("#defaultCurrency").fill(currency);
+    public MerchantFormPage selectCurrency(String currency) {
+        page.locator("input[name=defaultCurrency][value=" + currency + "]").check();
         return this;
     }
 

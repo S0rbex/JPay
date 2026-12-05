@@ -120,7 +120,7 @@ public class SecurityConfig {
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/error").permitAll()
+                        .requestMatchers("/css/**", "/img/**", "/fonts/**", "/error").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
                         .anyRequest().authenticated()

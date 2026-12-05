@@ -1,24 +1,38 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · JPay'">JPay</title>
+    <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0D2B22" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/logo/jpay-favicon.svg}">
+    <link rel="apple-touch-icon" th:href="@{/img/logo/jpay-favicon.png}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<header th:fragment="header" class="header">
-    <a class="brand" th:href="@{/}">JPay</a>
-    <nav class="nav">
-        <a th:href="@{/merchants}">Merchants</a>
-        <a th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
+<!--/* active: which nav item is the current route ('merchants', 'new-merchant' or '') */-->
+<header th:fragment="header(active)" class="header">
+    <a class="brand" th:href="@{/}" aria-label="JPay home">
+        <picture>
+            <source th:srcset="@{/img/logo/jpay-horizontal-dark.svg}" media="(prefers-color-scheme: dark)">
+            <img th:src="@{/img/logo/jpay-horizontal.svg}" alt="JPay" width="93" height="36">
+        </picture>
+    </a>
+    <nav class="nav" aria-label="Main" sec:authorize="isAuthenticated()">
+        <a th:href="@{/merchants}"
+           th:classappend="${active == 'merchants'} ? 'active'"
+           th:attr="aria-current=${active == 'merchants'} ? 'page' : null">Merchants</a>
+        <a th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')"
+           th:classappend="${active == 'new-merchant'} ? 'active'"
+           th:attr="aria-current=${active == 'new-merchant'} ? 'page' : null">New merchant</a>
     </nav>
     <div class="user" sec:authorize="isAuthenticated()">
-        <span sec:authentication="name">user</span>
+        <span class="username" sec:authentication="name">user</span>
         <span class="badge badge-admin" sec:authorize="hasRole('ADMIN')">admin</span>
         <span class="badge" sec:authorize="!hasRole('ADMIN')">user</span>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="btn btn-secondary">Log out</button>
+            <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
         </form>
     </div>
 </header>

@@ -71,7 +71,7 @@ class MerchantUiIT {
         MerchantListPage result = list.clickNewMerchant()
                 .fillName("Playwright Shop")
                 .fillEmail(email)
-                .fillCurrency("USD")
+                .selectCurrency("USD")
                 .selectProvider("Stripe")
                 .submit();
 
@@ -85,10 +85,10 @@ class MerchantUiIT {
                 .clickNewMerchant()
                 .fillName("")
                 .fillEmail("not-an-email")
-                .fillCurrency("usd")
                 .submitExpectingErrors();
 
-        assertThat(form.errors()).hasCount(4);
+        // name, email and providers; the currency is a choice, so it can't be invalid
+        assertThat(form.errors()).hasCount(3);
         assertThat(page).hasURL(baseUrl() + "/merchants");
     }
 

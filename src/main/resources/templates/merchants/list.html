@@ -1,35 +1,84 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Merchants')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
+<header th:replace="~{fragments/layout :: header('merchants')}"></header>
+<main class="container stack">
     <div class="page-title">
-        <h1>Merchants</h1>
+        <div th:with="currencies=${#sets.toSet(merchants.![defaultCurrency])}">
+            <h1>Merchants</h1>
+            <p th:if="${#lists.isEmpty(merchants)}">Businesses whose payments JPay routes to providers.</p>
+            <p class="summary" th:unless="${#lists.isEmpty(merchants)}">
+                <strong th:text="${#lists.size(merchants)} + (${#lists.size(merchants)} == 1 ? ' merchant routes' : ' merchants route')">3 merchants route</strong>
+                <span>payments through</span>
+                <th:block th:each="provider, iter : ${routedProviders}">
+                    <span th:replace="~{fragments/ui :: providerBadge(${provider.id}, ${provider.name})}"></span>
+                    <span th:if="${iter.count == iter.size - 1}">and</span>
+                </th:block>
+                <span>in</span>
+                <span class="coins">
+                    <span class="coin" th:each="code : ${currencies}" th:title="${code}"
+                          th:text="${@ui.currencySymbol(code) ?: code.substring(0, 1)}">₴</span>
+                </span>
+            </p>
+        </div>
         <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
     </div>
 
-    <p class="alert alert-success" th:if="${message}" th:text="${message}"></p>
+    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
 
-    <table class="table" th:unless="${#lists.isEmpty(merchants)}">
-        <thead>
-        <tr>
-            <th>Name</th>
-            <th>Contact email</th>
-            <th>Currency</th>
-            <th>Providers</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="merchant : ${merchants}">
-            <td th:text="${merchant.name}"></td>
-            <td th:text="${merchant.contactEmail}"></td>
-            <td th:text="${merchant.defaultCurrency}"></td>
-            <td th:text="${#strings.listJoin(merchant.providerIds, ', ')}"></td>
-        </tr>
-        </tbody>
-    </table>
-    <p class="empty" th:if="${#lists.isEmpty(merchants)}">No merchants yet.</p>
+    <th:block th:unless="${#lists.isEmpty(merchants)}">
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Merchant</th>
+                        <th scope="col">Currency</th>
+                        <th scope="col">Providers</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="merchant : ${merchants}">
+                        <td>
+                            <div class="merchant">
+                                <span th:replace="~{fragments/ui :: avatar(${merchant.name})}"></span>
+                                <div class="merchant-text">
+                                    <span class="name" th:text="${merchant.name}">Kyiv Coffee Roasters</span>
+                                    <span class="email" th:text="${merchant.contactEmail}">billing@kyivcoffee.ua</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span th:replace="~{fragments/ui :: currency(${merchant.defaultCurrency})}"></span>
+                        </td>
+                        <td>
+                            <span class="chips">
+                                <th:block th:each="providerId : ${merchant.providerIds}">
+                                    <span th:replace="~{fragments/ui :: providerBadge(${providerId}, ${providerNames.get(providerId) ?: providerId})}"></span>
+                                </th:block>
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer"
+                 th:text="${#lists.size(merchants)} + (${#lists.size(merchants)} == 1 ? ' merchant' : ' merchants')"></div>
+        </div>
+    </th:block>
+
+    <div class="card empty" th:if="${#lists.isEmpty(merchants)}">
+        <picture>
+            <source th:srcset="@{/img/logo/jpay-icon-dark.svg}" media="(prefers-color-scheme: dark)">
+            <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
+        </picture>
+        <h2 sec:authorize="hasRole('ADMIN')">Add your first merchant</h2>
+        <h2 sec:authorize="!hasRole('ADMIN')">No merchants yet</h2>
+        <p sec:authorize="hasRole('ADMIN')">Pick which providers can take its payments, and JPay starts routing them.</p>
+        <p sec:authorize="!hasRole('ADMIN')">Merchants appear here once an administrator adds them.</p>
+        <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
+    </div>
 </main>
 </body>
 </html>
