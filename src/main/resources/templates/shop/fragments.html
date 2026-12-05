@@ -17,9 +17,13 @@
     <a th:href="@{/payments}">See payments in JPay</a>
 </div>
 
+<!--/* One reel symbol, drawn in static/img/casino/symbols.svg: cherry, lemon, bell, star, diamond, seven. */-->
+<svg th:fragment="glyph(id)" class="glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use
+        th:href="@{/img/casino/symbols.svg} + '#' + ${id}" href="/img/casino/symbols.svg#cherry"></use></svg>
+
 <header th:fragment="marquee(name)" class="marquee">
     <a class="marquee-name" th:href="@{/shop}">
-        <span class="marquee-cherry" aria-hidden="true">🍒</span>
+        <span class="marquee-cherry"><svg th:replace="~{shop/fragments :: glyph('cherry')}"></svg></span>
         <span th:text="${name}">Vyshnia Casino</span>
     </a>
     <p class="marquee-tagline">The cherry is lucky here.</p>

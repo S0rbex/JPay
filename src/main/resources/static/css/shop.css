@@ -120,9 +120,14 @@ a:hover {
 }
 
 .marquee-cherry {
-    font-size: .8em;
-    text-shadow: none;
+    display: inline-flex;
     transform: rotate(-12deg);
+}
+
+.marquee-cherry .glyph {
+    width: .95em;
+    height: .95em;
+    filter: drop-shadow(0 3px 0 var(--velvet-dark));
 }
 
 .marquee-tagline {
@@ -206,34 +211,64 @@ a:hover {
     box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 2px rgba(255, 200, 61, .35);
 }
 
-/* The bulbs: a ring of dots in the cabinet's rim. */
-.machine::before {
-    --bulb: rgba(255, 214, 120, .55);
-    content: "";
+/*
+ * The bulbs: round dots along a rounded rectangle in the cabinet's rim (a dash pattern of zero-length dashes
+ * with round caps). The base ring is always lit; on a win a second ring of brighter bulbs, every third one,
+ * glides round it.
+ */
+.bulbs {
     position: absolute;
-    inset: 0;
-    padding: 14px;
-    border-radius: inherit;
-    background: radial-gradient(circle, var(--bulb) 0 3.5px, transparent 4.5px) -4px -4px / 22px 22px;
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    top: 7px;
+    left: 7px;
+    width: calc(100% - 14px);
+    height: calc(100% - 14px);
+    overflow: visible;
     pointer-events: none;
+    transition: filter .5s ease;
 }
 
-.machine.is-win::before {
-    --bulb: #FFE9A8;
-    filter: drop-shadow(0 0 4px var(--gold));
-    animation: chase .18s steps(1) 10;
+.bulbs rect {
+    fill: none;
+    stroke-width: 7;
+    stroke-linecap: round;
 }
 
-.machine.is-jackpot::before {
-    animation-iteration-count: 30;
+.bulbs-base {
+    stroke: #FFD68A;
+    stroke-opacity: .5;
+    stroke-dasharray: 0 10;
+    transition: stroke-opacity .5s ease;
+}
+
+.bulbs-chase {
+    stroke: #FFF6DA;
+    stroke-opacity: 0;
+    stroke-width: 8 !important;
+    stroke-dasharray: 0 30;
+    transition: stroke-opacity .5s ease;
+}
+
+.machine.is-win .bulbs {
+    filter: drop-shadow(0 0 4px rgba(255, 200, 61, .9));
+}
+
+.machine.is-win .bulbs-base {
+    stroke-opacity: .8;
+}
+
+.machine.is-win .bulbs-chase {
+    stroke-opacity: 1;
+    animation: chase .9s linear 4;
+}
+
+.machine.is-jackpot .bulbs-chase {
+    animation-duration: .5s;
+    animation-iteration-count: 14;
 }
 
 @keyframes chase {
-    50% {
-        background-position: 7px -4px;
+    to {
+        stroke-dashoffset: -30;
     }
 }
 
@@ -264,6 +299,7 @@ a:hover {
 }
 
 .balance {
+    position: relative;
     display: flex;
     gap: .6rem;
     align-items: baseline;
@@ -290,7 +326,69 @@ a:hover {
     text-align: right;
 }
 
+/* "+100" rising out of the balance after a win. */
+.gain {
+    position: absolute;
+    right: .85rem;
+    bottom: 70%;
+    white-space: nowrap;
+    font-family: var(--font-sign);
+    font-size: 1.125rem;
+    color: var(--gold);
+    text-shadow: 0 2px 0 var(--ink);
+    pointer-events: none;
+    animation: gain 1.4s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes gain {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(.9);
+    }
+    20% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-12px) scale(1);
+    }
+}
+
+/* Phones: keep the machine's name and the balance on one line. */
+@media (max-width: 30rem) {
+    .machine-top {
+        flex-wrap: nowrap;
+        gap: .5rem;
+    }
+
+    .machine-top h1 {
+        font-size: 1.3rem;
+        white-space: nowrap;
+    }
+
+    .balance {
+        gap: .4rem;
+        padding: .35rem .65rem;
+    }
+
+    .balance-label {
+        font-size: .75rem;
+    }
+
+    .balance-value {
+        font-size: 1.25rem;
+    }
+
+    .gain {
+        right: .65rem;
+    }
+}
+
+/* ---------- Reels ---------- */
+
 .reels {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: clamp(.4rem, 1.5vw, .75rem);
@@ -299,45 +397,106 @@ a:hover {
     background: var(--ink);
 }
 
+/* The pay line: two gold arrows pointing at the middle row. */
+.reels::before,
+.reels::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    border: 8px solid transparent;
+    transform: translateY(-50%);
+}
+
+.reels::before {
+    left: -3px;
+    border-left-color: var(--gold);
+}
+
+.reels::after {
+    right: -3px;
+    border-right-color: var(--gold);
+}
+
+/*
+ * A reel window shows one symbol on the pay line and a sliver of its neighbours, shaded like a drum.
+ * Sizes are in container units (cqh) of the window, so the strip scales with the reel.
+ */
 .reel {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 5;
+    position: relative;
+    aspect-ratio: 5 / 6;
     overflow: hidden;
     border-radius: 9px;
-    font-size: clamp(2.75rem, 9vw, 4.5rem);
-    line-height: 1;
-    background: linear-gradient(180deg, #D9D2C3 0%, #FFFFFF 22%, #FFFFFF 78%, #D9D2C3 100%);
-    box-shadow: inset 0 6px 10px -6px rgba(0, 0, 0, .45), inset 0 -6px 10px -6px rgba(0, 0, 0, .45);
+    background: #FFFDF6;
+    container-type: size;
+    transition: box-shadow .4s ease;
 }
 
-.reel.is-spinning {
-    filter: blur(1.2px);
-    animation: wobble .09s linear infinite alternate;
+.reel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 200, 61, .6), rgba(255, 200, 61, 0) 55%);
+    opacity: 0;
+    transition: opacity .4s ease;
 }
 
-.reel.is-stopped {
-    animation: settle .22s ease-out;
+.reel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg,
+        rgba(42, 10, 20, .55) 0%,
+        rgba(42, 10, 20, .08) 24%,
+        rgba(42, 10, 20, 0) 34%,
+        rgba(42, 10, 20, 0) 66%,
+        rgba(42, 10, 20, .08) 76%,
+        rgba(42, 10, 20, .55) 100%);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+    pointer-events: none;
 }
 
-@keyframes wobble {
-    from {
-        transform: translateY(-5%);
-    }
-    to {
-        transform: translateY(5%);
-    }
+.strip {
+    position: absolute;
+    top: 16.667cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-66.667cqh);
+    will-change: transform;
 }
 
-@keyframes settle {
-    0% {
-        transform: translateY(-10%);
-    }
-    60% {
-        transform: translateY(4%);
-    }
-    100% {
-        transform: none;
+.cell {
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 66.667cqh;
+}
+
+.reel .glyph {
+    width: min(54cqh, 78cqw);
+    height: min(54cqh, 78cqw);
+    filter: drop-shadow(0 3px 0 rgba(42, 10, 20, .18));
+}
+
+/* A symbol that's part of a win: the window glows and the symbol gives two little hops. */
+.reel.is-hit {
+    box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(255, 200, 61, .55);
+}
+
+.reel.is-hit::before {
+    opacity: 1;
+}
+
+.reel.is-hit .cell:nth-child(2) .glyph {
+    animation: hop .6s cubic-bezier(.3, .7, .4, 1) 2;
+}
+
+@keyframes hop {
+    40% {
+        transform: translateY(-6%) scale(1.12) rotate(-4deg);
     }
 }
 
@@ -346,6 +505,17 @@ a:hover {
     margin: 1.1rem 0 1rem;
     font-size: 1.0625rem;
     color: var(--cream);
+}
+
+.verdict.is-new {
+    animation: verdict .35s ease-out;
+}
+
+@keyframes verdict {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
 }
 
 .machine.is-win .verdict {
@@ -366,19 +536,26 @@ a:hover {
     background: linear-gradient(180deg, #FFDA73, var(--gold) 45%, #E9A800);
     box-shadow: 0 5px 0 #8C5F00, 0 12px 24px -10px rgba(0, 0, 0, .6);
     cursor: pointer;
-    transition: transform .08s ease, box-shadow .08s ease;
+    transition: transform .18s cubic-bezier(.3, .7, .4, 1), box-shadow .18s cubic-bezier(.3, .7, .4, 1),
+        filter .18s ease;
 }
 
 .spin:hover:not(:disabled) {
-    background: linear-gradient(180deg, #FFE38F, #FFD058 45%, #F0B000);
+    filter: brightness(1.06);
 }
 
-.spin:active:not(:disabled) {
+.spin:active:not(:disabled),
+.spin.is-busy {
     transform: translateY(4px);
     box-shadow: 0 1px 0 #8C5F00, 0 6px 14px -8px rgba(0, 0, 0, .6);
 }
 
-.spin:disabled {
+/* While the reels turn the button stays gold and pressed in, not greyed out. */
+.spin.is-busy:disabled {
+    cursor: progress;
+}
+
+.spin:disabled:not(.is-busy) {
     color: rgba(27, 10, 16, .55);
     background: #B9A27A;
     box-shadow: 0 5px 0 #6E5A36;
@@ -408,13 +585,22 @@ a:hover {
 .paytable dl div {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     padding-bottom: .35rem;
     border-bottom: 1px solid rgba(255, 246, 224, .15);
 }
 
 .paytable dt {
-    font-size: 1.0625rem;
+    display: flex;
+    gap: .1rem;
+    align-items: center;
+    font-size: 1rem;
+}
+
+.paytable .glyph {
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 .paytable dd {
@@ -683,14 +869,11 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .machine.is-win::before,
-    .reel.is-spinning,
-    .reel.is-stopped {
+    .machine.is-win .bulbs-chase,
+    .reel.is-hit .cell:nth-child(2) .glyph,
+    .verdict.is-new,
+    .gain {
         animation: none;
-    }
-
-    .reel.is-spinning {
-        filter: none;
     }
 
     .spin {

@@ -10,10 +10,11 @@ import java.util.random.RandomGenerator;
 final class SlotMachine {
 
     static final int BET = 10;
-    static final String CHERRY = "🍒";
-    static final String SEVEN = "7️⃣";
-    static final String DIAMOND = "💎";
-    static final List<String> SYMBOLS = List.of(CHERRY, "🍋", "🔔", "⭐", DIAMOND, SEVEN);
+    static final String CHERRY = "cherry";
+    static final String SEVEN = "seven";
+    static final String DIAMOND = "diamond";
+    /** Symbol names; the page draws each from {@code /img/casino/symbols.svg#<name>}. */
+    static final List<String> SYMBOLS = List.of(CHERRY, "lemon", "bell", "star", DIAMOND, SEVEN);
 
     /** One pull: the three symbols, what it pays and how to say it. */
     record Spin(List<String> reels, int win, String message) {

@@ -39,6 +39,11 @@ class DemoShopController {
 
     private static final Logger log = LoggerFactory.getLogger(DemoShopController.class);
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** What the reels show before the first spin: each reel's symbol above, on and below the pay line. */
+    private static final List<List<String>> START_REELS = List.of(
+            List.of("star", "cherry", "lemon"),
+            List.of("bell", "seven", "diamond"),
+            List.of("lemon", "cherry", "star"));
 
     private final DemoShopSettings settings;
     private final JpayCheckoutClient jpay;
@@ -62,6 +67,8 @@ class DemoShopController {
         model.addAttribute("balance", wallet.balance());
         model.addAttribute("bet", SlotMachine.BET);
         model.addAttribute("startingChips", ChipWallet.STARTING_CHIPS);
+        model.addAttribute("symbolNames", String.join(" ", SlotMachine.SYMBOLS));
+        model.addAttribute("startReels", START_REELS);
         if (!model.containsAttribute("currency")) {
             model.addAttribute("currency", "USD");
         }

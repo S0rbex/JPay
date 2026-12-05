@@ -19,21 +19,29 @@
         </p>
     </div>
 
-    <!--/* The machine: one lever, three reels, the bulbs around them light up on a win. */-->
+    <!--/* The machine: three reels on a pay line; the bulbs around it chase when a spin wins. */-->
     <section class="machine" aria-labelledby="machine-title">
+        <svg class="bulbs" aria-hidden="true" focusable="false">
+            <rect class="bulbs-base" width="100%" height="100%" rx="21" ry="21" pathLength="900"></rect>
+            <rect class="bulbs-chase" width="100%" height="100%" rx="21" ry="21" pathLength="900"></rect>
+        </svg>
         <div class="machine-face">
             <div class="machine-top">
                 <h1 id="machine-title">Cherry 3</h1>
                 <p class="balance">
                     <span class="balance-label">Your chips</span>
-                    <strong class="balance-value" th:text="${@shop.chips(balance)}" aria-live="polite">0</strong>
+                    <strong class="balance-value" th:text="${@shop.chips(balance)}">500</strong>
                 </p>
             </div>
 
-            <div class="reels" role="img" aria-label="Slot reels" data-symbols="🍒 🍋 🔔 ⭐ 💎 7️⃣">
-                <span class="reel">🍒</span>
-                <span class="reel">7️⃣</span>
-                <span class="reel">🍒</span>
+            <div class="reels" role="img" aria-label="Slot reels: cherry, seven, cherry"
+                 th:attr="data-symbols=${symbolNames}, data-sprite=@{/img/casino/symbols.svg}">
+                <span class="reel" th:each="reel : ${startReels}">
+                    <span class="strip">
+                        <span class="cell" th:each="id : ${reel}" th:attr="data-symbol=${id}"><svg
+                                th:replace="~{shop/fragments :: glyph(${id})}"></svg></span>
+                    </span>
+                </span>
             </div>
 
             <p class="verdict" aria-live="polite">
@@ -48,8 +56,18 @@
             <details class="paytable">
                 <summary>What pays</summary>
                 <dl>
-                    <div><dt>7️⃣ 7️⃣ 7️⃣</dt><dd>500</dd></div>
-                    <div><dt>💎 💎 💎</dt><dd>200</dd></div>
+                    <div>
+                        <dt aria-label="Three sevens"><svg th:replace="~{shop/fragments :: glyph('seven')}"></svg><svg
+                                th:replace="~{shop/fragments :: glyph('seven')}"></svg><svg
+                                th:replace="~{shop/fragments :: glyph('seven')}"></svg></dt>
+                        <dd>500</dd>
+                    </div>
+                    <div>
+                        <dt aria-label="Three diamonds"><svg th:replace="~{shop/fragments :: glyph('diamond')}"></svg><svg
+                                th:replace="~{shop/fragments :: glyph('diamond')}"></svg><svg
+                                th:replace="~{shop/fragments :: glyph('diamond')}"></svg></dt>
+                        <dd>200</dd>
+                    </div>
                     <div><dt>Any other three</dt><dd>100</dd></div>
                     <div><dt>Any two</dt><dd>your 10 back</dd></div>
                 </dl>

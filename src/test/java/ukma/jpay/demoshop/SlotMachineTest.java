@@ -11,26 +11,26 @@ class SlotMachineTest {
 
     @Test
     void threeSevensPayTheJackpot() {
-        assertThat(SlotMachine.payout(List.of("7️⃣", "7️⃣", "7️⃣"))).isEqualTo(500);
+        assertThat(SlotMachine.payout(List.of("seven", "seven", "seven"))).isEqualTo(500);
     }
 
     @Test
     void threeDiamondsPay200AndAnyOtherThree100() {
-        assertThat(SlotMachine.payout(List.of("💎", "💎", "💎"))).isEqualTo(200);
-        assertThat(SlotMachine.payout(List.of("🍒", "🍒", "🍒"))).isEqualTo(100);
-        assertThat(SlotMachine.payout(List.of("🔔", "🔔", "🔔"))).isEqualTo(100);
+        assertThat(SlotMachine.payout(List.of("diamond", "diamond", "diamond"))).isEqualTo(200);
+        assertThat(SlotMachine.payout(List.of("cherry", "cherry", "cherry"))).isEqualTo(100);
+        assertThat(SlotMachine.payout(List.of("bell", "bell", "bell"))).isEqualTo(100);
     }
 
     @Test
     void anyTwoGiveTheBetBack() {
-        assertThat(SlotMachine.payout(List.of("🍋", "🍋", "⭐"))).isEqualTo(SlotMachine.BET);
-        assertThat(SlotMachine.payout(List.of("⭐", "🍋", "🍋"))).isEqualTo(SlotMachine.BET);
-        assertThat(SlotMachine.payout(List.of("🍋", "⭐", "🍋"))).isEqualTo(SlotMachine.BET);
+        assertThat(SlotMachine.payout(List.of("lemon", "lemon", "star"))).isEqualTo(SlotMachine.BET);
+        assertThat(SlotMachine.payout(List.of("star", "lemon", "lemon"))).isEqualTo(SlotMachine.BET);
+        assertThat(SlotMachine.payout(List.of("lemon", "star", "lemon"))).isEqualTo(SlotMachine.BET);
     }
 
     @Test
     void threeDifferentPayNothing() {
-        assertThat(SlotMachine.payout(List.of("🍒", "🍋", "🔔"))).isZero();
+        assertThat(SlotMachine.payout(List.of("cherry", "lemon", "bell"))).isZero();
     }
 
     @Test
