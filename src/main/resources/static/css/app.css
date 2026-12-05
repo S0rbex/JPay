@@ -2085,3 +2085,20 @@ fieldset.field {
         transition: none !important;
     }
 }
+
+/* ---------- Users ---------- */
+.user-actions {
+    justify-content: flex-end;
+}
+
+.user-actions form {
+    margin: 0;
+}
+
+/* Temporary password: shown once, selected whole on click so it can be copied in one go. */
+.secret {
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    user-select: all;
+}

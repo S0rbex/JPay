@@ -25,14 +25,28 @@ class JpaUserDetailsServiceTest {
 
     @Test
     void loadUserByUsernameSuccess() {
-        UserEntity user = new UserEntity("john", "encoded-pass", Role.ROLE_USER);
+        UserEntity user = new UserEntity("john", "encoded-pass", Role.ROLE_OPERATOR);
         when(userRepository.findByUsername("john")).thenReturn(Optional.of(user));
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername("john");
+        UserDetails userDetails = userDetailsService.loadUserByUsername(" John ");
 
         assertThat(userDetails.getUsername()).isEqualTo("john");
         assertThat(userDetails.getPassword()).isEqualTo("encoded-pass");
-        assertThat(userDetails.getAuthorities()).extracting("authority").containsExactly("ROLE_USER");
+        assertThat(userDetails.getAuthorities()).extracting("authority").containsExactly("ROLE_OPERATOR");
+        assertThat(userDetails.isEnabled()).isTrue();
+        assertThat(userDetails.isCredentialsNonExpired()).isTrue();
+    }
+
+    @Test
+    void disabledAccountAndTemporaryPasswordAreReportedToSpringSecurity() {
+        UserEntity disabled = new UserEntity("gone", "hash", Role.ROLE_VIEWER);
+        disabled.setEnabled(false);
+        UserEntity temporary = UserEntity.withTemporaryPassword("fresh", "hash", Role.ROLE_VIEWER);
+        when(userRepository.findByUsername("gone")).thenReturn(Optional.of(disabled));
+        when(userRepository.findByUsername("fresh")).thenReturn(Optional.of(temporary));
+
+        assertThat(userDetailsService.loadUserByUsername("gone").isEnabled()).isFalse();
+        assertThat(userDetailsService.loadUserByUsername("fresh").isCredentialsNonExpired()).isFalse();
     }
 
     @Test

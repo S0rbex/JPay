@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Payment ' + ${@ui.shortId(payment.id)})}"></head>
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('payments')}"></header>
 <main class="container stack payment-page"
@@ -51,7 +51,7 @@
             <th:block th:case="'SUCCEEDED'"><strong th:text="${providerName}">LiqPay</strong> confirmed the payment.
                 The money can still be refunded.</th:block>
             <th:block th:case="'FAILED'"><strong th:text="${providerName}">LiqPay</strong> declined the payment.
-                Failed is final: to try again, <a th:href="${details.merchant != null} ? @{/payments/new(merchant=${details.merchant.id})} : @{/payments/new}">create a new payment</a>.</th:block>
+                Failed is final<span sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">: to try again, <a th:href="${details.merchant != null} ? @{/payments/new(merchant=${details.merchant.id})} : @{/payments/new}">create a new payment</a></span>.</th:block>
             <th:block th:case="'REFUNDED'">The money went back to the customer. Refunded is final.</th:block>
         </p>
 

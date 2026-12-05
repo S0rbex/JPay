@@ -31,8 +31,12 @@
 | `.env.example` | шаблон змінних; справжній `.env` в git не додається (`.gitignore`, `.dockerignore`) |
 | `.dockerignore` | виключає `.git`, `target`, `docs`, `.env` з контексту збірки |
 
-Змінні: `JPAY_PORT`, `JPAY_FORWARD_HEADERS`, `JPAY_DB_NAME`, `JPAY_DB_USER`, `JPAY_DB_PASSWORD`, `JPAY_JWT_SECRET`,
-`JPAY_USER_PASSWORD`, `JPAY_ADMIN_PASSWORD`. Без `JPAY_DB_PASSWORD`, `JPAY_JWT_SECRET` і паролів ролей compose не стартує.
+Змінні: `JPAY_PORT`, `JPAY_FORWARD_HEADERS`, `JPAY_DB_NAME`, `JPAY_DB_USER`, `JPAY_DB_PASSWORD`, `JPAY_JWT_SECRET`.
+Без `JPAY_DB_PASSWORD` і `JPAY_JWT_SECRET` compose не стартує.
+
+Паролів користувачів у `.env` немає. При першому старті застосунок створює адміністратора й один раз друкує
+одноразовий код у лог: `docker compose logs app | grep one-time`. З ним треба зайти на `/password/change`
+і задати власний пароль. Решту акаунтів адміністратор створює на `/users` (див. `REPORT.md`, розділ 2).
 
 ## 4. Запуск
 

@@ -20,7 +20,8 @@
                     th:text="' ' + ${processingCount} + (${processingCount == 1} ? ' is' : ' are') + ' waiting for a provider to confirm.'"> 1 is waiting for a provider to confirm.</th:block></span>
             </p>
         </div>
-        <a class="btn" th:href="@{/payments/new}" th:if="${hasMerchants}">New payment</a>
+        <a class="btn" th:href="@{/payments/new}" th:if="${hasMerchants}"
+           sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">New payment</a>
     </div>
 
     <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
@@ -106,9 +107,12 @@
             <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
         </picture>
         <th:block th:if="${hasMerchants}">
-            <h2>Create your first payment</h2>
-            <p>Pick a merchant and an amount. JPay chooses the provider that accepts the currency.</p>
-            <a class="btn" th:href="@{/payments/new}">New payment</a>
+            <h2>No payments yet</h2>
+            <th:block sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">
+                <p>Pick a merchant and an amount. JPay chooses the provider that accepts the currency.</p>
+                <a class="btn" th:href="@{/payments/new}">New payment</a>
+            </th:block>
+            <p sec:authorize="!hasAnyRole('OPERATOR', 'ADMIN')">Payments appear here once an operator creates them.</p>
         </th:block>
         <th:block th:unless="${hasMerchants}">
             <h2>Add a merchant first</h2>

@@ -1,13 +1,12 @@
 package ukma.jpay.security;
 
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.Locale;
 
 @Service
 public class JpaUserDetailsService implements UserDetailsService {
@@ -18,15 +17,22 @@ public class JpaUserDetailsService implements UserDetailsService {
         this.userRepository = userRepository;
     }
 
+    /**
+     * A disabled account cannot sign in. An account with a temporary password is reported as having expired
+     * credentials: Spring Security then rejects the sign-in only after the password was checked, and the login
+     * page sends the person to set a new password.
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        UserEntity user = userRepository.findByUsername(username)
+        String normalized = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
+        UserEntity user = userRepository.findByUsername(normalized)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-        return new User(
-                user.getUsername(),
-                user.getPassword(),
-                List.of(new SimpleGrantedAuthority(user.getRole().name()))
-        );
+        return User.withUsername(user.getUsername())
+                .password(user.getPassword())
+                .authorities(user.getRole().name())
+                .disabled(!user.isEnabled())
+                .credentialsExpired(user.isPasswordChangeRequired())
+                .build();
     }
 }

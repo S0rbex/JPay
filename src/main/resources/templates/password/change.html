@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Change password')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('')}"></header>
+<main class="container container-narrow stack">
+    <div class="page-title">
+        <div>
+            <h1>Change password</h1>
+            <p th:unless="${param.expired}">After the change you log in again with the new password.</p>
+        </div>
+    </div>
+
+    <p class="alert alert-warning" role="status" th:if="${param.expired}">
+        Your password is temporary. Choose your own to continue.
+    </p>
+
+    <form class="card form" th:action="@{/password/change}" th:object="${passwordForm}" method="post" novalidate>
+        <input type="hidden" th:field="*{username}" sec:authorize="isAuthenticated()">
+        <div class="field" sec:authorize="!isAuthenticated()">
+            <label for="username">Username</label>
+            <input class="input" type="text" autocomplete="username" th:field="*{username}" th:errorclass="invalid">
+            <span class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+        </div>
+
+        <div class="field">
+            <label for="currentPassword">Current password</label>
+            <input class="input" type="password" autocomplete="current-password" th:field="*{currentPassword}"
+                   th:errorclass="invalid" th:autofocus="${param.expired != null}">
+            <span class="hint" th:if="${param.expired != null and !#fields.hasErrors('currentPassword')}">
+                The temporary password you were given.
+            </span>
+            <span class="error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></span>
+        </div>
+
+        <div class="field">
+            <label for="newPassword">New password</label>
+            <input class="input" type="password" autocomplete="new-password" th:field="*{newPassword}"
+                   th:errorclass="invalid" aria-describedby="newPassword-hint">
+            <span class="hint" id="newPassword-hint" th:unless="${#fields.hasErrors('newPassword')}">
+                At least 12 characters. A few unrelated words work well.
+            </span>
+            <span class="error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></span>
+        </div>
+
+        <div class="field">
+            <label for="confirmPassword">Repeat new password</label>
+            <input class="input" type="password" autocomplete="new-password" th:field="*{confirmPassword}"
+                   th:errorclass="invalid">
+            <span class="error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
+        </div>
+
+        <div class="form-footer">
+            <a class="btn btn-secondary" th:href="@{/merchants}" sec:authorize="isAuthenticated()">Cancel</a>
+            <a class="btn btn-secondary" th:href="@{/login}" sec:authorize="!isAuthenticated()">Back to log in</a>
+            <button type="submit" class="btn">Change password</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

@@ -24,4 +24,16 @@ public @interface AuditAction {
      * When left empty, {@code ClassName.methodName} is used.
      */
     String value() default "";
+
+    /**
+     * Whether the call's arguments are stored. Set to {@code false} when an argument is a secret,
+     * for example a password.
+     */
+    boolean recordArguments() default true;
+
+    /**
+     * Whether the returned value is stored. Set to {@code false} when the result carries a secret,
+     * for example a generated temporary password.
+     */
+    boolean recordResult() default true;
 }

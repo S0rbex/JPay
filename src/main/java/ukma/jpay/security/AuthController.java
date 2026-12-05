@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -35,6 +36,20 @@ public class AuthController {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
         return new AuthResponse(jwtService.generateToken((UserDetails) authentication.getPrincipal()));
+    }
+
+    /**
+     * The password was right but it is a temporary one. Spring Security reports this only after checking the
+     * password, so the answer does not reveal anything to someone who does not know it.
+     */
+    @ExceptionHandler(CredentialsExpiredException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordChangeRequired(HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                "This account has a temporary password. Set a new one at /password/change before using the API");
+        problem.setTitle("Password change required");
+        problem.setType(URI.create("urn:jpay:problem:password-change-required"));
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
     }
 
     @ExceptionHandler(AuthenticationException.class)

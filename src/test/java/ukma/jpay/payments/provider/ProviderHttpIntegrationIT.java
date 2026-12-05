@@ -52,7 +52,7 @@ class ProviderHttpIntegrationIT {
     void setUp() throws Exception {
         api = new JpayApi(mockMvc);
         admin = AuthTokens.bearer(mockMvc, "admin", "admin123");
-        user = AuthTokens.bearer(mockMvc, "user", "user123");
+        user = AuthTokens.bearer(mockMvc, "operator", "operator123");
         merchantId = api.createMerchant(admin, "stripe");
         stripe.resetAll();
     }

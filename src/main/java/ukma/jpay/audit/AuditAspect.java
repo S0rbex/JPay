@@ -58,12 +58,15 @@ class AuditAspect {
         String methodName = signature.getDeclaringType().getSimpleName() + "." + signature.getName();
         String action = auditAction.value().isBlank() ? methodName : auditAction.value();
         String username = currentUsername();
-        String arguments = describeArguments(signature.getParameterNames(), joinPoint.getArgs());
+        String arguments = auditAction.recordArguments()
+                ? describeArguments(signature.getParameterNames(), joinPoint.getArgs())
+                : null;
 
         try {
             Object result = joinPoint.proceed();
+            String recordedResult = auditAction.recordResult() && result != null ? toJson(result) : null;
             save(AuditLogEntity.success(occurredAt, elapsedMillis(startedNanos), username, action,
-                    methodName, arguments, result == null ? null : toJson(result)), action);
+                    methodName, arguments, recordedResult), action);
             return result;
         } catch (Throwable exception) {
             // The audit row is written in its own transaction (AuditLogWriter.REQUIRES_NEW), so it survives the

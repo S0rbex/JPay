@@ -63,6 +63,8 @@
 
             <p class="alert alert-error" role="alert" th:if="${param.error}">Wrong username or password. Check both and try again.</p>
             <p class="alert alert-success" role="status" th:if="${param.logout}">You've logged out.</p>
+            <p class="alert alert-success" role="status" th:if="${param.passwordChanged}">Password changed. Log in with the new one.</p>
+            <p class="alert alert-warning" role="status" th:if="${param.expired}">Your session has ended. Log in again.</p>
 
             <form class="form" th:action="@{/login}" method="post">
                 <div class="field">

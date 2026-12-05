@@ -53,12 +53,14 @@ public class PaymentPageController {
     private final PaymentService paymentService;
     private final MerchantService merchantService;
     private final ProviderCatalog catalog;
+    private final PageUi ui;
 
     public PaymentPageController(PaymentService paymentService, MerchantService merchantService,
-                                 ProviderCatalog catalog) {
+                                 ProviderCatalog catalog, PageUi ui) {
         this.paymentService = paymentService;
         this.merchantService = merchantService;
         this.catalog = catalog;
+        this.ui = ui;
     }
 
     @ModelAttribute("providerNames")
@@ -104,6 +106,7 @@ public class PaymentPageController {
     // ---------- New payment ----------
 
     @GetMapping("/new")
+    @PreAuthorize("hasRole('OPERATOR')")
     public String createForm(@RequestParam(name = "merchant", required = false) UUID merchantId, Model model) {
         List<Merchant> merchants = merchantService.list();
         PaymentForm form = new PaymentForm();
@@ -119,6 +122,7 @@ public class PaymentPageController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('OPERATOR')")
     public String create(@Valid @ModelAttribute("paymentForm") PaymentForm form,
                          BindingResult bindingResult,
                          Model model,
@@ -184,6 +188,9 @@ public class PaymentPageController {
 
         model.addAttribute("details", details);
         model.addAttribute("payment", payment);
+        // Thymeleaf evaluates fragment parameters in restricted mode, which forbids bean calls like @ui.shortId(...)
+        // inside th:replace, so the page title is prepared here.
+        model.addAttribute("pageTitle", "Payment " + ui.shortId(payment.id()));
         model.addAttribute("providerName",
                 details.provider() != null ? details.provider().name() : payment.providerId());
         model.addAttribute("route", route(details));

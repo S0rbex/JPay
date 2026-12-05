@@ -16,3 +16,9 @@ INSERT INTO payment_attempts (id, payment_id, provider_id, attempt_number, resul
 ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'liqpay', 1, 'FAILED', '2026-01-01T10:00:01Z'),
 ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'stripe', 2, 'SUBMITTED', '2026-01-01T10:00:02Z'),
 ('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', 'liqpay', 1, 'SUCCEEDED', '2026-01-01T11:00:01Z');
+
+-- Demo staff accounts (BCrypt hashes of operator123 and viewer123). The administrator comes from
+-- jpay.security.bootstrap-admin.password in application-demo.properties.
+INSERT INTO users (id, username, password, role, enabled, password_change_required) VALUES
+('40000000-0000-0000-0000-000000000001', 'operator', '$2y$10$XPFw0LvFdEu16LQodzPTHuSk00D67XwakhVOAEPDTlj4MrcnQpqGq', 'ROLE_OPERATOR', TRUE, FALSE),
+('40000000-0000-0000-0000-000000000002', 'viewer', '$2y$10$XQ3ObVxg67zCnaOpsyWjG.JjxN9b/acmRmO1o01Et3sOYda4rX062', 'ROLE_VIEWER', TRUE, FALSE);

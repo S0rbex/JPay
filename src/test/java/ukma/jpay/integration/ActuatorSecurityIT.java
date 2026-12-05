@@ -26,7 +26,7 @@ class ActuatorSecurityIT {
     @BeforeEach
     void login() throws Exception {
         admin = AuthTokens.bearer(mockMvc, "admin", "admin123");
-        user = AuthTokens.bearer(mockMvc, "user", "user123");
+        user = AuthTokens.bearer(mockMvc, "operator", "operator123");
     }
 
     @Test
@@ -63,7 +63,7 @@ class ActuatorSecurityIT {
     void managementEndpointsReturn403ForUserRole() throws Exception {
         mockMvc.perform(get("/actuator/loggers").header(HttpHeaders.AUTHORIZATION, user))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/actuator/metrics").with(httpBasic("user", "user123")))
+        mockMvc.perform(get("/actuator/metrics").with(httpBasic("operator", "operator123")))
                 .andExpect(status().isForbidden());
     }
 
@@ -89,7 +89,7 @@ class ActuatorSecurityIT {
     void businessApiStillRequiresToken() throws Exception {
         mockMvc.perform(get("/api/v1/merchants")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/merchants").header(HttpHeaders.AUTHORIZATION, user))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/merchants").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk());
     }

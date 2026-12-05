@@ -1,11 +1,16 @@
 package ukma.jpay.security;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -13,16 +18,24 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 
 @Configuration
 @EnableWebSecurity
@@ -47,6 +60,31 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * ADMIN includes everything an OPERATOR may do, and OPERATOR everything a VIEWER may do. Both the URL rules
+     * below and {@code @PreAuthorize} use it.
+     */
+    @Bean
+    static RoleHierarchy roleHierarchy() {
+        return RoleHierarchyImpl.withDefaultRolePrefix()
+                .role("ADMIN").implies("OPERATOR")
+                .role("OPERATOR").implies("VIEWER")
+                .build();
+    }
+
+    /**
+     * Tracks web sessions so that disabling a user or resetting their password signs them out everywhere.
+     */
+    @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 
     @Bean
@@ -106,9 +144,19 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
+                // Who may do what in the API. Write rules that are not listed fall through to ADMIN, so a new
+                // endpoint is admin-only until someone decides otherwise.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .anyRequest().authenticated()
+                        // Every role can read.
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasRole("VIEWER")
+                        // Operators run payments: create them, fix their reference, record attempts.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments", "/api/v1/payments/*/attempts")
+                        .hasRole("OPERATOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/payments/*", "/api/v1/payments/*/attempts/*")
+                        .hasRole("OPERATOR")
+                        // Merchants, providers, deleting history and provider webhooks: administrators only.
+                        .anyRequest().hasRole("ADMIN")
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
@@ -117,19 +165,33 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain webSecurityFilterChain(HttpSecurity http,
+                                                      SessionRegistry sessionRegistry) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/img/**", "/fonts/**", "/error").permitAll()
+                        // Reachable without a session: someone with a temporary password cannot sign in yet.
+                        .requestMatchers("/password/change").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
+                        // Same split as the API: operators create payments, only admins answer for a provider.
+                        .requestMatchers("/payments/new").hasRole("OPERATOR")
+                        .requestMatchers(HttpMethod.POST, "/payments").hasRole("OPERATOR")
                         .requestMatchers(HttpMethod.POST, "/payments/*/status").hasRole("ADMIN")
+                        .requestMatchers("/users", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/merchants", true)
+                        .failureHandler(SecurityConfig::onLoginFailure)
                         .permitAll()
+                )
+                .sessionManagement(session -> session
+                        .sessionConcurrency(concurrency -> concurrency
+                                .maximumSessions(-1)
+                                .sessionRegistry(sessionRegistry)
+                                .expiredUrl("/login?expired"))
                 )
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
@@ -137,5 +199,20 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    /**
+     * A correct but temporary password leads to the page where the user sets a new one. Every other failure,
+     * including a disabled account, gets the same generic message.
+     */
+    private static void onLoginFailure(HttpServletRequest request, HttpServletResponse response,
+                                       AuthenticationException exception) throws IOException {
+        if (exception instanceof CredentialsExpiredException) {
+            String username = Objects.requireNonNullElse(request.getParameter("username"), "");
+            response.sendRedirect(request.getContextPath() + "/password/change?expired&username="
+                    + URLEncoder.encode(username, StandardCharsets.UTF_8));
+            return;
+        }
+        response.sendRedirect(request.getContextPath() + "/login?error");
     }
 }

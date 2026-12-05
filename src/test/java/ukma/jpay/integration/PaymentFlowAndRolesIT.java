@@ -36,7 +36,7 @@ class PaymentFlowAndRolesIT {
     void login() throws Exception {
         api = new JpayApi(mockMvc);
         admin = AuthTokens.bearer(mockMvc, "admin", "admin123");
-        user = AuthTokens.bearer(mockMvc, "user", "user123");
+        user = AuthTokens.bearer(mockMvc, "operator", "operator123");
     }
 
     @Test
@@ -77,10 +77,16 @@ class PaymentFlowAndRolesIT {
     }
 
     @Test
-    void userGets403OnMerchantListAndNothingChanges() throws Exception {
+    void operatorGets403OnCreatingMerchantAndNothingChanges() throws Exception {
         Map<String, Long> before = rowCounts();
 
-        mockMvc.perform(get("/api/v1/merchants").header(HttpHeaders.AUTHORIZATION, user))
+        mockMvc.perform(post("/api/v1/merchants")
+                        .header(HttpHeaders.AUTHORIZATION, user)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Not allowed", "contactEmail": "operator-shop@example.com",
+                                 "defaultCurrency": "USD", "providerIds": ["stripe"]}
+                                """))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Forbidden"))
                 .andExpect(jsonPath("$.status").value(403));

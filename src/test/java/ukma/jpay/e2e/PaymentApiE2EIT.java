@@ -57,7 +57,7 @@ class PaymentApiE2EIT {
     @Order(2)
     void loginReturnsTokenForAdminAndUser() {
         adminToken = login("admin", "admin123");
-        userToken = login("user", "user123");
+        userToken = login("operator", "operator123");
 
         assertThat(adminToken).isNotBlank().contains(".");
         assertThat(userToken).isNotBlank().isNotEqualTo(adminToken);
@@ -90,13 +90,16 @@ class PaymentApiE2EIT {
     @Test
     @Order(4)
     void roleRulesHoldOverHttp() {
-        client.get().uri("/api/v1/merchants")
+        client.post().uri("/api/v1/merchants")
                 .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("name", "Operator Shop", "contactEmail", "op-" + UUID.randomUUID() + "@example.com",
+                        "defaultCurrency", "USD", "providerIds", List.of("stripe")))
                 .exchange()
                 .expectStatus().isForbidden();
 
         client.get().uri("/api/v1/merchants")
-                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()

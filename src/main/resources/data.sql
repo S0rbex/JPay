@@ -3,6 +3,12 @@ SELECT 'stripe', 'Stripe', 1 WHERE NOT EXISTS (SELECT 1 FROM payment_providers W
 INSERT INTO payment_providers (id, name, priority)
 SELECT 'liqpay', 'LiqPay', 2 WHERE NOT EXISTS (SELECT 1 FROM payment_providers WHERE id = 'liqpay');
 
+-- Roles: ROLE_USER was split into ROLE_OPERATOR (runs payments) and ROLE_VIEWER (read-only); former users become
+-- operators. Hibernate's ddl-auto=update does not rewrite an existing enum check constraint, so it is replaced here.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+UPDATE users SET role = 'ROLE_OPERATOR' WHERE role = 'ROLE_USER';
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ROLE_ADMIN', 'ROLE_OPERATOR', 'ROLE_VIEWER'));
+
 -- ShedLock: one row per lock name; Hibernate does not manage this table.
 CREATE TABLE IF NOT EXISTS shedlock (
     name       VARCHAR(64)  NOT NULL PRIMARY KEY,

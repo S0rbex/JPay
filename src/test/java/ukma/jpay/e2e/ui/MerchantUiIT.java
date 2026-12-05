@@ -94,7 +94,7 @@ class MerchantUiIT {
 
     @Test
     void userCannotCreateMerchant() {
-        MerchantListPage list = loginPage().loginAs("user", "user123");
+        MerchantListPage list = loginPage().loginAs("operator", "operator123");
 
         assertThat(list.heading()).hasText("Merchants");
         assertThat(list.newMerchantButton()).hasCount(0);

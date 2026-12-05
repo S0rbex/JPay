@@ -183,17 +183,20 @@ JPay — оркестратор платежів: приймає платіж і
 
 - Фон `--header-bg` (світла: `--surface`; темна: Ink `#0D2B22`, щоб злитися з фоном `jpay-horizontal-dark.svg`), нижня рамка `--border`, висота 64 px, `position: sticky; top: 0`.
 - Ліворуч лого (`jpay-horizontal.svg`, у темній темі — `-dark`) висотою 36 px.
-- Навігація: два розділи в порядку флоу — **Merchants**, потім **Payments**. Текст `--muted` 500;
+- Навігація: розділи в порядку флоу — **Merchants**, потім **Payments**; адміну ще **Users**. Текст `--muted` 500;
   **активний розділ** — `--text` + смуга 2 px `--accent` знизу (це «активний маршрут» з лого).
   Сторінки всередині розділу (форма мерчанта, картка платежу) підсвічують свій розділ.
   Дії («New merchant», «New payment») — кнопки на сторінці розділу, а не пункти меню.
-- Праворуч: ім'я користувача, бейдж ролі, кнопка «Log out» (secondary, small).
+- Праворуч: ім'я користувача, бейдж ролі, «Change password» (ghost, small), кнопка «Log out» (secondary, small).
 - Пункти тільки для адміна ховаються через `sec:authorize`, як зараз.
 
 ### 6.2 Бейдж ролі
 
 - `admin`: фон `--text` (Ink), текст `--bg` — контрастний, щоб адмін бачив, що має більше прав.
-- `user`: фон `--surface-2`, текст `--muted`, рамка `--border`.
+- `operator`, `viewer`: фон `--surface-2`, текст `--muted`, рамка `--border`.
+- Дії, на які роль не має права, не показуються (`sec:authorize`): «New merchant» — лише адміну,
+  «New payment» — оператору й адміну. У шаблонах `hasAnyRole('OPERATOR', 'ADMIN')`, бо Thymeleaf
+  не знає ієрархії ролей.
 - Розмір `--fs-xs`, 600, `--radius-pill`, падінги `2px 8px`.
 
 ### 6.3 Кнопки
@@ -333,6 +336,16 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   Якщо маршруту немає — червона плашка з поясненням, що змінити.
 - Після створення — редірект на картку платежу з «Payment created. Waiting for LiqPay to confirm it.»
 - Повідомлення повторюють назву дії: «Mark succeeded» → «Marked as succeeded.», «Refund payment» → «Payment refunded.»
+
+### 6.13 Користувачі (`users/list.html`, `users/form.html`) і зміна пароля (`password/change.html`)
+
+- Список — та сама таблиця, що в мерчантів: аватар + ім'я, бейдж ролі, статус словом
+  («Active», «Waiting for first log in», «Disabled»), дії справа — `btn-sm`: «Reset password» (secondary),
+  «Disable» (`btn-danger-outline`) / «Enable». У своєму рядку дій немає, під ім'ям підпис «you».
+- Тимчасовий пароль після створення чи скидання — success-alert, пароль моноширинним (`.mono .id-value .secret`),
+  виділяється цілим по кліку. Показується один раз.
+- Форма нового користувача — вузька картка: ім'я + вибір ролі картками `.choice` з описом прав.
+- Зміна пароля — вузька картка; для тимчасового пароля зверху warning-alert «Your password is temporary».
 
 ---
 
