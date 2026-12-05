@@ -296,46 +296,44 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
 «**3 merchants route** payments through [Stripe] and [LiqPay] in ₴ € $». Провайдери — лише ті, через яких
 справді йдуть мерчанти, у порядку пріоритету.
 
-### 6.12 Платежі (`payments/list.html`, `detail.html`, `form.html`)
+### 6.12 Платежі: журнал (`payments/list.html`, `detail.html`)
 
-Головне питання оператора — «де зараз гроші і що буде далі». Кожен екран відповідає на нього словами.
+Платежі створює не персонал, а покупець на сторінці оплати (6.14). Тому для персоналу це **журнал**:
+хто кому скільки заплатив, якою карткою, через якого провайдера і чим закінчилось. Єдина дія — Refund (ADMIN).
+Головне питання — «де зараз гроші і що буде далі». Кожен екран відповідає на нього словами.
 
 **Список `/payments`**
-- Зведення одним реченням, як у 6.11: «**6 payments**, 3 succeeded for **3 750.00 UAH** and **120.00 USD**.
-  1 is waiting for a provider to confirm.» Суми додаємо лише всередині однієї валюти.
+- Зведення одним реченням, як у 6.11: «**6 payments**, 3 succeeded for **840.00 UAH** and **20.00 USD**.
+  1 is waiting for the buyer to pay. 2 are waiting for a provider to confirm.» Суми додаємо лише всередині
+  однієї валюти. «Waiting for the buyer» рахує тільки ті, чиє посилання ще діє.
 - Фільтр статусів — посилання-«таблетки» з лічильниками (`?status=processing`), щоб вид можна було
-  зберегти в закладки. Поточний — заливка `--text`. Порожні статуси видно, але приглушено.
-- Таблиця: Amount (праворуч) · Status · Merchant (аватар + reference під назвою) · Provider · Created.
-  Посилання на суму розтягнуте на весь рядок — клік будь-де відкриває платіж; фокус клавіатурою
-  обводить рядок. Рядки PROCESSING мають кобальтову смугу 3 px ліворуч: «ще може змінитись».
-- Фільтр без результатів: «No failed payments» + «Show all payments».
+  зберегти в закладки. Поруч — вибір мерчанта (`?merchant=<id>`), застосовується одразу (`filters.js`),
+  без JS — кнопкою «Show». Заголовок стає «Payments to Vyshnia Casino».
+- Таблиця: Amount (праворуч) · Status · Merchant (аватар + номер замовлення) · **Buyer** · Provider · Created.
+  Buyer — email і картка («Visa •••• 4242») другим рядком; «Hasn't paid yet», «Link expired, not paid»
+  або «Through the API» — приглушено. На телефоні лишаються сума, статус, мерчант і покупець.
+- Посилання на суму розтягнуте на весь рядок. Рядки, що ще можуть змінитись (PROCESSING і INITIATED
+  з живим посиланням), мають кобальтову смугу 3 px ліворуч.
+- Порожній журнал: «No payments yet… Try it in the demo casino: buy a pack of chips with a test card.»
+  + кнопка «Open the demo casino».
 
 **Картка `/payments/{id}`**
 - Герой — сума: Sora 600, `--fs-3xl…4xl`, `tabular-nums`, код валюти дрібніше `--muted`. Поруч пігулка статусу.
-- **Трек статусу** (це справжня послідовність, тому кроки доречні): пройдені — суцільна зелена лінія
-  й заповнена крапка; поточний — колір свого статусу з ореолом; майбутні — пунктир.
-  PROCESSING має порожнисту крапку («кільце чекає»). На телефоні трек вертикальний.
-- Під треком одне речення «що зараз»: хто має платіж і чого чекаємо; для FAILED — посилання
-  «create a new payment» для того ж мерчанта.
+  Під нею: мерчант, номер замовлення, що купили (опис із checkout), коли створено.
+- **Трек статусу** (справжня послідовність, тому кроки доречні): пройдені — суцільна зелена лінія;
+  поточний — колір свого статусу; майбутні — пунктир. На телефоні трек вертикальний.
+- Під треком одне речення «що зараз». Для INITIATED: «Waiting for the buyer to pay on the checkout page.
+  The link works until 15:32. Their last card didn't go through: **Your card was declined.**» або
+  «The buyer didn't pay before the checkout link expired».
+- **Refund** (лише ADMIN, лише SUCCEEDED): спокійна панель `--surface-2` з поясненням і кнопкою
+  `btn-danger-outline` «Refund 20.00 USD». Перед відправкою — `confirm()` (`data-confirm`, `copy.js`),
+  бо дію не можна скасувати. Повідомлення: «Refunded. 20.00 USD goes back to the buyer's card.»
+- **Buyer**: email, картка з терміном дії, ім'я на картці, коли оплачено. Повного номера немає ніде.
 - **Route**: провайдери мерчанта в порядку пріоритету з поясненням для кожного —
-  «Skipped: doesn't accept UAH» / «Chosen: first to accept UAH» (зелена плашка) / «Not needed».
-  Монетка валюти платежу виділена. Це те саме правило, що на ілюстрації логіну, але на реальних даних.
-- **Attempts**: #, провайдер, результат-пігулка, час.
-- **Demo-панель «Send the provider's answer»** (лише ADMIN): пунктирна кобальтова рамка + бейдж `demo`,
-  щоб не плутати зі справжньою інтеграцією. Кнопки лише для дозволених переходів:
-  PROCESSING → «Mark succeeded» (primary) / «Mark failed» (danger outline); SUCCEEDED → «Refund payment».
-  Іде через `PaymentService.updateStatus` — той самий шлях, що вебхук.
-
-**Форма `/payments/new`**
-- Мерчант — картки-радіо з аватаром і підписом «Usually UAH, through Stripe then LiqPay».
-  Вибір мерчанта одразу ставить його валюту за замовчуванням.
-- Сума — Sora, `tabular-nums`, код валюти суфіксом у полі; приймаємо «1 250,50» і «1250.50».
-- Валюта — ті самі картки, що у формі мерчанта; під кожною — провайдери **цього** мерчанта,
-  або «No provider» червоним (картка не вимикається, сервер усе одно перевіряє).
-- **Route preview** перед кнопкою: «Stripe › LiqPay — Goes to LiqPay. Stripe doesn't accept UAH.»
-  Якщо маршруту немає — червона плашка з поясненням, що змінити.
-- Після створення — редірект на картку платежу з «Payment created. Waiting for LiqPay to confirm it.»
-- Повідомлення повторюють назву дії: «Mark succeeded» → «Marked as succeeded.», «Refund payment» → «Payment refunded.»
+  «Skipped: doesn't accept UAH» / «Tried first, didn't answer» (жовтий текст, провайдер приглушений) /
+  «Chosen: first to accept UAH» або «Chosen: next to accept USD» після перемикання (зелена плашка) / «Not needed».
+- **Attempts**: #, провайдер, картка, причина відмови дрібно під ними, результат-пігулка, час.
+  Кожна картка, яку покупець пробував, — окрема спроба.
 
 ### 6.13 Користувачі (`users/list.html`, `users/form.html`) і зміна пароля (`password/change.html`)
 
@@ -346,6 +344,70 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   виділяється цілим по кліку. Показується один раз.
 - Форма нового користувача — вузька картка: ім'я + вибір ролі картками `.choice` з описом прав.
 - Зміна пароля — вузька картка; для тимчасового пароля зверху warning-alert «Your password is temporary».
+
+### 6.14 Сторінка оплати для покупця (`checkout/pay.html`, `checkout/missing.html`)
+
+Єдина сторінка JPay, яку бачить покупець. Без хедера, навігації й акаунта: доступ дає секретне посилання
+`/pay/cs_…`. Дві половини, що сходяться посередині (як логін 6.9):
+
+- **Ліворуч, `--panel`: що і кому.** Аватар і назва магазину; опис покупки (`--fs-lg`, `--muted`);
+  **сума — єдиний великий елемент**: Sora 600, `clamp(--fs-3xl, 5vw, --fs-4xl)`, символ валюти тонший і
+  приглушений, ISO-код дрібно поруч. Номер замовлення. Внизу — лого JPay і одне речення довіри:
+  «JPay passes your card to the shop's payment provider. It keeps only the last four digits, never the full
+  number or the security code.»
+- **Праворуч, `--surface`: як платити.** «Pay with card»; поля Email («For the receipt.»), Card,
+  Name on card. Картка — **один блок**, як сама картка: номер зверху, термін і CVC поруч знизу, спільні рамки.
+  Бренд («Visa») з'являється праворуч у полі номера. Кнопка повторює суму: «Pay $29.00»; під час відправки
+  «Paying $29.00…» і вимкнена (другий клік не пройде, на сервері ще й блокування рядка).
+- `autocomplete="cc-number / cc-exp / cc-csc / cc-name"` і `inputmode="numeric"`: браузер і телефон
+  підставляють збережену картку й цифрову клавіатуру.
+- Помилки — під полем, тим самим `.error`; `checkout.js` ловить їх до відправки (Luhn, термін, CVC),
+  сервер перевіряє все ще раз. Після помилки номер і CVC **ніколи не повертаються в сторінку** (не `th:field`),
+  email та ім'я лишаються.
+- Відмова банку: червоний alert над формою «Your card was declined. Try another card, or check the details and
+  try again.» Платіж лишається INITIATED, покупець пробує іншу картку.
+- Під кнопкою: «This link works until …» і «Cancel and go back to Vyshnia Casino».
+- **Test mode** (`jpay.checkout.test-mode=true`): пунктирна рамка, бо в справжньому checkout її немає.
+  `<details>` зі списком тестових карток і що кожна робить; клік заповнює форму.
+- **Після оплати** форма замінюється на результат: кругла позначка (галочка — SUCCEEDED, пульс — PROCESSING,
+  риска — інше), заголовок «Payment complete» / «Payment sent for confirmation» / «This payment link has expired»
+  / «This payment was refunded», чек (Card, Receipt to, Paid, Payment) і велика кнопка «Back to Vyshnia Casino».
+- Невідоме посилання — `checkout/missing.html` (404): «There's no payment behind this link», без кнопок персоналу.
+- На телефоні половини стають одна над одною; речення довіри — дрібно поруч із лого.
+
+### 6.15 Демо-казино (`shop/*.html`, `static/css/shop.css`, `static/js/shop.js`)
+
+Грає роль сайту мерчанта: **Vyshnia Casino**, крихітне казино на ігрові гроші (вишня — щасливий символ).
+Навмисно **не** в стилі JPay, щоб перехід на сторінку оплати було видно.
+
+- Оксамитово-червоне тло `#8E0E2A → #5E0719`, золото вивіски `#FFC83D`, білі вікна барабанів, чорнило `#1B0A10`.
+  Назва й заголовки — плитковий serif вивіски (Rockwell Extra Bold, запасний Arial Black) золотом з тінню;
+  решта — системний sans.
+- Зверху темна смужка: «Demo casino with play money only. It plays a merchant's website…».
+- **Одна гучна річ — автомат «Cherry 3»**: рамка з лампочок (`radial-gradient` у кільці через `mask`),
+  три барабани, баланс фішок на темному табло, кнопка «Spin for 10 chips». Лампочки біжать і світяться
+  **лише при виграші** (довше на джекпоті); `prefers-reduced-motion` вимикає анімації, барабани просто
+  показують результат. «What pays» (`<details>`): 7️⃣7️⃣7️⃣ — 500, 💎💎💎 — 200, будь-які три — 100,
+  будь-які два — ставку назад. Автомат повертає ~93 % ставок (2000 із 2160 на всіх 216 комбінаціях).
+- **Каса** праворуч: три пачки фішок — CSS-фішки покеру (кольоровий диск із пунктирним білим краєм):
+  Handful 100, Stack 500, High roller 2 000; ціни в USD / EUR / UAH (перемикач показує ціни без перезавантаження),
+  кнопка «Buy chips with JPay». Валюта показує маршрутизацію: UAH → LiqPay, EUR → Stripe, USD → Stripe
+  з запасним LiqPay. На телефоні каса під автоматом, а підказка «Buy chips at the cashier» — посилання на неї.
+- Повернення з JPay (`/shop/return`) не вірить редиректу: казино питає JPay API і лише для SUCCEEDED додає фішки,
+  **один раз** на платіж. Жовта плашка «+500 chips paid with Visa •••• 4242. Good luck!» або кремова
+  «No chips yet: Your card was declined.» з посиланням «Go back to payment».
+- Фішки живуть у сесії браузера (`ChipWallet`, `@SessionScope`): гра, а не гроші. Новий гравець одразу має
+  **500 фішок від закладу**, щоб спробувати автомат без оплати; більше — через касу. Спін — `POST /shop/spin`
+  (JSON, CSRF-заголовок), результат рахує сервер.
+- `/shop/settings` (ADMIN): вставити секретний ключ мерчанта, «Back to the tables».
+
+### 6.16 API-ключі мерчантів (`merchants/list.html`)
+
+- Колонка «API key» (лише ADMIN): видимий початок ключа `jpay_sk_Ab3x…` моноширинним або «None»,
+  кнопка «Create key» / «New key» (`confirm`: «The old one stops working right away.»).
+- Новий ключ показується **один раз** у картці із зеленою смугою зліва: «Secret API key for Vyshnia Casino»,
+  ключ, «Copy key», пояснення, що JPay зберігає лише відбиток (SHA-256), і посилання на налаштування демо-казино.
+- Ключ створюється й одразу при створенні мерчанта.
 
 ---
 
