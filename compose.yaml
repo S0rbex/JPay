@@ -32,6 +32,8 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: ${JPAY_FORWARD_HEADERS:-none}
       JPAY_LOGGING_DIR: /app/logs
       JPAY_JWT_SECRET: ${JPAY_JWT_SECRET:?set JPAY_JWT_SECRET in .env}
+      # Optional: without it AI analyses are stored with the fallback result (status FALLBACK).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # No account passwords here: create the first administrator on the server with ./jpay create-admin.
     volumes:
       - app-logs:/app/logs

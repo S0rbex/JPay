@@ -169,6 +169,8 @@ public class SecurityConfig {
                         .hasRole("OPERATOR")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/payments/*", "/api/v1/payments/*/attempts/*")
                         .hasRole("OPERATOR")
+                        // Operators upload payment documents for AI analysis; reading the history is a GET above.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/analyses").hasRole("OPERATOR")
                         // Merchants, providers, deleting history and provider webhooks: administrators only.
                         .anyRequest().hasRole("ADMIN")
                 )

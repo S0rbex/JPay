@@ -24,7 +24,11 @@ public enum ProblemType {
     PROVIDER_TIMEOUT("provider-timeout", "Payment provider timed out", HttpStatus.GATEWAY_TIMEOUT),
     PROVIDER_REJECTED("provider-rejected", "Payment provider rejected the payment", HttpStatus.UNPROCESSABLE_CONTENT),
     CHECKOUT_NOT_FOUND("checkout-not-found", "Checkout not found", HttpStatus.NOT_FOUND),
-    CHECKOUT_CLOSED("checkout-closed", "Checkout can no longer be paid", HttpStatus.CONFLICT);
+    CHECKOUT_CLOSED("checkout-closed", "Checkout can no longer be paid", HttpStatus.CONFLICT),
+    EMPTY_FILE("empty-file", "The uploaded file is empty", HttpStatus.BAD_REQUEST),
+    UNSUPPORTED_FILE_TYPE("unsupported-file-type", "Unsupported file type", HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+    FILE_TOO_LARGE("file-too-large", "The uploaded file is too large", HttpStatus.CONTENT_TOO_LARGE),
+    ANALYSIS_NOT_FOUND("analysis-not-found", "Analysis not found", HttpStatus.NOT_FOUND);
 
     private static final String BASE_URI = "urn:jpay:problem:";
 

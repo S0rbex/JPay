@@ -11,7 +11,8 @@ import java.lang.annotation.Target;
 
 /**
  * Full application on a random port against PostgreSQL in a container, with three known accounts:
- * {@code admin/admin123}, {@code operator/operator123} and {@code viewer/viewer123}.
+ * {@code admin/admin123}, {@code operator/operator123} and {@code viewer/viewer123}, and a
+ * {@link StubChatModel} instead of the real AI model.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -19,10 +20,11 @@ import java.lang.annotation.Target;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "spring.sql.init.mode=always",
-                "jpay.security.bootstrap-admin.password=" + TestUsers.ADMIN_PASSWORD
+                "jpay.security.bootstrap-admin.password=" + TestUsers.ADMIN_PASSWORD,
+                "spring.ai.model.chat=none"
         }
 )
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, TestUsers.class})
+@Import({TestcontainersConfiguration.class, TestUsers.class, StubChatModelConfiguration.class})
 public @interface IntegrationTest {
 }
