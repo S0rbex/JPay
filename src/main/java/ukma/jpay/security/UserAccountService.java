@@ -58,11 +58,7 @@ public class UserAccountService {
     @Transactional
     @AuditAction(value = "USER_CREATE", recordResult = false)
     public IssuedPassword create(String username, Role role) {
-        String name = normalize(username);
-        if (!USERNAME.matcher(name).matches()) {
-            throw new AccountOperationException("username",
-                    "3-50 characters: lowercase letters, digits, dot, dash or underscore; starts with a letter or digit");
-        }
+        String name = requireValidUsername(username);
         if (role == null) {
             throw new AccountOperationException("role", "Choose a role");
         }
@@ -124,17 +120,77 @@ public class UserAccountService {
                 .filter(candidate -> passwordEncoder.matches(currentPassword, candidate.getPassword()))
                 .orElseThrow(() -> new AccountOperationException("currentPassword",
                         "Username or current password is incorrect"));
-        if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH
-                || newPassword.length() > MAX_PASSWORD_LENGTH) {
-            throw new AccountOperationException("newPassword",
-                    "Use %d to %d characters".formatted(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH));
-        }
+        requireValidPassword(newPassword);
         if (newPassword.equals(currentPassword)) {
             throw new AccountOperationException("newPassword", "The new password must differ from the current one");
         }
         user.changePassword(passwordEncoder.encode(newPassword));
         expireSessions(user.getUsername());
         log.info("User '{}' changed their password", user.getUsername());
+    }
+
+    /**
+     * Creates an administrator with a password chosen by the person at the console ({@code create-admin}).
+     * There is no temporary password here: the person typing it is the administrator.
+     *
+     * @return the stored (normalized) username
+     */
+    @Transactional
+    @AuditAction(value = "ADMIN_CREATE", recordArguments = false)
+    public String createAdmin(String username, String password) {
+        String name = requireValidUsername(username);
+        requireValidPassword(password);
+        if (users.existsByUsername(name)) {
+            throw new AccountOperationException("username",
+                    "User '" + name + "' already exists; use --reset to set a new password for an administrator");
+        }
+        try {
+            users.saveAndFlush(new UserEntity(name, passwordEncoder.encode(password), Role.ROLE_ADMIN));
+        } catch (DataIntegrityViolationException race) {
+            throw new AccountOperationException("username", "User '" + name + "' already exists");
+        }
+        log.info("Created administrator '{}' from the console", name);
+        return name;
+    }
+
+    /**
+     * Sets a new password for an administrator from the console ({@code create-admin --reset}), for example when
+     * it was forgotten, and re-enables the account. The console runs in its own process, so web sessions and API
+     * tokens already open on the server stay valid until they expire.
+     *
+     * @return the stored (normalized) username
+     */
+    @Transactional
+    @AuditAction(value = "ADMIN_SET_PASSWORD", recordArguments = false)
+    public String setAdminPassword(String username, String password) {
+        String name = normalize(username);
+        UserEntity user = users.findByUsername(name)
+                .orElseThrow(() -> new AccountOperationException("username", "There is no user '" + name + "'"));
+        if (user.getRole() != Role.ROLE_ADMIN) {
+            throw new AccountOperationException("username", "User '" + name + "' is not an administrator");
+        }
+        requireValidPassword(password);
+        user.changePassword(passwordEncoder.encode(password));
+        user.setEnabled(true);
+        expireSessions(name);
+        log.info("Set a new password for administrator '{}' from the console", name);
+        return name;
+    }
+
+    private static String requireValidUsername(String username) {
+        String name = normalize(username);
+        if (!USERNAME.matcher(name).matches()) {
+            throw new AccountOperationException("username",
+                    "3-50 characters: lowercase letters, digits, dot, dash or underscore; starts with a letter or digit");
+        }
+        return name;
+    }
+
+    private static void requireValidPassword(String password) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH || password.length() > MAX_PASSWORD_LENGTH) {
+            throw new AccountOperationException("newPassword",
+                    "Use %d to %d characters for the password".formatted(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH));
+        }
     }
 
     private UserEntity find(UUID userId) {

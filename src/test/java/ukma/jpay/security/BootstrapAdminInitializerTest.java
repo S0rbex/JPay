@@ -25,25 +25,23 @@ class BootstrapAdminInitializerTest {
     }
 
     @Test
-    void firstStartCreatesAdminWithOneTimePassword() {
+    void withoutFixedPasswordNoAdministratorIsCreatedOrPasswordGenerated() {
         when(users.countByRoleAndEnabledTrue(Role.ROLE_ADMIN)).thenReturn(0L);
 
-        new BootstrapAdminInitializer(users, encoder, "Admin", "").run(null);
+        new BootstrapAdminInitializer(users, encoder, "admin", "").run(null);
 
-        UserEntity admin = savedUser();
-        assertThat(admin.getUsername()).isEqualTo("admin");
-        assertThat(admin.getRole()).isEqualTo(Role.ROLE_ADMIN);
-        assertThat(admin.isPasswordChangeRequired()).isTrue();
-        assertThat(admin.getPassword()).hasSize(TemporaryPasswords.LENGTH);
+        verify(users, never()).save(any());
     }
 
     @Test
     void fixedPasswordIsUsedAsIsForTestsAndDemos() {
         when(users.countByRoleAndEnabledTrue(Role.ROLE_ADMIN)).thenReturn(0L);
 
-        new BootstrapAdminInitializer(users, encoder, "admin", "admin123").run(null);
+        new BootstrapAdminInitializer(users, encoder, " Admin ", "admin123").run(null);
 
         UserEntity admin = savedUser();
+        assertThat(admin.getUsername()).isEqualTo("admin");
+        assertThat(admin.getRole()).isEqualTo(Role.ROLE_ADMIN);
         assertThat(admin.getPassword()).isEqualTo("admin123");
         assertThat(admin.isPasswordChangeRequired()).isFalse();
     }
@@ -62,7 +60,7 @@ class BootstrapAdminInitializerTest {
         when(users.countByRoleAndEnabledTrue(Role.ROLE_ADMIN)).thenReturn(0L);
         when(users.existsByUsername("admin")).thenReturn(true);
 
-        new BootstrapAdminInitializer(users, encoder, "admin", "").run(null);
+        new BootstrapAdminInitializer(users, encoder, "admin", "admin123").run(null);
 
         verify(users, never()).save(any());
     }

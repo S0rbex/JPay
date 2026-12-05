@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -12,16 +13,17 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 
 /**
- * Makes sure the system can always be administered, without keeping an administrator password in configuration.
+ * Deals with a database that has no enabled administrator when the server starts.
  *
- * <p>When the database has no enabled administrator (first start), this creates one. By default it gets a random
- * one-time password, written once to the startup log; it works only for setting a new password at
- * {@code /password/change}. All other accounts are then created by that administrator in the web interface.
+ * <p>In production the first administrator is created on the server with {@code ./jpay create-admin}, which asks
+ * for the password in the terminal. Here the server only reminds about that; the login page shows the same hint.
+ * No password is ever generated or written to the log.
  *
- * <p>{@code jpay.security.bootstrap-admin.password} sets a fixed password instead. It is meant for tests and local
- * demos only; production leaves it empty.
+ * <p>Tests and local demos set {@code jpay.security.bootstrap-admin.password} to get a ready administrator
+ * instead. Production leaves it empty.
  */
 @Component
+@ConditionalOnWebApplication
 class BootstrapAdminInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(BootstrapAdminInitializer.class);
@@ -46,22 +48,19 @@ class BootstrapAdminInitializer implements ApplicationRunner {
         if (users.countByRoleAndEnabledTrue(Role.ROLE_ADMIN) > 0) {
             return;
         }
+        if (fixedPassword.isBlank()) {
+            log.warn("No administrator yet. Create one on the server with: ./jpay create-admin");
+            return;
+        }
         if (users.existsByUsername(username)) {
             log.error("No enabled administrator exists and the username '{}' is already taken. "
-                    + "Set jpay.security.bootstrap-admin.username to a free name and restart.", username);
+                    + "Set jpay.security.bootstrap-admin.username to a free name, or use ./jpay create-admin.", username);
             return;
         }
         try {
-            if (fixedPassword.isBlank()) {
-                String oneTime = TemporaryPasswords.generate();
-                users.save(UserEntity.withTemporaryPassword(username, passwordEncoder.encode(oneTime), Role.ROLE_ADMIN));
-                log.warn("No administrator found. Created '{}' with one-time sign-in code {} - "
-                        + "it only lets you choose a new one at /password/change.", username, oneTime);
-            } else {
-                users.save(new UserEntity(username, passwordEncoder.encode(fixedPassword), Role.ROLE_ADMIN));
-                log.warn("Created administrator '{}' with the fixed password from configuration "
-                        + "(jpay.security.bootstrap-admin.password); do not use this in production.", username);
-            }
+            users.save(new UserEntity(username, passwordEncoder.encode(fixedPassword), Role.ROLE_ADMIN));
+            log.warn("Created administrator '{}' with the fixed password from configuration "
+                    + "(jpay.security.bootstrap-admin.password); for tests and demos only.", username);
         } catch (DataIntegrityViolationException alreadyCreated) {
             // Another instance sharing the database created the administrator at the same moment.
             log.info("Administrator '{}' was created by another instance", username);

@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# JPay console commands, run in a one-off container next to the running stack:
+#   ./jpay create-admin           create an administrator (asks for the password)
+#   ./jpay create-admin --reset   set a new password for an administrator
+# Without Docker the same is: java -jar target/JPay-0.0.1-SNAPSHOT.jar create-admin
+set -e
+cd "$(dirname "$0")"
+if [ "$#" -eq 0 ]; then
+    sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+fi
+exec docker compose run --rm app "$@"

@@ -61,6 +61,10 @@
             <h1 id="login-title">Log in to JPay</h1>
             <p class="lead">Use the account your administrator gave you.</p>
 
+            <div class="alert alert-warning" role="status" th:if="${needsAdmin}">
+                No administrator yet. On the server, run <code class="mono">./jpay create-admin</code>
+                and log in with the account it creates.
+            </div>
             <p class="alert alert-error" role="alert" th:if="${param.error}">Wrong username or password. Check both and try again.</p>
             <p class="alert alert-success" role="status" th:if="${param.logout}">You've logged out.</p>
             <p class="alert alert-success" role="status" th:if="${param.passwordChanged}">Password changed. Log in with the new one.</p>

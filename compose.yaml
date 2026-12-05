@@ -32,8 +32,7 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: ${JPAY_FORWARD_HEADERS:-none}
       JPAY_LOGGING_DIR: /app/logs
       JPAY_JWT_SECRET: ${JPAY_JWT_SECRET:?set JPAY_JWT_SECRET in .env}
-      # No account passwords here: on the first start the app creates the administrator and prints a
-      # one-time sign-in code to the log (docker compose logs app | grep "one-time").
+      # No account passwords here: create the first administrator on the server with ./jpay create-admin.
     volumes:
       - app-logs:/app/logs
     tmpfs:

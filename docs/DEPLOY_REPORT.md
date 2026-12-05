@@ -34,9 +34,14 @@
 Змінні: `JPAY_PORT`, `JPAY_FORWARD_HEADERS`, `JPAY_DB_NAME`, `JPAY_DB_USER`, `JPAY_DB_PASSWORD`, `JPAY_JWT_SECRET`.
 Без `JPAY_DB_PASSWORD` і `JPAY_JWT_SECRET` compose не стартує.
 
-Паролів користувачів у `.env` немає. При першому старті застосунок створює адміністратора й один раз друкує
-одноразовий код у лог: `docker compose logs app | grep one-time`. З ним треба зайти на `/password/change`
-і задати власний пароль. Решту акаунтів адміністратор створює на `/users` (див. `REPORT.md`, розділ 2).
+Паролів користувачів у `.env` немає. Після першого `docker compose up` створи адміністратора на сервері:
+
+```
+./jpay create-admin
+```
+
+Команда спитає логін і пароль (пароль не відображається під час введення). Решту акаунтів адміністратор
+створює на `/users` (див. `REPORT.md`, розділ 2). Забутий пароль адміністратора: `./jpay create-admin --reset`.
 
 ## 4. Запуск
 

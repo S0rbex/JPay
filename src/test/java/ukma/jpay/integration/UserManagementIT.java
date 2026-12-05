@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import ukma.jpay.security.Role;
+import ukma.jpay.security.UserAccountService;
 import ukma.jpay.security.UserAccountService.IssuedPassword;
 import ukma.jpay.security.UserRepository;
 import ukma.jpay.support.IntegrationTest;
@@ -18,6 +19,7 @@ import ukma.jpay.support.IntegrationTest;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -40,6 +42,8 @@ class UserManagementIT {
     private JdbcClient jdbc;
     @Autowired
     private UserRepository users;
+    @Autowired
+    private UserAccountService accounts;
 
     @Test
     void adminCreatesUserWhoMustChooseOwnPasswordBeforeUsingTheApp() throws Exception {
@@ -196,6 +200,29 @@ class UserManagementIT {
 
         apiLogin(username, next).andExpect(status().isOk());
         apiLogin("admin", "admin123").andExpect(status().isOk());
+    }
+
+    @Test
+    void consoleAdministratorCommandsFollowTheSameRules() throws Exception {
+        String name = uniqueName("Boss");
+
+        assertThatThrownBy(() -> accounts.createAdmin(name, "short"))
+                .hasMessage("Use 12 to 72 characters for the password");
+        assertThatThrownBy(() -> accounts.setAdminPassword("operator", OWN_PASSWORD))
+                .hasMessage("User 'operator' is not an administrator");
+        assertThatThrownBy(() -> accounts.setAdminPassword("nobody-at-all", OWN_PASSWORD))
+                .hasMessage("There is no user 'nobody-at-all'");
+
+        String stored = accounts.createAdmin(name, OWN_PASSWORD);
+        assertThat(stored).isEqualTo(name.toLowerCase());
+        apiLogin(stored, OWN_PASSWORD).andExpect(status().isOk());
+
+        // A disabled administrator gets back in with --reset.
+        mockMvc.perform(post("/users/{id}/disable", idOf(stored)).with(admin()).with(csrf()))
+                .andExpect(flash().attribute("message", "User disabled and signed out"));
+        apiLogin(stored, OWN_PASSWORD).andExpect(status().isUnauthorized());
+        accounts.setAdminPassword(stored, "a-brand-new-password");
+        apiLogin(stored, "a-brand-new-password").andExpect(status().isOk());
     }
 
     @Test
