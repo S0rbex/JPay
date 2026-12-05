@@ -192,6 +192,28 @@ class CheckoutFlowIT {
     }
 
     @Test
+    void staffReadTheLogAndOnlyAdminsRefund() throws Exception {
+        Checkout checkout = open("20.00", "USD");
+        pay(checkout, TestCards.APPROVED);
+
+        mockMvc.perform(get("/payments").with(user("viewer").roles("VIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("buyer@example.com")))
+                .andExpect(content().string(containsString("Visa •••• 4242")));
+        mockMvc.perform(get("/payments/{id}", checkout.paymentId()).with(user("viewer").roles("VIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Test Buyer")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Refund 20.00 USD"))));
+        mockMvc.perform(get("/payments/{id}", checkout.paymentId()).with(user("admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("Refund 20.00 USD")));
+
+        mockMvc.perform(post("/payments/{id}/refund", checkout.paymentId()).with(user("admin").roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/payments/" + checkout.paymentId()));
+        assertThat(paymentStatus(checkout.paymentId())).isEqualTo("REFUNDED");
+    }
+
+    @Test
     void unknownLinkShowsAFriendlyPage() throws Exception {
         mockMvc.perform(get("/pay/{token}", "cs_doesNotExist"))
                 .andExpect(status().isNotFound())

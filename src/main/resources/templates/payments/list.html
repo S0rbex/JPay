@@ -6,8 +6,9 @@
 <main class="container stack">
     <div class="page-title">
         <div>
-            <h1>Payments</h1>
-            <p th:if="${totalCount == 0}">Every payment JPay routes to a provider shows up here, newest first.</p>
+            <h1 th:text="${activeMerchant != null} ? 'Payments to ' + ${activeMerchant.name} : 'Payments'">Payments</h1>
+            <p th:if="${totalCount == 0}">Every payment a buyer makes on a merchant's checkout page shows up here,
+                newest first.</p>
             <!--/* One sentence instead of stat cards: how many, how much went through, what's still open. */-->
             <p class="summary" th:unless="${totalCount == 0}">
                 <span><strong th:text="${totalCount} + (${totalCount == 1} ? ' payment' : ' payments')">6 payments</strong><th:block
@@ -16,32 +17,44 @@
                     th:text="${@ui.amount(total.value)} + ' ' + ${total.key}">3 750.00 UAH</strong><th:block
                     th:if="${iter.count == iter.size - 1}"> and </th:block><th:block
                     th:if="${iter.count < iter.size - 1}">, </th:block></th:block></th:block>.<th:block
+                    th:if="${waitingCount > 0}"
+                    th:text="' ' + ${waitingCount} + (${waitingCount == 1} ? ' is' : ' are') + ' waiting for the buyer to pay.'"> 1 is waiting for the buyer to pay.</th:block><th:block
                     th:if="${processingCount > 0}"
                     th:text="' ' + ${processingCount} + (${processingCount == 1} ? ' is' : ' are') + ' waiting for a provider to confirm.'"> 1 is waiting for a provider to confirm.</th:block></span>
             </p>
         </div>
-        <a class="btn" th:href="@{/payments/new}" th:if="${hasMerchants}"
-           sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">New payment</a>
+        <a class="btn btn-secondary" th:href="@{/shop}" th:if="${hasMerchants}">Open the demo casino</a>
     </div>
 
-    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
+    <th:block th:unless="${totalCount == 0 and activeMerchant == null}">
+        <div class="filter-bar">
+            <!--/* Status filter: plain links, so the filtered view can be bookmarked and the back button works. */-->
+            <nav class="filters" aria-label="Filter payments by status">
+                <a th:href="${activeMerchant == null} ? @{/payments} : @{/payments(merchant=${activeMerchant.id})}" th:classappend="${activeStatus == null} ? 'active'"
+                   th:attr="aria-current=${activeStatus == null} ? 'page' : null">
+                    All <span class="filter-count" th:text="${totalCount}">6</span>
+                </a>
+                <a th:each="status : ${statuses}"
+                   th:href="${activeMerchant == null} ? @{/payments(status=${#strings.toLowerCase(status)})} : @{/payments(status=${#strings.toLowerCase(status)}, merchant=${activeMerchant.id})}"
+                   th:classappend="${(activeStatus == status) ? 'active' : ''} + ' ' + ${(counts.get(status) == 0) ? 'is-empty' : ''}"
+                   th:attr="aria-current=${activeStatus == status} ? 'page' : null">
+                    <span class="filter-dot" th:classappend="'dot-' + ${#strings.toLowerCase(status)}" aria-hidden="true"></span>
+                    <th:block th:text="${#strings.capitalize(#strings.toLowerCase(status))}">Processing</th:block>
+                    <span class="filter-count" th:text="${counts.get(status)}">1</span>
+                </a>
+            </nav>
 
-    <th:block th:unless="${totalCount == 0}">
-        <!--/* Status filter: plain links, so the filtered view can be bookmarked and the back button works. */-->
-        <nav class="filters" aria-label="Filter payments by status">
-            <a th:href="@{/payments}" th:classappend="${activeStatus == null} ? 'active'"
-               th:attr="aria-current=${activeStatus == null} ? 'page' : null">
-                All <span class="filter-count" th:text="${totalCount}">6</span>
-            </a>
-            <a th:each="status : ${statuses}"
-               th:href="@{/payments(status=${#strings.toLowerCase(status)})}"
-               th:classappend="${(activeStatus == status) ? 'active' : ''} + ' ' + ${(counts.get(status) == 0) ? 'is-empty' : ''}"
-               th:attr="aria-current=${activeStatus == status} ? 'page' : null">
-                <span class="filter-dot" th:classappend="'dot-' + ${#strings.toLowerCase(status)}" aria-hidden="true"></span>
-                <th:block th:text="${#strings.capitalize(#strings.toLowerCase(status))}">Processing</th:block>
-                <span class="filter-count" th:text="${counts.get(status)}">1</span>
-            </a>
-        </nav>
+            <form class="merchant-filter" th:action="@{/payments}" method="get" th:if="${#lists.size(merchants) > 1}">
+                <input type="hidden" name="status" th:value="${statusParam}" th:if="${statusParam}">
+                <label for="merchant-filter">Merchant</label>
+                <select class="input" id="merchant-filter" name="merchant" data-autosubmit>
+                    <option value="">All merchants</option>
+                    <option th:each="m : ${merchants}" th:value="${m.id}" th:text="${m.name}"
+                            th:selected="${activeMerchant != null and activeMerchant.id == m.id}">Vyshnia Casino</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm js-hide">Show</button>
+            </form>
+        </div>
 
         <div class="card" th:unless="${#lists.isEmpty(payments)}">
             <div class="table-wrap">
@@ -51,13 +64,16 @@
                         <th scope="col" class="num">Amount</th>
                         <th scope="col">Status</th>
                         <th scope="col">Merchant</th>
+                        <th scope="col">Buyer</th>
                         <th scope="col">Provider</th>
                         <th scope="col">Created</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="details : ${payments}" th:with="payment=${details.payment}"
-                        th:classappend="${payment.status.name() == 'PROCESSING'} ? 'is-open'">
+                    <tr th:each="details : ${payments}"
+                        th:with="payment=${details.payment}, checkout=${checkouts.get(details.payment.id)},
+                                 expired=${checkout != null and checkout.isExpired(now)}"
+                        th:classappend="${payment.status.name() == 'PROCESSING' or (payment.status.name() == 'INITIATED' and !expired)} ? 'is-open'">
                         <td class="num">
                             <!--/* The amount is the row's link; CSS stretches it over the whole row. */-->
                             <a class="row-link" th:href="@{/payments/{id}(id=${payment.id})}"
@@ -78,10 +94,19 @@
                             </div>
                         </td>
                         <td>
+                            <div class="buyer" th:if="${checkout != null and checkout.card != null}">
+                                <span class="buyer-email" th:text="${checkout.customerEmail}">buyer@example.com</span>
+                                <span class="buyer-card" th:text="${checkout.card.label}">Visa •••• 4242</span>
+                            </div>
+                            <span class="muted" th:if="${checkout != null and checkout.card == null}"
+                                  th:text="${expired} ? 'Link expired, not paid' : 'Hasn\'t paid yet'">Hasn't paid yet</span>
+                            <span class="muted" th:if="${checkout == null}">Through the API</span>
+                        </td>
+                        <td>
                             <span th:replace="~{fragments/ui :: providerBadge(${payment.providerId}, ${providerNames.get(payment.providerId) ?: payment.providerId})}"></span>
                         </td>
                         <td class="time">
-                            <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${@ui.isoTime(payment.createdAt)}"
+                            <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${iso}"
                                   th:text="${@ui.time(payment.createdAt)}">2026-12-05 14:32</time>
                         </td>
                     </tr>
@@ -95,24 +120,22 @@
         </div>
 
         <div class="card empty empty-filter" th:if="${#lists.isEmpty(payments)}">
-            <h2 th:text="'No ' + ${#strings.toLowerCase(activeStatus)} + ' payments'">No failed payments</h2>
-            <p>Payments with this status will appear here.</p>
+            <h2 th:text="${activeStatus != null} ? 'No ' + ${#strings.toLowerCase(activeStatus)} + ' payments' : 'No payments yet'">No failed payments</h2>
+            <p th:text="${activeMerchant != null} ? ${activeMerchant.name} + '\'s payments will appear here.' : 'Payments with this status will appear here.'">Payments with this status will appear here.</p>
             <a class="btn btn-secondary" th:href="@{/payments}">Show all payments</a>
         </div>
     </th:block>
 
-    <div class="card empty" th:if="${totalCount == 0}">
+    <div class="card empty" th:if="${totalCount == 0 and activeMerchant == null}">
         <picture>
             <source th:srcset="@{/img/logo/jpay-icon-dark.svg}" media="(prefers-color-scheme: dark)">
             <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
         </picture>
         <th:block th:if="${hasMerchants}">
             <h2>No payments yet</h2>
-            <th:block sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">
-                <p>Pick a merchant and an amount. JPay chooses the provider that accepts the currency.</p>
-                <a class="btn" th:href="@{/payments/new}">New payment</a>
-            </th:block>
-            <p sec:authorize="!hasAnyRole('OPERATOR', 'ADMIN')">Payments appear here once an operator creates them.</p>
+            <p>A payment appears here when a merchant's site opens a checkout and the buyer pays on JPay's page.
+                Try it in the demo casino: buy a pack of chips with a test card.</p>
+            <a class="btn" th:href="@{/shop}">Open the demo casino</a>
         </th:block>
         <th:block th:unless="${hasMerchants}">
             <h2>Add a merchant first</h2>
@@ -122,5 +145,6 @@
         </th:block>
     </div>
 </main>
+<script th:src="@{/js/filters.js}" src="/js/filters.js" defer></script>
 </body>
 </html>

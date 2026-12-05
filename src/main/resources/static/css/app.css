@@ -1368,8 +1368,8 @@ fieldset.field {
     font-size: var(--fs-md);
 }
 
-/* Admin-only demo: plays the provider. Dashed cobalt edge says "this isn't a real provider". */
-.provider-answer {
+/* Admin-only refund: a quiet panel under the status; the button is outlined red because it can't be undone. */
+.refund-panel {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1377,28 +1377,21 @@ fieldset.field {
     gap: var(--space-4);
     margin-top: var(--space-5);
     padding: var(--space-4);
-    border: 1px dashed var(--accent);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
 }
 
-.provider-answer h3 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+.refund-panel h3 {
     margin: 0 0 var(--space-1);
     font-size: var(--fs-md);
     font-weight: 600;
 }
 
-.provider-answer p {
+.refund-panel p {
     max-width: 52ch;
     color: var(--muted);
     font-size: var(--fs-sm);
-}
-
-.provider-answer .actions {
-    flex-wrap: wrap;
 }
 
 .btn-danger-outline {
@@ -1534,8 +1527,37 @@ fieldset.field {
     font-variant-numeric: tabular-nums;
 }
 
+.attempt-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-2);
+    min-width: 0;
+}
+
 .attempt-provider {
     font-weight: 600;
+}
+
+.attempt-card {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.attempt-detail {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+/* A provider that was tried first but didn't answer: its name stays, struck through by the failover. */
+.route-step.is-down .provider-mark {
+    opacity: 0.55;
+}
+
+.route-step.is-down .route-step-why {
+    color: var(--warning-text);
+    font-weight: 500;
 }
 
 .attempt-time {
@@ -1544,7 +1566,7 @@ fieldset.field {
     font-variant-numeric: tabular-nums;
 }
 
-/* ---------- New payment form ---------- */
+/* ---------- Choice cards (radio buttons as cards) ---------- */
 .choice-list {
     display: grid;
     gap: var(--space-2);
@@ -1604,126 +1626,6 @@ fieldset.field {
     font-size: var(--fs-xs);
 }
 
-.input-group {
-    position: relative;
-}
-
-/* Typing the amount looks like the amount on the payment page: Sora, tabular */
-.input-amount {
-    padding-right: 64px;
-    font-family: var(--font-display);
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-}
-
-.input-amount::placeholder {
-    font-weight: 400;
-}
-
-.input-suffix {
-    position: absolute;
-    top: 50%;
-    right: var(--space-4);
-    transform: translateY(-50%);
-    color: var(--muted);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    pointer-events: none;
-}
-
-.currency-option.is-unavailable:not(:has(input:checked)) {
-    background: var(--surface-2);
-}
-
-.currency-option.is-unavailable .coin {
-    border-style: dashed;
-    color: var(--muted);
-}
-
-.currency-option.is-unavailable .currency-option-providers {
-    color: var(--danger);
-}
-
-/* "Route: Stripe › LiqPay — Goes to LiqPay. Stripe doesn't accept UAH." */
-.route-preview {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-}
-
-.route-preview[hidden] {
-    display: none;
-}
-
-.route-preview-label {
-    color: var(--muted);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-}
-
-.route-preview-path {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.route-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--muted);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-}
-
-.route-chip + .route-chip::before {
-    content: "›";
-    margin: 0 8px 0 -16px;
-    color: var(--muted);
-}
-
-.route-chip.is-skipped {
-    text-decoration: line-through;
-}
-
-.route-chip.is-chosen {
-    border-color: var(--primary);
-    background: var(--success-bg);
-    color: var(--success-text);
-}
-
-.route-chip.is-spare {
-    border-style: dashed;
-}
-
-.route-preview-text {
-    flex-basis: 100%;
-    font-size: var(--fs-sm);
-}
-
-.route-preview.is-blocked {
-    border-color: var(--danger);
-    background: var(--danger-bg);
-}
-
-.route-preview.is-blocked .route-preview-text {
-    color: var(--danger);
-    font-weight: 500;
-}
-
 @media (max-width: 720px) {
     .payment-columns {
         grid-template-columns: minmax(0, 1fr);
@@ -1755,8 +1657,9 @@ fieldset.field {
         border-left-color: var(--brand);
     }
 
-    .table-payments th:nth-child(5),
-    .table-payments td:nth-child(5) {
+    /* Phones keep amount, status, merchant and buyer; provider and time are on the payment's page. */
+    .table-payments th:nth-child(n+5),
+    .table-payments td:nth-child(n+5) {
         display: none;
     }
 }
@@ -2512,6 +2415,74 @@ fieldset.field {
         max-width: none;
         font-size: var(--fs-xs);
     }
+}
+
+/* ---------- Payments log: buyer column, merchant filter, buyer facts ---------- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.merchant-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+}
+
+.merchant-filter label {
+    color: var(--muted);
+}
+
+.merchant-filter .input {
+    width: auto;
+    min-width: 180px;
+    height: 36px;
+}
+
+.buyer {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.buyer-email {
+    overflow: hidden;
+    max-width: 24ch;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.buyer-card {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4) var(--space-5);
+    margin: 0;
+}
+
+.facts dt {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.facts dd {
+    margin: var(--space-1) 0 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.facts dd .muted {
+    font-weight: 400;
+    font-size: var(--fs-sm);
 }
 
 /* ---------- Merchant API keys ---------- */

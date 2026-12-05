@@ -1,11 +1,9 @@
 package ukma.jpay.payments.web.page;
 
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,20 +12,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import ukma.jpay.common.error.BusinessException;
+import ukma.jpay.payments.domain.CheckoutSession;
 import ukma.jpay.payments.domain.Merchant;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
+import ukma.jpay.payments.domain.PaymentDetails.AttemptSummary;
 import ukma.jpay.payments.domain.PaymentProvider;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.InvalidStateTransitionException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
-import ukma.jpay.payments.error.UnsupportedCurrencyException;
+import ukma.jpay.payments.service.CheckoutService;
 import ukma.jpay.payments.service.MerchantService;
 import ukma.jpay.payments.service.PaymentService;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -36,29 +36,27 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Payment pages: the list with a status filter, one payment's story (status, route, attempts),
- * the "New payment" form, and an admin-only panel that plays the provider's part in the demo.
+ * The payments log. Payments come from buyers on the hosted checkout page (or a merchant's server through the
+ * API); staff read them here: which merchant, which buyer, which card, which provider and how it ended.
+ * The only action is the administrator's refund.
  */
 @Controller
 @RequestMapping("/payments")
 public class PaymentPageController {
 
-    /** Results a provider can report; the demo panel offers the ones the current status allows. */
-    private static final List<TransactionStatus> PROVIDER_RESULTS =
-            List.of(TransactionStatus.SUCCEEDED, TransactionStatus.FAILED, TransactionStatus.REFUNDED);
-
     private final PaymentService paymentService;
     private final MerchantService merchantService;
+    private final CheckoutService checkoutService;
     private final ProviderCatalog catalog;
     private final PageUi ui;
 
     public PaymentPageController(PaymentService paymentService, MerchantService merchantService,
-                                 ProviderCatalog catalog, PageUi ui) {
+                                 CheckoutService checkoutService, ProviderCatalog catalog, PageUi ui) {
         this.paymentService = paymentService;
         this.merchantService = merchantService;
+        this.checkoutService = checkoutService;
         this.catalog = catalog;
         this.ui = ui;
     }
@@ -71,8 +69,14 @@ public class PaymentPageController {
     // ---------- List ----------
 
     @GetMapping
-    public String list(@RequestParam(required = false) String status, Model model) {
+    public String list(@RequestParam(required = false) String status,
+                       @RequestParam(name = "merchant", required = false) UUID merchantId,
+                       Model model) {
+        List<Merchant> merchants = merchantService.list();
+        Merchant merchant = merchants.stream().filter(m -> m.id().equals(merchantId)).findFirst().orElse(null);
         List<PaymentDetails> all = paymentService.list().stream()
+                .filter(details -> merchant == null
+                        || (details.merchant() != null && details.merchant().id().equals(merchant.id())))
                 .sorted(Comparator.comparing((PaymentDetails details) -> details.payment().createdAt()).reversed())
                 .toList();
         TransactionStatus filter = parseStatus(status);
@@ -90,90 +94,35 @@ public class PaymentPageController {
                 .filter(payment -> payment.status() == TransactionStatus.SUCCEEDED)
                 .forEach(payment -> succeededTotals.merge(payment.currency(), payment.amount(), BigDecimal::add));
 
-        model.addAttribute("payments", filter == null ? all
-                : all.stream().filter(details -> details.payment().status() == filter).toList());
+        List<PaymentDetails> shown = filter == null ? all
+                : all.stream().filter(details -> details.payment().status() == filter).toList();
+        Map<UUID, CheckoutSession> checkouts = checkoutService.findByPaymentIds(
+                all.stream().map(details -> details.payment().id()).toList());
+        Instant now = Instant.now();
+        // Initiated payments whose checkout link still works: the buyer can still pay them.
+        long waitingCount = all.stream()
+                .filter(details -> details.payment().status() == TransactionStatus.INITIATED)
+                .filter(details -> {
+                    CheckoutSession checkout = checkouts.get(details.payment().id());
+                    return checkout == null || checkout.isOpen(now);
+                })
+                .count();
+        model.addAttribute("payments", shown);
+        model.addAttribute("checkouts", checkouts);
+        model.addAttribute("now", now);
         model.addAttribute("totalCount", all.size());
         model.addAttribute("counts", counts);
         model.addAttribute("succeededCount", counts.get(TransactionStatus.SUCCEEDED));
         model.addAttribute("processingCount", counts.get(TransactionStatus.PROCESSING));
+        model.addAttribute("waitingCount", waitingCount);
         model.addAttribute("statuses", TransactionStatus.values());
         model.addAttribute("activeStatus", filter);
+        model.addAttribute("statusParam", filter == null ? null : filter.name().toLowerCase(Locale.ROOT));
         model.addAttribute("succeededTotals", succeededTotals);
-        model.addAttribute("hasMerchants", !merchantService.list().isEmpty());
+        model.addAttribute("merchants", merchants);
+        model.addAttribute("activeMerchant", merchant);
+        model.addAttribute("hasMerchants", !merchants.isEmpty());
         return "payments/list";
-    }
-
-    // ---------- New payment ----------
-
-    @GetMapping("/new")
-    @PreAuthorize("hasRole('OPERATOR')")
-    public String createForm(@RequestParam(name = "merchant", required = false) UUID merchantId, Model model) {
-        List<Merchant> merchants = merchantService.list();
-        PaymentForm form = new PaymentForm();
-        merchants.stream()
-                .filter(merchant -> merchant.id().equals(merchantId) || merchants.size() == 1)
-                .findFirst()
-                .ifPresent(merchant -> {
-                    form.setMerchantId(merchant.id());
-                    form.setCurrency(merchant.defaultCurrency());
-                });
-        model.addAttribute("paymentForm", form);
-        return formView(model);
-    }
-
-    @PostMapping
-    @PreAuthorize("hasRole('OPERATOR')")
-    public String create(@Valid @ModelAttribute("paymentForm") PaymentForm form,
-                         BindingResult bindingResult,
-                         Model model,
-                         RedirectAttributes redirectAttributes) {
-        if (bindingResult.hasErrors()) {
-            return formView(model);
-        }
-        Payment payment;
-        try {
-            payment = paymentService.create(form.getMerchantId(), form.amountValue(),
-                    form.getCurrency(), form.getMerchantReference());
-        } catch (UnsupportedCurrencyException exception) {
-            bindingResult.rejectValue("currency", "unsupported",
-                    "None of this merchant's providers accept " + form.getCurrency()
-                            + ". Pick another currency or add a provider that accepts it.");
-            return formView(model);
-        } catch (MerchantNotFoundException exception) {
-            bindingResult.rejectValue("merchantId", "missing", "This merchant no longer exists. Choose another one.");
-            return formView(model);
-        } catch (BusinessException exception) {
-            bindingResult.reject("provider", "The provider didn't take the payment: " + exception.getMessage());
-            return formView(model);
-        }
-        redirectAttributes.addFlashAttribute("message",
-                "Payment created. Waiting for " + catalog.names().getOrDefault(payment.providerId(),
-                        payment.providerId()) + " to confirm it.");
-        return "redirect:/payments/" + payment.id();
-    }
-
-    private String formView(Model model) {
-        List<MerchantChoice> choices = merchantService.list().stream()
-                .map(merchant -> new MerchantChoice(merchant, routeData(merchant),
-                        catalog.inRoutingOrder(merchant.providerIds()).stream().map(PaymentProvider::name).toList()))
-                .toList();
-        model.addAttribute("merchantChoices", choices);
-        model.addAttribute("currencyOptions", catalog.currencyOptions());
-        return "payments/form";
-    }
-
-    /**
-     * The merchant's providers in routing order with their currencies, for the live route preview:
-     * {@code "Stripe=EUR USD;LiqPay=UAH USD"}.
-     */
-    private String routeData(Merchant merchant) {
-        return catalog.inRoutingOrder(merchant.providerIds()).stream()
-                .map(provider -> provider.name() + "=" + String.join(" ", catalog.currenciesOf(provider.id())))
-                .collect(Collectors.joining(";"));
-    }
-
-    /** A merchant on the form, with the data the route preview script reads. */
-    public record MerchantChoice(Merchant merchant, String route, List<String> providerNames) {
     }
 
     // ---------- One payment ----------
@@ -185,9 +134,12 @@ public class PaymentPageController {
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Payment payment = details.payment();
+        CheckoutSession checkout = checkoutService.findByPaymentIds(List.of(paymentId)).get(paymentId);
 
         model.addAttribute("details", details);
         model.addAttribute("payment", payment);
+        model.addAttribute("checkout", checkout);
+        model.addAttribute("checkoutExpired", checkout != null && checkout.isExpired(Instant.now()));
         // Thymeleaf evaluates fragment parameters in restricted mode, which forbids bean calls like @ui.shortId(...)
         // inside th:replace, so the page title is prepared here.
         model.addAttribute("pageTitle", "Payment " + ui.shortId(payment.id()));
@@ -195,17 +147,13 @@ public class PaymentPageController {
                 details.provider() != null ? details.provider().name() : payment.providerId());
         model.addAttribute("route", route(details));
         model.addAttribute("track", track(payment.status()));
-        model.addAttribute("providerResults", PROVIDER_RESULTS.stream()
-                .filter(payment.status()::canTransitionTo)
-                .map(TransactionStatus::name)
-                .toList());
         return "payments/detail";
     }
 
     /**
      * How the payment was routed: the merchant's providers in priority order, each marked as
-     * {@code skipped} (came first but doesn't take the currency), {@code chosen}, or {@code spare}
-     * (comes after the chosen one, so it wasn't needed).
+     * {@code skipped} (came first but doesn't take the currency), {@code down} (takes the currency but didn't
+     * answer, so JPay moved on), {@code chosen}, or {@code spare} (comes after the chosen one, so it wasn't needed).
      */
     private List<RouteStep> route(PaymentDetails details) {
         Payment payment = details.payment();
@@ -221,9 +169,19 @@ public class PaymentPageController {
         boolean chosenSeen = false;
         for (PaymentProvider provider : providers) {
             boolean chosen = provider.id().equals(payment.providerId());
-            String state = chosen ? "chosen" : chosenSeen ? "spare" : "skipped";
+            List<String> currencies = catalog.currenciesOf(provider.id());
+            String state;
+            if (chosen) {
+                state = "chosen";
+            } else if (chosenSeen) {
+                state = "spare";
+            } else if (currencies.contains(payment.currency()) && failedAt(details, provider.id())) {
+                state = "down";
+            } else {
+                state = "skipped";
+            }
             chosenSeen |= chosen;
-            steps.add(new RouteStep(provider.id(), provider.name(), state, catalog.currenciesOf(provider.id())));
+            steps.add(new RouteStep(provider.id(), provider.name(), state, currencies));
         }
         if (!chosenSeen) {
             // The merchant's providers changed after this payment; show at least where it went.
@@ -233,6 +191,13 @@ public class PaymentPageController {
                     "chosen", catalog.currenciesOf(payment.providerId())));
         }
         return steps;
+    }
+
+    private static boolean failedAt(PaymentDetails details, String providerId) {
+        return details.attempts().stream()
+                .filter(attempt -> attempt.provider() != null && providerId.equals(attempt.provider().id()))
+                .map(AttemptSummary::result)
+                .anyMatch("FAILED"::equals);
     }
 
     /**
@@ -275,33 +240,20 @@ public class PaymentPageController {
     public record RouteStep(String id, String name, String state, List<String> currencies) {
     }
 
-    // ---------- Demo: play the provider ----------
+    // ---------- Refund ----------
 
-    @PostMapping("/{paymentId}/status")
+    @PostMapping("/{paymentId}/refund")
     @PreAuthorize("hasRole('ADMIN')")
-    public String reportResult(@PathVariable UUID paymentId,
-                               @RequestParam TransactionStatus status,
-                               RedirectAttributes redirectAttributes) {
-        if (!PROVIDER_RESULTS.contains(status)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        Payment payment;
+    public String refund(@PathVariable UUID paymentId, RedirectAttributes redirectAttributes) {
         try {
-            payment = paymentService.get(paymentId);
+            Payment payment = paymentService.refund(paymentId);
+            redirectAttributes.addFlashAttribute("message", "Refunded. " + ui.amount(payment.amount()) + " "
+                    + payment.currency() + " goes back to the buyer's card.");
         } catch (PaymentNotFoundException exception) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        try {
-            // Same call the provider webhook makes, so the same state rules apply.
-            paymentService.updateStatus(paymentId, payment.providerId(), status);
-            redirectAttributes.addFlashAttribute("message", switch (status) {
-                case SUCCEEDED -> "Marked as succeeded.";
-                case FAILED -> "Marked as failed.";
-                default -> "Payment refunded.";
-            });
         } catch (InvalidStateTransitionException exception) {
             redirectAttributes.addFlashAttribute("error",
-                    "This payment has already moved on. Its current status is shown below.");
+                    "Only a succeeded payment can be refunded. Its current status is shown below.");
         }
         return "redirect:/payments/" + paymentId;
     }

@@ -152,6 +152,25 @@ class PaymentServiceImpl implements PaymentService {
         eventPublisher.publishEvent(new PaymentStatusChanged(paymentId, current.status(), status));
     }
 
+    @Override
+    @Transactional
+    @AuditAction("PAYMENT_REFUND")
+    public Payment refund(UUID paymentId) {
+        Payment current = get(paymentId);
+        Payment refunded = current.transitionTo(TransactionStatus.REFUNDED);
+        providerClients.stream()
+                .filter(client -> client.providerId().equals(current.providerId()))
+                .findFirst()
+                .ifPresent(client -> client.refund(current));
+        if (!paymentRepository.updateStatus(paymentId, TransactionStatus.SUCCEEDED, TransactionStatus.REFUNDED)) {
+            throw new InvalidStateTransitionException(paymentId, get(paymentId).status(), TransactionStatus.REFUNDED);
+        }
+        eventPublisher.publishEvent(new PaymentStatusChanged(
+                paymentId, TransactionStatus.SUCCEEDED, TransactionStatus.REFUNDED));
+        log.info("Payment {} refunded through {}", paymentId, current.providerId());
+        return refunded;
+    }
+
     private static Optional<AttemptResult> attemptResultFor(TransactionStatus status) {
         return switch (status) {
             case SUCCEEDED -> Optional.of(AttemptResult.SUCCEEDED);

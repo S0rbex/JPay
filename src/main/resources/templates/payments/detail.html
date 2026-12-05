@@ -22,8 +22,9 @@
         <p class="payment-meta">
             <th:block th:if="${details.merchant != null}">For <strong th:text="${details.merchant.name}">Kyiv Coffee Roasters</strong></th:block><th:block
                 th:unless="${details.merchant != null}">Not linked to a merchant</th:block><th:block
-                th:if="${payment.merchantReference}">, reference <strong th:text="${payment.merchantReference}">order-1042</strong></th:block>.
-            Created <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${@ui.isoTime(payment.createdAt)}"
+                th:if="${payment.merchantReference}">, order <strong th:text="${payment.merchantReference}">order-1042</strong></th:block><th:block
+                th:if="${checkout != null and checkout.description != null}">: <th:block th:text="${checkout.description}">500 chips (Stack)</th:block></th:block>.
+            Created <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${iso}"
                           th:text="${@ui.time(payment.createdAt)}">2026-12-05 14:32</time>.
         </p>
         <p class="payment-id">
@@ -33,7 +34,7 @@
         </p>
     </section>
 
-    <!--/* Status: the track, one sentence on what happens now, and (for admins) the provider's answer. */-->
+    <!--/* Status: the track, one sentence on what happens now, and (for admins) the refund. */-->
     <section class="card payment-section" aria-labelledby="status-title">
         <h2 id="status-title">Status</h2>
         <ol class="track" th:classappend="'track-' + ${statusKey}">
@@ -45,48 +46,83 @@
         </ol>
 
         <p class="next-step" th:switch="${status}">
-            <th:block th:case="'INITIATED'">JPay hasn't handed this payment to <strong th:text="${providerName}">LiqPay</strong> yet.</th:block>
+            <th:block th:case="'INITIATED'">
+                <th:block th:if="${checkout == null}">JPay hasn't handed this payment to
+                    <strong th:text="${providerName}">LiqPay</strong> yet.</th:block>
+                <th:block th:if="${checkout != null and checkoutExpired}">The buyer didn't pay before the checkout
+                    link expired at <th:block th:text="${@ui.time(checkout.expiresAt)}">15:32</th:block>.
+                    Nothing was charged.</th:block>
+                <th:block th:if="${checkout != null and !checkoutExpired}">Waiting for the buyer to pay on the
+                    checkout page. The link works until
+                    <th:block th:text="${@ui.time(checkout.expiresAt)}">15:32</th:block>.<th:block
+                        th:if="${checkout.lastError}"> Their last card didn't go through:
+                        <strong th:text="${checkout.lastError}">Your card was declined.</strong></th:block></th:block>
+            </th:block>
             <th:block th:case="'PROCESSING'"><strong th:text="${providerName}">LiqPay</strong> has the payment.
                 It stays processing until the provider reports whether the money went through.</th:block>
             <th:block th:case="'SUCCEEDED'"><strong th:text="${providerName}">LiqPay</strong> confirmed the payment.
                 The money can still be refunded.</th:block>
             <th:block th:case="'FAILED'"><strong th:text="${providerName}">LiqPay</strong> declined the payment.
-                Failed is final<span sec:authorize="hasAnyRole('OPERATOR', 'ADMIN')">: to try again, <a th:href="${details.merchant != null} ? @{/payments/new(merchant=${details.merchant.id})} : @{/payments/new}">create a new payment</a></span>.</th:block>
-            <th:block th:case="'REFUNDED'">The money went back to the customer. Refunded is final.</th:block>
+                Failed is final.</th:block>
+            <th:block th:case="'REFUNDED'">The money went back to the buyer. Refunded is final.</th:block>
         </p>
 
-        <form class="provider-answer" sec:authorize="hasRole('ADMIN')" th:unless="${#lists.isEmpty(providerResults)}"
-              th:action="@{/payments/{id}/status(id=${payment.id})}" method="post"
-              aria-labelledby="answer-title">
-            <div class="provider-answer-text">
-                <h3 id="answer-title">Send the provider's answer <span class="badge">demo</span></h3>
-                <p>The test providers never reply on their own. Answer for
-                    <strong th:text="${providerName}">LiqPay</strong>: it goes through the same status rules as a real
-                    provider webhook.</p>
+        <form class="refund-panel" sec:authorize="hasRole('ADMIN')" th:if="${status == 'SUCCEEDED'}"
+              th:action="@{/payments/{id}/refund(id=${payment.id})}" method="post" aria-labelledby="refund-title"
+              th:with="refundAmount=${@ui.amount(payment.amount) + ' ' + payment.currency}"
+              th:attr="data-confirm='Refund ' + ${refundAmount} + ' to the buyer? This can\'t be undone.'">
+            <div class="refund-panel-text">
+                <h3 id="refund-title">Refund</h3>
+                <p>Gives the whole amount back to the buyer's card through
+                    <strong th:text="${providerName}">LiqPay</strong>. This can't be undone.</p>
             </div>
-            <div class="actions">
-                <button type="submit" class="btn" name="status" value="SUCCEEDED"
-                        th:if="${providerResults.contains('SUCCEEDED')}">Mark succeeded</button>
-                <button type="submit" class="btn btn-danger-outline" name="status" value="FAILED"
-                        th:if="${providerResults.contains('FAILED')}">Mark failed</button>
-                <button type="submit" class="btn btn-secondary" name="status" value="REFUNDED"
-                        th:if="${providerResults.contains('REFUNDED')}">Refund payment</button>
-            </div>
+            <button type="submit" class="btn btn-danger-outline"
+                    th:text="'Refund ' + ${refundAmount}">Refund 1 250.00 UAH</button>
         </form>
+    </section>
+
+    <!--/* Buyer: who paid and with which card. Only the card's last four digits are ever stored. */-->
+    <section class="card payment-section" aria-labelledby="buyer-title">
+        <h2 id="buyer-title">Buyer</h2>
+        <dl class="facts" th:if="${checkout != null and checkout.card != null}">
+            <div>
+                <dt>Email</dt>
+                <dd th:text="${checkout.customerEmail}">buyer@example.com</dd>
+            </div>
+            <div>
+                <dt>Card</dt>
+                <dd><span th:text="${checkout.card.label}">Visa •••• 4242</span>
+                    <span class="muted" th:text="'expires ' + ${checkout.card.expiry}">expires 12/28</span></dd>
+            </div>
+            <div>
+                <dt>Name on card</dt>
+                <dd th:text="${checkout.card.holderName}">Olena Shevchenko</dd>
+            </div>
+            <div th:if="${checkout.completedAt}">
+                <dt>Paid on the checkout page</dt>
+                <dd><time th:with="iso=${@ui.isoTime(checkout.completedAt)}" th:datetime="${iso}"
+                          th:text="${@ui.time(checkout.completedAt)}">2026-12-05 14:40</time></dd>
+            </div>
+        </dl>
+        <p class="section-note" th:if="${checkout != null and checkout.card == null}">
+            The buyer hasn't entered a card yet.</p>
+        <p class="section-note" th:if="${checkout == null}">
+            Created through the API, not on the checkout page, so JPay has no buyer or card details.</p>
     </section>
 
     <div class="payment-columns">
         <!--/* Route: why this provider. Same rule as the login illustration, with this payment's real data. */-->
         <section class="card payment-section" aria-labelledby="route-title">
             <h2 id="route-title">Route</h2>
-            <ol class="route-steps">
+            <ol class="route-steps" th:with="failedOver=${#lists.contains(route.![state], 'down')}">
                 <li th:each="step : ${route}" class="route-step" th:classappend="'is-' + ${step.state}">
                     <span th:replace="~{fragments/ui :: providerMark(${step.id}, ${step.name})}"></span>
                     <span class="route-step-text">
                         <span class="route-step-name" th:text="${step.name}">LiqPay</span>
                         <span class="route-step-why" th:switch="${step.state}">
                             <th:block th:case="'skipped'" th:text="'Skipped: doesn\'t accept ' + ${payment.currency}">Skipped: doesn't accept UAH</th:block>
-                            <th:block th:case="'chosen'" th:text="'Chosen: first to accept ' + ${payment.currency}">Chosen: first to accept UAH</th:block>
+                            <th:block th:case="'down'">Tried first, didn't answer</th:block>
+                            <th:block th:case="'chosen'" th:text="(${failedOver} ? 'Chosen: next to accept ' : 'Chosen: first to accept ') + ${payment.currency}">Chosen: first to accept UAH</th:block>
                             <th:block th:case="*">Not needed</th:block>
                         </span>
                     </span>
@@ -98,7 +134,7 @@
                 </li>
             </ol>
             <p class="section-note">JPay tries the merchant's providers in priority order and sends the payment
-                to the first one that accepts its currency.</p>
+                to the first one that accepts its currency. If that one doesn't answer, it tries the next.</p>
         </section>
 
         <section class="card payment-section" aria-labelledby="attempts-title">
@@ -106,15 +142,19 @@
             <ol class="attempts" th:unless="${#lists.isEmpty(details.attempts)}">
                 <li th:each="attempt : ${details.attempts}" class="attempt">
                     <span class="attempt-number" th:text="'#' + ${attempt.attemptNumber}">#1</span>
-                    <span class="attempt-provider" th:text="${attempt.provider?.name ?: '—'}">LiqPay</span>
+                    <span class="attempt-text">
+                        <span class="attempt-provider" th:text="${attempt.provider?.name ?: '—'}">LiqPay</span>
+                        <span class="attempt-card" th:if="${attempt.card}" th:text="${attempt.card}">Visa •••• 4242</span>
+                        <span class="attempt-detail" th:if="${attempt.detail}" th:text="${attempt.detail}">Your card was declined.</span>
+                    </span>
                     <span th:replace="~{fragments/ui :: status(${attempt.result})}"></span>
                     <time class="attempt-time" th:with="iso=${@ui.isoTime(attempt.createdAt)}" th:datetime="${iso}"
                           th:text="${@ui.time(attempt.createdAt)}">2026-12-05 14:32</time>
                 </li>
             </ol>
             <p class="section-note" th:if="${#lists.isEmpty(details.attempts)}">
-                No attempts recorded. Provider integrations log each try through the attempts API, and the
-                provider's answer closes the latest one.
+                No attempts yet. Each card the buyer tries on the checkout page is recorded here, with the
+                provider's answer.
             </p>
         </section>
     </div>

@@ -194,10 +194,8 @@ public class SecurityConfig {
                         .requestMatchers("/password/change").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
-                        // Same split as the API: operators create payments, only admins answer for a provider.
-                        .requestMatchers("/payments/new").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.POST, "/payments").hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.POST, "/payments/*/status").hasRole("ADMIN")
+                        // Payments come from buyers on the checkout page; staff only read them. Refunds: admins.
+                        .requestMatchers(HttpMethod.POST, "/payments/*/refund").hasRole("ADMIN")
                         .requestMatchers("/merchants/*/api-key").hasRole("ADMIN")
                         .requestMatchers("/users", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

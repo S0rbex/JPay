@@ -21,4 +21,11 @@ public interface PaymentService {
     void delete(UUID paymentId);
 
     void updateStatus(UUID paymentId, String providerId, TransactionStatus status);
+
+    /**
+     * Gives the buyer their money back: asks the payment's provider to refund it and moves it to REFUNDED.
+     *
+     * @throws ukma.jpay.payments.error.InvalidStateTransitionException unless the payment has SUCCEEDED
+     */
+    Payment refund(UUID paymentId);
 }
