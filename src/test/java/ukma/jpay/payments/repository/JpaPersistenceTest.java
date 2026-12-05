@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import ukma.jpay.payments.domain.Payment;
@@ -18,6 +19,7 @@ import ukma.jpay.payments.persistence.MerchantEntity;
 import ukma.jpay.payments.persistence.PaymentAttemptEntity;
 import ukma.jpay.payments.persistence.PaymentEntity;
 import ukma.jpay.payments.persistence.PaymentProviderEntity;
+import ukma.jpay.support.TestcontainersConfiguration;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -31,7 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "logging.level.org.hibernate.stat=OFF",
         "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
 })
-@Import(JpaPaymentStore.class)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({JpaPaymentStore.class, TestcontainersConfiguration.class})
 class JpaPersistenceTest {
 
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T00:00:00Z");
@@ -169,6 +172,25 @@ class JpaPersistenceTest {
             assertThat(attempt.getPayment().toPayment().merchantReference()).isEqualTo("order");
         });
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+    }
+
+    @Test
+    void completeLatestAttemptFinishesOnlyTheNewestSubmittedAttemptOfThatProvider() {
+        var stripe = providers.getReferenceById("stripe");
+        var liqpay = providers.getReferenceById("liqpay");
+        var payment = new PaymentEntity(payment("order", "stripe"), stripe);
+        payment.addAttempt(new PaymentAttemptEntity(stripe, 1, AttemptResult.SUBMITTED, CREATED_AT));
+        payment.addAttempt(new PaymentAttemptEntity(stripe, 2, AttemptResult.SUBMITTED, CREATED_AT));
+        payment.addAttempt(new PaymentAttemptEntity(liqpay, 3, AttemptResult.SUBMITTED, CREATED_AT));
+        payments.save(payment);
+        flushAndClear();
+
+        store.completeLatestAttempt(payment.getId(), "stripe", AttemptResult.FAILED);
+        flushAndClear();
+
+        assertThat(attempts.findWithDetailsByPaymentId(payment.getId()))
+                .extracting(PaymentAttemptEntity::getResult)
+                .containsExactly(AttemptResult.SUBMITTED, AttemptResult.FAILED, AttemptResult.SUBMITTED);
     }
 
     @Test

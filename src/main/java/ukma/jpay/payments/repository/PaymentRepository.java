@@ -3,6 +3,7 @@ package ukma.jpay.payments.repository;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
 import ukma.jpay.payments.domain.TransactionStatus;
+import ukma.jpay.payments.persistence.AttemptResult;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,12 @@ public interface PaymentRepository {
     Optional<Payment> findById(UUID paymentId);
 
     boolean updateStatus(UUID paymentId, TransactionStatus from, TransactionStatus to);
+
+    /**
+     * Sets the result of the latest still-{@code SUBMITTED} attempt that the payment made through the given
+     * provider. Does nothing when there is no such attempt.
+     */
+    void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result);
 
     List<PaymentDetails> findAllWithDetails();
 }

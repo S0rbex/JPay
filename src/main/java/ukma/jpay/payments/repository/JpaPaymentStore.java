@@ -23,12 +23,14 @@ class JpaPaymentStore implements PaymentRepository {
     private final JpaPaymentRepository payments;
     private final PaymentProviderRepository providers;
     private final MerchantRepository merchants;
+    private final PaymentAttemptRepository attempts;
 
     JpaPaymentStore(JpaPaymentRepository payments, PaymentProviderRepository providers,
-                    MerchantRepository merchants) {
+                    MerchantRepository merchants, PaymentAttemptRepository attempts) {
         this.payments = payments;
         this.providers = providers;
         this.merchants = merchants;
+        this.attempts = attempts;
     }
 
     @Override
@@ -67,6 +69,16 @@ class JpaPaymentStore implements PaymentRepository {
     @Transactional
     public boolean updateStatus(UUID paymentId, TransactionStatus from, TransactionStatus to) {
         return payments.updateStatusIfCurrent(paymentId, from, to) == 1;
+    }
+
+    @Override
+    @Transactional
+    public void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result) {
+        attempts.findWithDetailsByPaymentId(paymentId).reversed().stream()
+                .filter(attempt -> attempt.getResult() == AttemptResult.SUBMITTED)
+                .filter(attempt -> attempt.getProvider().getId().equals(providerId))
+                .findFirst()
+                .ifPresent(attempt -> attempt.setResult(result));
     }
 
     @Override

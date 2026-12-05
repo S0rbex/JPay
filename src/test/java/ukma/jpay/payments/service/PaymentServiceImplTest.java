@@ -13,6 +13,7 @@ import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
 import ukma.jpay.payments.error.ProviderMismatchException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
+import ukma.jpay.payments.persistence.AttemptResult;
 import ukma.jpay.payments.persistence.PaymentProviderEntity;
 import ukma.jpay.payments.provider.PaymentProviderClient;
 import ukma.jpay.payments.repository.MerchantRepository;
@@ -142,8 +143,22 @@ class PaymentServiceImplTest {
 
         verify(paymentRepository).updateStatus(
                 processing.id(), TransactionStatus.PROCESSING, TransactionStatus.SUCCEEDED);
+        verify(paymentRepository).completeLatestAttempt(processing.id(), "stripe", AttemptResult.SUCCEEDED);
         verify(eventPublisher).publishEvent(new PaymentStatusChanged(
                 processing.id(), TransactionStatus.PROCESSING, TransactionStatus.SUCCEEDED));
+    }
+
+    @Test
+    void refundDoesNotTouchAttempts() {
+        var succeeded = processingPayment().transitionTo(TransactionStatus.SUCCEEDED);
+        when(paymentRepository.findById(succeeded.id())).thenReturn(Optional.of(succeeded));
+        when(paymentRepository.updateStatus(
+                succeeded.id(), TransactionStatus.SUCCEEDED, TransactionStatus.REFUNDED))
+                .thenReturn(true);
+
+        service().updateStatus(succeeded.id(), "stripe", TransactionStatus.REFUNDED);
+
+        verify(paymentRepository, never()).completeLatestAttempt(any(), any(), any());
     }
 
     @Test
@@ -193,6 +208,7 @@ class PaymentServiceImplTest {
         service().updateStatus(processing.id(), "stripe", TransactionStatus.SUCCEEDED);
 
         verify(paymentRepository).updateStatus(processing.id(), TransactionStatus.PROCESSING, TransactionStatus.SUCCEEDED);
+        verify(paymentRepository, never()).completeLatestAttempt(any(), any(), any());
         verifyNoInteractions(eventPublisher);
     }
 

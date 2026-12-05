@@ -1,0 +1,21 @@
+# Local PostgreSQL for `./mvnw spring-boot:run` (matches the defaults in application.properties).
+#   docker compose -f compose.dev.yaml up -d
+# If 5432 is taken, pick another port for both the container and the app:
+#   JPAY_DEV_DB_PORT=5434 docker compose -f compose.dev.yaml up -d
+#   JPAY_DEV_DB_PORT=5434 ./mvnw spring-boot:run
+# No volume: the app runs with ddl-auto=create-drop, so the schema is rebuilt on every start anyway.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jpay
+      POSTGRES_USER: jpay
+      POSTGRES_PASSWORD: jpay
+    ports:
+      - "${JPAY_DEV_DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jpay -d jpay"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

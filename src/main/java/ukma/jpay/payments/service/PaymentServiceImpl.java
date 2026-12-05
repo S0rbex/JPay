@@ -16,6 +16,7 @@ import ukma.jpay.payments.error.PaymentNotDeletableException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
 import ukma.jpay.payments.error.ProviderMismatchException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
+import ukma.jpay.payments.persistence.AttemptResult;
 import ukma.jpay.payments.persistence.PaymentProviderEntity;
 import ukma.jpay.payments.provider.PaymentProviderClient;
 import ukma.jpay.payments.repository.MerchantRepository;
@@ -25,6 +26,7 @@ import ukma.jpay.payments.repository.PaymentRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -145,6 +147,16 @@ class PaymentServiceImpl implements PaymentService {
             }
             throw new InvalidStateTransitionException(paymentId, actual, status);
         }
+        attemptResultFor(status).ifPresent(result ->
+                paymentRepository.completeLatestAttempt(paymentId, providerId, result));
         eventPublisher.publishEvent(new PaymentStatusChanged(paymentId, current.status(), status));
+    }
+
+    private static Optional<AttemptResult> attemptResultFor(TransactionStatus status) {
+        return switch (status) {
+            case SUCCEEDED -> Optional.of(AttemptResult.SUCCEEDED);
+            case FAILED -> Optional.of(AttemptResult.FAILED);
+            case INITIATED, PROCESSING, REFUNDED -> Optional.empty();
+        };
     }
 }

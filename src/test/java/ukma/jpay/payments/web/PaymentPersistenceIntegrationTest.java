@@ -6,11 +6,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 import ukma.jpay.payments.web.dto.PaymentResponse;
+import ukma.jpay.support.TestcontainersConfiguration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,12 +21,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:jpay-http-test;DB_CLOSE_DELAY=-1",
         "spring.jpa.properties.hibernate.generate_statistics=true",
         "logging.level.org.hibernate.stat=OFF"
 })
 @AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("demo")
+@Import(TestcontainersConfiguration.class)
 class PaymentPersistenceIntegrationTest {
 
     @Autowired
@@ -85,7 +87,7 @@ class PaymentPersistenceIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].attemptNumber").value(1))
-                .andExpect(jsonPath("$[0].result").value("SUBMITTED"))
+                .andExpect(jsonPath("$[0].result").value("SUCCEEDED"))
                 .andExpect(jsonPath("$[0].providerId").value("stripe"));
     }
 }
