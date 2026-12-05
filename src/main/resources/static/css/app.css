@@ -1048,6 +1048,715 @@ fieldset.field {
     margin-top: var(--space-3);
 }
 
+/* ---------- Payments ---------- */
+
+/* Amount: digits in tabular figures, ISO code after them in small caps-free label (DESIGN.md 6.6) */
+.money {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.money-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.money-code {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.money-inline {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.back-link::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.back-link:hover {
+    color: var(--text);
+}
+
+/* Status filter: links with counts; the current one is filled with ink */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: calc(var(--space-2) * -1);
+}
+
+.filters a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color var(--ease), background-color var(--ease), color var(--ease);
+}
+
+.filters a:hover {
+    border-color: var(--border-strong);
+}
+
+.filters a.is-empty {
+    color: var(--muted);
+}
+
+.filters a.active {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--bg);
+}
+
+.filter-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    opacity: 0.7;
+}
+
+.filter-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot-initiated { box-shadow: inset 0 0 0 1.5px var(--st-initiated); }
+.dot-processing { background: var(--st-processing); }
+.dot-succeeded { background: var(--st-succeeded); }
+.dot-failed { background: var(--st-failed); }
+.dot-refunded { box-shadow: inset 0 0 0 1.5px var(--st-refunded); }
+.filters a.active .filter-dot { box-shadow: 0 0 0 2px var(--bg); }
+
+/* Payments table: the amount link covers the whole row, so any click opens the payment */
+.table-payments tbody tr {
+    position: relative;
+    cursor: pointer;
+}
+
+.row-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.row-link:hover {
+    text-decoration: none;
+}
+
+.row-link:focus-visible {
+    outline: none;
+}
+
+.table-payments tbody tr:has(.row-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Still waiting for the provider: a cobalt edge marks the rows that can still change */
+.table-payments tbody tr.is-open td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.table-payments .time {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.table-payments .provider-badge {
+    position: relative;
+}
+
+/* ---------- One payment ---------- */
+.payment-page {
+    gap: var(--space-5);
+}
+
+.payment-headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+}
+
+/* The amount is the page's headline: Sora, large, tight, tabular */
+.payment-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.441rem, 6vw, 3.815rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+}
+
+.payment-amount-code {
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--fs-lg);
+    letter-spacing: 0.06em;
+}
+
+.payment-headline .pill {
+    padding: 4px 12px 4px 10px;
+    font-size: var(--fs-sm);
+}
+
+.payment-meta {
+    max-width: 62ch;
+    margin-top: var(--space-3);
+    color: var(--muted);
+    font-size: var(--fs-md);
+}
+
+.payment-meta strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.payment-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.id-value {
+    color: var(--text);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.payment-section {
+    padding: var(--space-5);
+}
+
+.payment-section h2 {
+    margin-bottom: var(--space-4);
+}
+
+.section-note {
+    margin-top: var(--space-4);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    max-width: 60ch;
+}
+
+/* Status track: done steps in brand green on a solid line, what's ahead on a dashed one */
+.track {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.track-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-right: var(--space-3);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.track-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 26px;
+    right: 8px;
+    border-top: 2px dashed var(--border-strong);
+}
+
+.track-step.is-done:not(:last-child)::after {
+    border-top-style: solid;
+    border-top-color: var(--brand);
+}
+
+.track-dot {
+    width: 18px;
+    height: 18px;
+    border: 2px dashed var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+.track-step.is-done .track-dot {
+    border: 0;
+    background: var(--brand);
+}
+
+.track-step.is-done {
+    color: var(--text);
+}
+
+.track-step.is-current {
+    --step: var(--st-initiated);
+    --step-bg: var(--st-initiated-bg);
+    color: var(--step);
+    font-weight: 600;
+}
+
+.track-processing .is-current { --step: var(--st-processing); --step-bg: var(--st-processing-bg); }
+.track-succeeded .is-current { --step: var(--st-succeeded); --step-bg: var(--st-succeeded-bg); }
+.track-failed .is-current { --step: var(--st-failed); --step-bg: var(--st-failed-bg); }
+.track-refunded .is-current { --step: var(--st-refunded); --step-bg: var(--st-refunded-bg); }
+
+.track-step.is-current .track-dot {
+    border: 2px solid var(--step);
+    background: var(--step);
+    box-shadow: 0 0 0 5px var(--step-bg);
+}
+
+/* Processing is the one status still moving: its dot keeps a hollow centre, like a ring waiting to close */
+.track-processing .is-current .track-dot {
+    background: var(--surface);
+}
+
+.next-step {
+    max-width: 62ch;
+    margin-top: var(--space-5);
+    font-size: var(--fs-md);
+}
+
+/* Admin-only demo: plays the provider. Dashed cobalt edge says "this isn't a real provider". */
+.provider-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.provider-answer h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.provider-answer p {
+    max-width: 52ch;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.provider-answer .actions {
+    flex-wrap: wrap;
+}
+
+.btn-danger-outline {
+    border-color: var(--danger);
+    background: transparent;
+    color: var(--danger);
+}
+
+.btn-danger-outline:hover {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.payment-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+}
+
+/* Route: the merchant's providers in priority order; the chosen one sits on a green plate */
+.route-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.route-step {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+}
+
+.route-step .provider-mark {
+    justify-content: center;
+    width: 44px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #FFFFFF;
+}
+
+.route-step .is-wordmark .provider-logo {
+    height: 9px;
+}
+
+.route-step-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.route-step-name {
+    font-weight: 600;
+}
+
+.route-step-why {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.route-step-coins {
+    display: inline-flex;
+    gap: var(--space-1);
+}
+
+.route-step-coins .coin {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    color: var(--muted);
+    border-color: var(--border);
+}
+
+.route-step-coins .coin.is-match {
+    border-color: currentColor;
+    color: var(--text);
+}
+
+.route-step.is-skipped .provider-mark,
+.route-step.is-spare .provider-mark {
+    opacity: 0.55;
+}
+
+.route-step.is-skipped .route-step-name,
+.route-step.is-spare .route-step-name {
+    color: var(--muted);
+}
+
+.route-step.is-chosen {
+    background: var(--success-bg);
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.route-step.is-chosen .route-step-why {
+    color: var(--success-text);
+    font-weight: 600;
+}
+
+.route-step.is-chosen .coin.is-match {
+    border-color: var(--success-text);
+    color: var(--success-text);
+}
+
+.attempts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.attempt {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-sm);
+}
+
+.attempt:last-child {
+    border-bottom: 0;
+}
+
+.attempt-number {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.attempt-provider {
+    font-weight: 600;
+}
+
+.attempt-time {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- New payment form ---------- */
+.choice-list {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color var(--ease), background-color var(--ease);
+}
+
+.choice:hover {
+    border-color: var(--border-strong);
+}
+
+/* Same trick as the currency cards: the real radio covers the card, invisible but clickable and focusable */
+.choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.choice:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--success-bg);
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.choice:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.choice-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.choice-title {
+    font-weight: 600;
+}
+
+.choice-sub {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.input-group {
+    position: relative;
+}
+
+/* Typing the amount looks like the amount on the payment page: Sora, tabular */
+.input-amount {
+    padding-right: 64px;
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.input-amount::placeholder {
+    font-weight: 400;
+}
+
+.input-suffix {
+    position: absolute;
+    top: 50%;
+    right: var(--space-4);
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+}
+
+.currency-option.is-unavailable:not(:has(input:checked)) {
+    background: var(--surface-2);
+}
+
+.currency-option.is-unavailable .coin {
+    border-style: dashed;
+    color: var(--muted);
+}
+
+.currency-option.is-unavailable .currency-option-providers {
+    color: var(--danger);
+}
+
+/* "Route: Stripe › LiqPay — Goes to LiqPay. Stripe doesn't accept UAH." */
+.route-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.route-preview[hidden] {
+    display: none;
+}
+
+.route-preview-label {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.route-preview-path {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.route-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.route-chip + .route-chip::before {
+    content: "›";
+    margin: 0 8px 0 -16px;
+    color: var(--muted);
+}
+
+.route-chip.is-skipped {
+    text-decoration: line-through;
+}
+
+.route-chip.is-chosen {
+    border-color: var(--primary);
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.route-chip.is-spare {
+    border-style: dashed;
+}
+
+.route-preview-text {
+    flex-basis: 100%;
+    font-size: var(--fs-sm);
+}
+
+.route-preview.is-blocked {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.route-preview.is-blocked .route-preview-text {
+    color: var(--danger);
+    font-weight: 500;
+}
+
+@media (max-width: 720px) {
+    .payment-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The track turns vertical on phones: one step per line, line running down the left */
+    .track {
+        grid-auto-flow: row;
+        gap: var(--space-3);
+    }
+
+    .track-step {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-3);
+    }
+
+    .track-step:not(:last-child)::after {
+        top: 22px;
+        left: 8px;
+        right: auto;
+        bottom: -10px;
+        border-top: 0;
+        border-left: 2px dashed var(--border-strong);
+    }
+
+    .track-step.is-done:not(:last-child)::after {
+        border-left-style: solid;
+        border-left-color: var(--brand);
+    }
+
+    .table-payments th:nth-child(5),
+    .table-payments td:nth-child(5) {
+        display: none;
+    }
+}
+
 /* ---------- Auth (login) ---------- */
 .auth {
     display: grid;

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('New payment')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('payments')}"></header>
+<main class="container container-narrow stack">
+    <a class="back-link" th:href="@{/payments}">Payments</a>
+    <div class="page-title">
+        <div>
+            <h1>New payment</h1>
+            <p>JPay sends it to the first of the merchant's providers that accepts the currency.</p>
+        </div>
+    </div>
+
+    <div class="card empty" th:if="${#lists.isEmpty(merchantChoices)}">
+        <h2>Add a merchant first</h2>
+        <p sec:authorize="hasRole('ADMIN')">Every payment belongs to a merchant and goes to one of its providers.</p>
+        <p sec:authorize="!hasRole('ADMIN')">Every payment belongs to a merchant. Ask an administrator to add one.</p>
+        <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
+    </div>
+
+    <form class="card form payment-form" th:unless="${#lists.isEmpty(merchantChoices)}"
+          th:action="@{/payments}" th:object="${paymentForm}" method="post" novalidate>
+
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasGlobalErrors()}"
+           th:text="${#strings.listJoin(#fields.globalErrors(), ' ')}"></p>
+
+        <fieldset class="field">
+            <legend>Merchant</legend>
+            <div class="choice-list">
+                <label class="choice" th:each="choice : ${merchantChoices}" th:with="merchant=${choice.merchant}"
+                       th:attr="data-route=${choice.route}, data-default-currency=${merchant.defaultCurrency}">
+                    <input type="radio" th:field="*{merchantId}" th:value="${merchant.id}">
+                    <span th:replace="~{fragments/ui :: avatar(${merchant.name})}"></span>
+                    <span class="choice-text">
+                        <span class="choice-title" th:text="${merchant.name}">Kyiv Coffee Roasters</span>
+                        <span class="choice-sub"
+                              th:text="'Usually ' + ${merchant.defaultCurrency} + (${#lists.isEmpty(choice.providerNames)} ? ', no providers yet' : ', through ' + ${#strings.listJoin(choice.providerNames, ' then ')})">Usually UAH, through Stripe then LiqPay</span>
+                    </span>
+                </label>
+            </div>
+            <span class="error" th:if="${#fields.hasErrors('merchantId')}" th:errors="*{merchantId}"></span>
+        </fieldset>
+
+        <div class="field">
+            <label for="amount">Amount</label>
+            <div class="input-group">
+                <input class="input input-amount" type="text" inputmode="decimal" autocomplete="off"
+                       placeholder="1250.00" th:field="*{amount}" th:errorclass="invalid"
+                       th:aria-invalid="${#fields.hasErrors('amount')}"
+                       th:attr="aria-describedby=${#fields.hasErrors('amount')} ? 'amount-error' : 'amount-code'">
+                <span class="input-suffix" id="amount-code" th:text="*{currency} ?: 'UAH'">UAH</span>
+            </div>
+            <span class="error" id="amount-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></span>
+        </div>
+
+        <fieldset class="field" aria-describedby="currency-hint">
+            <legend>Currency</legend>
+            <div class="currency-options">
+                <label class="currency-option" th:each="option : ${currencyOptions}"
+                       th:with="code=${option.key}, symbol=${@ui.currencySymbol(option.key)}">
+                    <input type="radio" th:field="*{currency}" th:value="${code}">
+                    <span class="coin" aria-hidden="true" th:text="${symbol ?: code.substring(0, 1)}">₴</span>
+                    <span class="currency-option-text">
+                        <span class="currency-option-title">
+                            <span class="code" th:text="${code}">UAH</span>
+                            <span class="currency-name" th:text="${@ui.currencyName(code)}">Ukrainian Hryvnia</span>
+                        </span>
+                        <span class="currency-option-providers"
+                              th:text="${#strings.listJoin(option.value, ', ')}">LiqPay</span>
+                    </span>
+                </label>
+            </div>
+            <span class="hint" id="currency-hint" th:unless="${#fields.hasErrors('currency')}">
+                Under each currency: the merchant's providers that accept it.
+            </span>
+            <span class="error" th:if="${#fields.hasErrors('currency')}" th:errors="*{currency}"></span>
+        </fieldset>
+
+        <!--/* Live answer to "where will this go?", filled in by payment-form.js from data-route. */-->
+        <div class="route-preview" aria-live="polite" hidden>
+            <span class="route-preview-label">Route</span>
+            <span class="route-preview-path"></span>
+            <span class="route-preview-text"></span>
+        </div>
+
+        <div class="field">
+            <label for="merchantReference">Reference <span class="optional">optional</span></label>
+            <input class="input" type="text" autocomplete="off" placeholder="order-1042"
+                   th:field="*{merchantReference}" th:errorclass="invalid"
+                   th:attr="aria-describedby=${#fields.hasErrors('merchantReference')} ? 'reference-error' : 'reference-hint'">
+            <span class="hint" id="reference-hint" th:unless="${#fields.hasErrors('merchantReference')}">
+                The merchant's order or invoice number, so the payment is easy to find later.
+            </span>
+            <span class="error" id="reference-error" th:if="${#fields.hasErrors('merchantReference')}"
+                  th:errors="*{merchantReference}"></span>
+        </div>
+
+        <div class="form-footer">
+            <a class="btn btn-secondary" th:href="@{/payments}">Cancel</a>
+            <button type="submit" class="btn">Create payment</button>
+        </div>
+    </form>
+</main>
+<script th:src="@{/js/payment-form.js}" src="/js/payment-form.js" defer></script>
+</body>
+</html>

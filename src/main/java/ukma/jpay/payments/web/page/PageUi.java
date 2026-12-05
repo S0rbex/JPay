@@ -3,14 +3,22 @@ package ukma.jpay.payments.web.page;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Currency;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Small view helpers for Thymeleaf pages, available in templates as {@code ${@ui.…}}:
- * merchant initials and avatar tone, currency symbols and provider logos.
+ * merchant initials and avatar tone, currency symbols, provider logos, amounts, times and short ids.
  * Pure presentation — no business rules live here.
  */
 @Component("ui")
@@ -28,7 +36,13 @@ public class PageUi {
             "CHF", "₣",
             "CZK", "Kč");
 
+    /** No-break space as the thousands separator, so "1 250.00" never wraps inside a table cell. */
+    private static final char GROUPING = '\u00A0';
+
+    private static final DateTimeFormatter SHORT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     private final Map<String, String> logoCache = new ConcurrentHashMap<>();
+    private final ZoneId zone = ZoneId.systemDefault();
 
     /** "Kyiv Coffee Roasters" → "KC", "Shop" → "SH". */
     public String initials(String name) {
@@ -92,5 +106,31 @@ public class PageUi {
 
     private static String firstLetter(String word) {
         return word.substring(0, 1);
+    }
+
+    /** 1250 → "1 250.00": space between thousands, always two decimals (DESIGN.md 6.6). */
+    public String amount(BigDecimal value) {
+        if (value == null) {
+            return "";
+        }
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.ROOT);
+        symbols.setGroupingSeparator(GROUPING);
+        DecimalFormat format = new DecimalFormat("#,##0.00", symbols);
+        return format.format(value.setScale(2, RoundingMode.HALF_UP));
+    }
+
+    /** "2026-12-05 14:32" in the server's time zone, for lists. */
+    public String time(Instant instant) {
+        return instant == null ? "" : SHORT_TIME.format(instant.atZone(zone));
+    }
+
+    /** Full ISO time with zone, for {@code title} tooltips. */
+    public String isoTime(Instant instant) {
+        return instant == null ? "" : DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(instant.atZone(zone));
+    }
+
+    /** First 8 characters of an id ("3f2a9c1e"); the full id goes in a tooltip. */
+    public String shortId(UUID id) {
+        return id == null ? "" : id.toString().substring(0, 8);
     }
 }

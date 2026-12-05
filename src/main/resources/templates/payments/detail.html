@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Payment ' + ${@ui.shortId(payment.id)})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('payments')}"></header>
+<main class="container stack payment-page"
+      th:with="status=${payment.status.name()}, statusKey=${#strings.toLowerCase(payment.status.name())}">
+    <a class="back-link" th:href="@{/payments}">Payments</a>
+
+    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+    <!--/* Hero: the money first, then whose it is. */-->
+    <section class="payment-hero" aria-labelledby="payment-amount">
+        <div class="payment-headline">
+            <h1 id="payment-amount" class="payment-amount">
+                <span class="payment-amount-value" th:text="${@ui.amount(payment.amount)}">1 250.00</span>
+                <span class="payment-amount-code" th:text="${payment.currency}">UAH</span>
+            </h1>
+            <span th:replace="~{fragments/ui :: status(${status})}"></span>
+        </div>
+        <p class="payment-meta">
+            <th:block th:if="${details.merchant != null}">For <strong th:text="${details.merchant.name}">Kyiv Coffee Roasters</strong></th:block><th:block
+                th:unless="${details.merchant != null}">Not linked to a merchant</th:block><th:block
+                th:if="${payment.merchantReference}">, reference <strong th:text="${payment.merchantReference}">order-1042</strong></th:block>.
+            Created <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${@ui.isoTime(payment.createdAt)}"
+                          th:text="${@ui.time(payment.createdAt)}">2026-12-05 14:32</time>.
+        </p>
+        <p class="payment-id">
+            <span>Payment ID</span>
+            <span class="id-value" th:title="${payment.id}" th:text="${@ui.shortId(payment.id)}">3f2a9c1e</span>
+            <button type="button" class="btn btn-ghost btn-sm" th:attr="data-copy=${payment.id}">Copy full ID</button>
+        </p>
+    </section>
+
+    <!--/* Status: the track, one sentence on what happens now, and (for admins) the provider's answer. */-->
+    <section class="card payment-section" aria-labelledby="status-title">
+        <h2 id="status-title">Status</h2>
+        <ol class="track" th:classappend="'track-' + ${statusKey}">
+            <li th:each="step : ${track}" class="track-step" th:classappend="'is-' + ${step.state}"
+                th:attr="aria-current=${step.state == 'current'} ? 'step' : null">
+                <span class="track-dot" aria-hidden="true"></span>
+                <span class="track-label" th:text="${step.label}">Processing</span>
+            </li>
+        </ol>
+
+        <p class="next-step" th:switch="${status}">
+            <th:block th:case="'INITIATED'">JPay hasn't handed this payment to <strong th:text="${providerName}">LiqPay</strong> yet.</th:block>
+            <th:block th:case="'PROCESSING'"><strong th:text="${providerName}">LiqPay</strong> has the payment.
+                It stays processing until the provider reports whether the money went through.</th:block>
+            <th:block th:case="'SUCCEEDED'"><strong th:text="${providerName}">LiqPay</strong> confirmed the payment.
+                The money can still be refunded.</th:block>
+            <th:block th:case="'FAILED'"><strong th:text="${providerName}">LiqPay</strong> declined the payment.
+                Failed is final: to try again, <a th:href="${details.merchant != null} ? @{/payments/new(merchant=${details.merchant.id})} : @{/payments/new}">create a new payment</a>.</th:block>
+            <th:block th:case="'REFUNDED'">The money went back to the customer. Refunded is final.</th:block>
+        </p>
+
+        <form class="provider-answer" sec:authorize="hasRole('ADMIN')" th:unless="${#lists.isEmpty(providerResults)}"
+              th:action="@{/payments/{id}/status(id=${payment.id})}" method="post"
+              aria-labelledby="answer-title">
+            <div class="provider-answer-text">
+                <h3 id="answer-title">Send the provider's answer <span class="badge">demo</span></h3>
+                <p>The test providers never reply on their own. Answer for
+                    <strong th:text="${providerName}">LiqPay</strong>: it goes through the same status rules as a real
+                    provider webhook.</p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn" name="status" value="SUCCEEDED"
+                        th:if="${providerResults.contains('SUCCEEDED')}">Mark succeeded</button>
+                <button type="submit" class="btn btn-danger-outline" name="status" value="FAILED"
+                        th:if="${providerResults.contains('FAILED')}">Mark failed</button>
+                <button type="submit" class="btn btn-secondary" name="status" value="REFUNDED"
+                        th:if="${providerResults.contains('REFUNDED')}">Refund payment</button>
+            </div>
+        </form>
+    </section>
+
+    <div class="payment-columns">
+        <!--/* Route: why this provider. Same rule as the login illustration, with this payment's real data. */-->
+        <section class="card payment-section" aria-labelledby="route-title">
+            <h2 id="route-title">Route</h2>
+            <ol class="route-steps">
+                <li th:each="step : ${route}" class="route-step" th:classappend="'is-' + ${step.state}">
+                    <span th:replace="~{fragments/ui :: providerMark(${step.id}, ${step.name})}"></span>
+                    <span class="route-step-text">
+                        <span class="route-step-name" th:text="${step.name}">LiqPay</span>
+                        <span class="route-step-why" th:switch="${step.state}">
+                            <th:block th:case="'skipped'" th:text="'Skipped: doesn\'t accept ' + ${payment.currency}">Skipped: doesn't accept UAH</th:block>
+                            <th:block th:case="'chosen'" th:text="'Chosen: first to accept ' + ${payment.currency}">Chosen: first to accept UAH</th:block>
+                            <th:block th:case="*">Not needed</th:block>
+                        </span>
+                    </span>
+                    <span class="route-step-coins">
+                        <span class="coin" th:each="code : ${step.currencies}" th:title="${code}"
+                              th:classappend="${code == payment.currency} ? 'is-match'"
+                              th:text="${@ui.currencySymbol(code) ?: code.substring(0, 1)}">₴</span>
+                    </span>
+                </li>
+            </ol>
+            <p class="section-note">JPay tries the merchant's providers in priority order and sends the payment
+                to the first one that accepts its currency.</p>
+        </section>
+
+        <section class="card payment-section" aria-labelledby="attempts-title">
+            <h2 id="attempts-title">Attempts</h2>
+            <ol class="attempts" th:unless="${#lists.isEmpty(details.attempts)}">
+                <li th:each="attempt : ${details.attempts}" class="attempt">
+                    <span class="attempt-number" th:text="'#' + ${attempt.attemptNumber}">#1</span>
+                    <span class="attempt-provider" th:text="${attempt.provider?.name ?: '—'}">LiqPay</span>
+                    <span th:replace="~{fragments/ui :: status(${attempt.result})}"></span>
+                    <time class="attempt-time" th:with="iso=${@ui.isoTime(attempt.createdAt)}" th:datetime="${iso}"
+                          th:text="${@ui.time(attempt.createdAt)}">2026-12-05 14:32</time>
+                </li>
+            </ol>
+            <p class="section-note" th:if="${#lists.isEmpty(details.attempts)}">
+                No attempts recorded. Provider integrations log each try through the attempts API, and the
+                provider's answer closes the latest one.
+            </p>
+        </section>
+    </div>
+</main>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
+</body>
+</html>

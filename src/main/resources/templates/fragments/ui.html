@@ -31,5 +31,15 @@
     <span th:unless="${@ui.providerLogoIsWordmark(id)}" th:text="${name}">Stripe</span>
 </span>
 
+<!--/* Payment or attempt status: pill with a dot; the word is always written (DESIGN.md 3.4). */-->
+<span th:fragment="status(status)" class="pill"
+      th:classappend="'pill-' + ${#strings.toLowerCase(status)}" th:text="${status}">PROCESSING</span>
+
+<!--/* Amount: "1 250.00 UAH", digits in tabular figures, code after the number (DESIGN.md 6.6). */-->
+<span th:fragment="money(amount, currency)" class="money">
+    <span class="money-value" th:text="${@ui.amount(amount)}">1 250.00</span>
+    <span class="money-code" th:text="${currency}">UAH</span>
+</span>
+
 </body>
 </html>

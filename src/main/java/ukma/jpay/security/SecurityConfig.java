@@ -123,6 +123,7 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/img/**", "/fonts/**", "/error").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/payments/*/status").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
