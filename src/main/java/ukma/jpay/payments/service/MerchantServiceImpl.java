@@ -11,6 +11,7 @@ import ukma.jpay.payments.error.ResourceInUseException;
 import ukma.jpay.payments.persistence.MerchantEntity;
 import ukma.jpay.payments.persistence.PaymentProviderEntity;
 import ukma.jpay.payments.repository.JpaPaymentRepository;
+import ukma.jpay.payments.repository.MerchantApiKeyRepository;
 import ukma.jpay.payments.repository.MerchantRepository;
 import ukma.jpay.payments.repository.PaymentProviderRepository;
 
@@ -29,12 +30,14 @@ class MerchantServiceImpl implements MerchantService {
     private final MerchantRepository merchants;
     private final PaymentProviderRepository providers;
     private final JpaPaymentRepository payments;
+    private final MerchantApiKeyRepository apiKeys;
 
     MerchantServiceImpl(MerchantRepository merchants, PaymentProviderRepository providers,
-                        JpaPaymentRepository payments) {
+                        JpaPaymentRepository payments, MerchantApiKeyRepository apiKeys) {
         this.merchants = merchants;
         this.providers = providers;
         this.payments = payments;
+        this.apiKeys = apiKeys;
     }
 
     @Override
@@ -92,6 +95,7 @@ class MerchantServiceImpl implements MerchantService {
         if (payments.existsByMerchantId(merchantId)) {
             throw new ResourceInUseException("Merchant", merchantId.toString());
         }
+        apiKeys.deleteByMerchantId(merchantId);
         merchants.delete(merchant);
     }
 

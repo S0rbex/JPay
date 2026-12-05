@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Payment link not found')}"></head>
+<body>
+<main class="checkout-missing">
+    <picture>
+        <source th:srcset="@{/img/logo/jpay-horizontal-dark.svg}" media="(prefers-color-scheme: dark)">
+        <img th:src="@{/img/logo/jpay-horizontal.svg}" alt="JPay" width="93" height="36">
+    </picture>
+    <h1>There's no payment behind this link</h1>
+    <p>Check that you opened the whole link the shop gave you, or go back to the shop and start the payment
+        again. Nothing was charged.</p>
+</main>
+</body>
+</html>

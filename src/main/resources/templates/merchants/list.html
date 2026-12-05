@@ -27,6 +27,17 @@
 
     <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
 
+    <!--/* A new secret key is shown once: JPay keeps only its SHA-256 fingerprint. */-->
+    <section class="card key-reveal" th:if="${apiKey}" aria-labelledby="key-title" sec:authorize="hasRole('ADMIN')">
+        <h2 id="key-title" th:text="'Secret API key for ' + ${apiKeyMerchant}">Secret API key for Vyshnia Casino</h2>
+        <p>Copy it now. JPay keeps only a fingerprint of it, so it can't be shown again. The merchant's server
+            sends it in the <code>Authorization: Bearer</code> header to open checkouts.</p>
+        <div class="key-row">
+            <code class="secret" th:text="${apiKey}">jpay_sk_…</code>
+            <button type="button" class="btn btn-secondary btn-sm" th:attr="data-copy=${apiKey}">Copy key</button>
+        </div>
+    </section>
+
     <th:block th:unless="${#lists.isEmpty(merchants)}">
         <div class="card">
             <div class="table-wrap">
@@ -36,6 +47,7 @@
                         <th scope="col">Merchant</th>
                         <th scope="col">Currency</th>
                         <th scope="col">Providers</th>
+                        <th scope="col" sec:authorize="hasRole('ADMIN')">API key</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -59,6 +71,15 @@
                                 </th:block>
                             </span>
                         </td>
+                        <td sec:authorize="hasRole('ADMIN')" th:with="prefix=${apiKeyPrefixes.get(merchant.id)}">
+                            <form class="key-cell" th:action="@{/merchants/{id}/api-key(id=${merchant.id})}" method="post"
+                                  th:attr="data-confirm=${prefix != null} ? 'Create a new key for ' + ${merchant.name} + '? The old one stops working right away.' : null">
+                                <span class="key-prefix" th:if="${prefix}" th:text="${prefix} + '…'">jpay_sk_Ab3x…</span>
+                                <span class="muted" th:unless="${prefix}">None</span>
+                                <button type="submit" class="btn btn-ghost btn-sm"
+                                        th:text="${prefix != null} ? 'New key' : 'Create key'">New key</button>
+                            </form>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -80,5 +101,6 @@
         <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
     </div>
 </main>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
 </body>
 </html>

@@ -49,4 +49,10 @@ class PaymentPageHelpersTest {
         assertThat(form.getAmount()).isEqualTo("1250.5");
         assertThat(form.amountValue()).isEqualByComparingTo("1250.50");
     }
+
+    @Test
+    void cardNumberIsShownInGroupsOfFour() {
+        assertThat(ui.cardGroups("4242424242424242")).isEqualTo("4242 4242 4242 4242");
+        assertThat(ui.cardGroups("378282246310005")).isEqualTo("3782 8224 6310 005");
+    }
 }

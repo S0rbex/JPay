@@ -129,6 +129,11 @@ public class PageUi {
         return instant == null ? "" : DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(instant.atZone(zone));
     }
 
+    /** "4242424242424242" → "4242 4242 4242 4242", the way it's printed on a card. */
+    public String cardGroups(String digits) {
+        return digits == null ? "" : digits.replaceAll("(\\d{4})(?=\\d)", "$1 ");
+    }
+
     /** First 8 characters of an id ("3f2a9c1e"); the full id goes in a tooltip. */
     public String shortId(UUID id) {
         return id == null ? "" : id.toString().substring(0, 8);

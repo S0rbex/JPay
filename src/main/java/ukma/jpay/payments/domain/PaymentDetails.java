@@ -20,7 +20,11 @@ public record PaymentDetails(
     public record ProviderSummary(String id, String name) {
     }
 
+    /**
+     * @param card   the card used, e.g. "Visa •••• 4242", for attempts made on the checkout page; otherwise null
+     * @param detail why the attempt failed ("Your card was declined.", "Stripe is unavailable"), or null
+     */
     public record AttemptSummary(UUID id, int attemptNumber, String result,
-                                 ProviderSummary provider, Instant createdAt) {
+                                 ProviderSummary provider, Instant createdAt, String card, String detail) {
     }
 }

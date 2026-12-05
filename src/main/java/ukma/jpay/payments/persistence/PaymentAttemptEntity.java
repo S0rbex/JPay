@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -49,6 +50,16 @@ public class PaymentAttemptEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** "Visa •••• 4242" for attempts made on the checkout page; never the full number. */
+    @Size(max = 40)
+    @Column(name = "card_label", length = 40)
+    private String cardLabel;
+
+    /** Why the attempt failed, in words staff can read ("Your card was declined."). */
+    @Size(max = 200)
+    @Column(length = 200)
+    private String detail;
+
     protected PaymentAttemptEntity() {
     }
 
@@ -66,6 +77,24 @@ public class PaymentAttemptEntity {
 
     public void setResult(AttemptResult result) {
         this.result = Objects.requireNonNull(result);
+    }
+
+    public void setCardLabel(String cardLabel) {
+        this.cardLabel = cardLabel;
+    }
+
+    /** Marks the attempt failed and says why. */
+    public void fail(String detail) {
+        this.result = AttemptResult.FAILED;
+        this.detail = detail;
+    }
+
+    public String getCardLabel() {
+        return cardLabel;
+    }
+
+    public String getDetail() {
+        return detail;
     }
 
     public UUID getId() {

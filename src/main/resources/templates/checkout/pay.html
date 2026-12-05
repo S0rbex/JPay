@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body>
+<!--/*
+  Hosted checkout (DESIGN.md 6.14): the only JPay page a buyer sees. Left: what they pay for and to whom.
+  Right: the card form, or what happened to the payment. state: open, succeeded, processing, refunded,
+  failed or expired.
+*/-->
+<main class="checkout"
+      th:with="merchant=${checkout.merchantName},
+               symbol=${@ui.currencySymbol(checkout.currency)},
+               total=${@ui.amount(checkout.amount)},
+               payLabel=${(symbol ?: '') + total + (symbol == null ? ' ' + checkout.currency : '')}">
+
+    <section class="checkout-order" aria-label="Order">
+        <div class="checkout-order-inner">
+            <p class="checkout-merchant">
+                <span th:replace="~{fragments/ui :: avatar(${merchant})}"></span>
+                <span th:text="${merchant}">Kavova Lavka</span>
+            </p>
+
+            <div class="checkout-total">
+                <p class="checkout-description" th:text="${checkout.description} ?: 'Order from ' + ${merchant}">
+                    500 chips (Stack)</p>
+                <p class="checkout-amount">
+                    <span class="checkout-price"><span class="checkout-symbol" th:if="${symbol}" th:text="${symbol}"
+                        aria-hidden="true">₴</span><span class="checkout-figure" th:text="${total}">1 250.00</span></span>
+                    <span class="checkout-code" th:text="${checkout.currency}">UAH</span>
+                </p>
+                <p class="checkout-reference" th:if="${checkout.merchantReference}">
+                    Order <span th:text="${checkout.merchantReference}">order-1042</span>
+                </p>
+            </div>
+
+            <div class="checkout-trust">
+                <picture>
+                    <source th:srcset="@{/img/logo/jpay-horizontal-dark.svg}" media="(prefers-color-scheme: dark)">
+                    <img th:src="@{/img/logo/jpay-horizontal.svg}" alt="JPay" width="73" height="28">
+                </picture>
+                <p>JPay passes your card to the shop's payment provider. It keeps only the last four digits,
+                    never the full number or the security code.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="checkout-action" aria-labelledby="checkout-title">
+        <div class="checkout-action-inner">
+
+            <!--/* ---------- Open: the card form ---------- */-->
+            <th:block th:if="${state == 'open'}">
+                <h1 id="checkout-title">Pay with card</h1>
+
+                <p class="alert alert-error checkout-declined" role="alert" th:if="${checkout.lastError}">
+                    <span th:text="${checkout.lastError}">Your card was declined.</span>
+                    Try another card, or check the details and try again.
+                </p>
+
+                <form class="form checkout-form" th:action="@{/pay/{token}(token=${checkout.token})}"
+                      th:object="${form}" method="post" novalidate>
+
+                    <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">
+                        Check the highlighted fields. For your safety, enter the card number and security code
+                        again.
+                    </p>
+
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input class="input" type="email" autocomplete="email" spellcheck="false"
+                               placeholder="you@example.com" th:field="*{email}" th:errorclass="invalid"
+                               th:attr="aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : 'email-hint',
+                                        aria-invalid=${#fields.hasErrors('email')}">
+                        <span class="hint" id="email-hint" th:unless="${#fields.hasErrors('email')}">
+                            For the receipt.</span>
+                        <span class="error" id="email-error" th:if="${#fields.hasErrors('email')}"
+                              th:errors="*{email}"></span>
+                    </div>
+
+                    <fieldset class="field card-fields">
+                        <legend>Card</legend>
+                        <div class="card-box">
+                            <div class="card-number">
+                                <label class="visually-hidden" for="cardNumber">Card number</label>
+                                <!--/* Not th:field: that would echo the typed number back into the page after an error. */-->
+                                <input class="input" type="text" inputmode="numeric" autocomplete="cc-number"
+                                       placeholder="1234 1234 1234 1234" maxlength="23" spellcheck="false"
+                                       id="cardNumber" name="cardNumber"
+                                       th:classappend="${#fields.hasErrors('cardNumber')} ? 'invalid'"
+                                       th:attr="aria-describedby=${#fields.hasErrors('cardNumber')} ? 'cardNumber-error' : 'card-brand',
+                                                aria-invalid=${#fields.hasErrors('cardNumber')}">
+                                <span class="card-brand" id="card-brand" aria-live="polite"></span>
+                            </div>
+                            <div class="card-row">
+                                <div>
+                                    <label class="visually-hidden" for="expiry">Expiry date (month / year)</label>
+                                    <input class="input" type="text" inputmode="numeric" autocomplete="cc-exp"
+                                           placeholder="MM / YY" maxlength="9" th:field="*{expiry}"
+                                           th:errorclass="invalid"
+                                           th:attr="aria-describedby=${#fields.hasErrors('expiry')} ? 'expiry-error' : null,
+                                                    aria-invalid=${#fields.hasErrors('expiry')}">
+                                </div>
+                                <div>
+                                    <label class="visually-hidden" for="cvc">Security code</label>
+                                    <input class="input" type="text" inputmode="numeric" autocomplete="cc-csc"
+                                           placeholder="CVC" maxlength="4" id="cvc" name="cvc"
+                                           th:classappend="${#fields.hasErrors('cvc')} ? 'invalid'"
+                                           th:attr="aria-describedby=${#fields.hasErrors('cvc')} ? 'cvc-error' : null,
+                                                    aria-invalid=${#fields.hasErrors('cvc')}">
+                                </div>
+                            </div>
+                        </div>
+                        <span class="error" id="cardNumber-error" th:if="${#fields.hasErrors('cardNumber')}"
+                              th:errors="*{cardNumber}"></span>
+                        <span class="error" id="expiry-error" th:if="${#fields.hasErrors('expiry')}"
+                              th:errors="*{expiry}"></span>
+                        <span class="error" id="cvc-error" th:if="${#fields.hasErrors('cvc')}"
+                              th:errors="*{cvc}"></span>
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="holderName">Name on card</label>
+                        <input class="input" type="text" autocomplete="cc-name" spellcheck="false"
+                               th:field="*{holderName}" th:errorclass="invalid"
+                               th:attr="aria-describedby=${#fields.hasErrors('holderName')} ? 'holderName-error' : null,
+                                        aria-invalid=${#fields.hasErrors('holderName')}">
+                        <span class="error" id="holderName-error" th:if="${#fields.hasErrors('holderName')}"
+                              th:errors="*{holderName}"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-block checkout-pay"
+                            th:attr="data-busy-label='Paying ' + ${payLabel} + '…'"
+                            th:text="'Pay ' + ${payLabel}">Pay ₴1 250.00</button>
+                </form>
+
+                <p class="checkout-footnote">
+                    This link works until <time th:with="iso=${@ui.isoTime(checkout.expiresAt)}" th:datetime="${iso}"
+                                                th:text="${@ui.time(checkout.expiresAt)}">2026-12-05 15:32</time>.
+                    <a th:href="${backUrl}">Cancel and go back to <span th:text="${merchant}">Kavova Lavka</span></a>
+                </p>
+
+                <details class="test-cards" th:unless="${#lists.isEmpty(testCards)}">
+                    <summary>Test mode: no real money moves. Pick a test card</summary>
+                    <p>Any future expiry date and any 3 digits work. Click a card to fill the form.</p>
+                    <ul>
+                        <li th:each="card : ${testCards}">
+                            <button type="button" class="test-card" th:attr="data-number=${card.number}">
+                                <span class="test-card-number" th:text="${@ui.cardGroups(card.number)}">4242 4242 4242 4242</span>
+                                <span class="test-card-effect" th:text="${card.effect}">Payment succeeds</span>
+                            </button>
+                        </li>
+                    </ul>
+                </details>
+            </th:block>
+
+            <!--/* ---------- After the form: what happened ---------- */-->
+            <th:block th:unless="${state == 'open'}">
+                <div class="checkout-result" th:classappend="'is-' + ${state}">
+                    <span class="checkout-result-mark" aria-hidden="true"></span>
+
+                    <th:block th:switch="${state}">
+                        <th:block th:case="'succeeded'">
+                            <h1 id="checkout-title">Payment complete</h1>
+                            <p><span th:text="${merchant}">Kavova Lavka</span> has your payment. You can close this
+                                page or go back to the shop.</p>
+                        </th:block>
+                        <th:block th:case="'processing'">
+                            <h1 id="checkout-title">Payment sent for confirmation</h1>
+                            <p>Your bank is confirming it. <span th:text="${merchant}">Kavova Lavka</span> will see
+                                the result in a minute or two.</p>
+                        </th:block>
+                        <th:block th:case="'refunded'">
+                            <h1 id="checkout-title">This payment was refunded</h1>
+                            <p><span th:text="${merchant}">Kavova Lavka</span> gave the money back to your card.</p>
+                        </th:block>
+                        <th:block th:case="'failed'">
+                            <h1 id="checkout-title">This payment didn't go through</h1>
+                            <p>No money was taken. Go back to the shop to start again.</p>
+                        </th:block>
+                        <th:block th:case="*">
+                            <h1 id="checkout-title">This payment link has expired</h1>
+                            <p>Nothing was paid. Go back to <span th:text="${merchant}">Kavova Lavka</span> and start
+                                the payment again.</p>
+                        </th:block>
+                    </th:block>
+
+                    <dl class="checkout-receipt" th:if="${checkout.card != null and state != 'expired'}">
+                        <div>
+                            <dt>Card</dt>
+                            <dd th:text="${checkout.card.label}">Visa •••• 4242</dd>
+                        </div>
+                        <div th:if="${checkout.customerEmail}">
+                            <dt>Receipt to</dt>
+                            <dd th:text="${checkout.customerEmail}">you@example.com</dd>
+                        </div>
+                        <div th:if="${checkout.completedAt}">
+                            <dt>Paid</dt>
+                            <dd><time th:with="iso=${@ui.isoTime(checkout.completedAt)}" th:datetime="${iso}"
+                                      th:text="${@ui.time(checkout.completedAt)}">2026-12-05 14:40</time></dd>
+                        </div>
+                        <div>
+                            <dt>Payment</dt>
+                            <dd class="checkout-payment-id" th:text="${checkout.paymentId}">3f2a9c1e-…</dd>
+                        </div>
+                    </dl>
+
+                    <a class="btn btn-block" th:href="${backUrl}">
+                        Back to <span th:text="${merchant}">Kavova Lavka</span></a>
+                </div>
+            </th:block>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/checkout.js}" src="/js/checkout.js" defer></script>
+</body>
+</html>

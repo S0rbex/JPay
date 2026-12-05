@@ -24,13 +24,16 @@ class JpaPaymentStore implements PaymentRepository {
     private final PaymentProviderRepository providers;
     private final MerchantRepository merchants;
     private final PaymentAttemptRepository attempts;
+    private final CheckoutSessionRepository checkouts;
 
     JpaPaymentStore(JpaPaymentRepository payments, PaymentProviderRepository providers,
-                    MerchantRepository merchants, PaymentAttemptRepository attempts) {
+                    MerchantRepository merchants, PaymentAttemptRepository attempts,
+                    CheckoutSessionRepository checkouts) {
         this.payments = payments;
         this.providers = providers;
         this.merchants = merchants;
         this.attempts = attempts;
+        this.checkouts = checkouts;
     }
 
     @Override
@@ -47,6 +50,7 @@ class JpaPaymentStore implements PaymentRepository {
     @Override
     @Transactional
     public void deleteById(UUID paymentId) {
+        checkouts.deleteByPaymentId(paymentId);
         payments.deleteById(paymentId);
     }
 
@@ -93,7 +97,7 @@ class JpaPaymentStore implements PaymentRepository {
                 .map(attempt -> new AttemptSummary(
                         attempt.getId(), attempt.getAttemptNumber(), attempt.getResult().name(),
                         new ProviderSummary(attempt.getProvider().getId(), attempt.getProvider().getName()),
-                        attempt.getCreatedAt()))
+                        attempt.getCreatedAt(), attempt.getCardLabel(), attempt.getDetail()))
                 .toList();
         return new PaymentDetails(entity.toPayment(),
                 merchant == null ? null : new MerchantSummary(merchant.getId(), merchant.getName()),

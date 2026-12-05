@@ -57,6 +57,15 @@ public class SecurityConfig {
         return new JwtAuthenticationFilter(jwtService, userDetailsService);
     }
 
+    /**
+     * Merchant servers authenticate with their secret key. Created here (not as a component) so web slice tests
+     * that don't load the payments module don't need an {@link ApiKeyAuthenticator}.
+     */
+    @Bean
+    public ApiKeyAuthenticationFilter apiKeyAuthenticationFilter(ApiKeyAuthenticator apiKeyAuthenticator) {
+        return new ApiKeyAuthenticationFilter(apiKeyAuthenticator);
+    }
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -134,7 +143,9 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
-                                                      JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+                                                      JwtAuthenticationFilter jwtAuthenticationFilter,
+                                                      ApiKeyAuthenticationFilter apiKeyAuthenticationFilter)
+            throws Exception {
         http
                 .securityMatcher("/api/**")
                 .cors(Customizer.withDefaults())
@@ -148,6 +159,9 @@ public class SecurityConfig {
                 // endpoint is admin-only until someone decides otherwise.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Merchant servers (secret API key) open checkout sessions and read their own payments.
+                        // They are not staff, so the staff rules below never match them.
+                        .requestMatchers("/api/v1/checkout/**").hasRole("MERCHANT")
                         // Every role can read.
                         .requestMatchers(HttpMethod.GET, "/api/**").hasRole("VIEWER")
                         // Operators run payments: create them, fix their reference, record attempts.
@@ -158,6 +172,7 @@ public class SecurityConfig {
                         // Merchants, providers, deleting history and provider webhooks: administrators only.
                         .anyRequest().hasRole("ADMIN")
                 )
+                .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -169,7 +184,9 @@ public class SecurityConfig {
                                                       SessionRegistry sessionRegistry) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/css/**", "/img/**", "/fonts/**", "/error").permitAll()
+                        .requestMatchers("/css/**", "/img/**", "/fonts/**", "/js/**", "/error").permitAll()
+                        // Buyers: the hosted checkout page is reached by its secret link, without an account.
+                        .requestMatchers("/pay/**").permitAll()
                         // Reachable without a session: someone with a temporary password cannot sign in yet.
                         .requestMatchers("/password/change").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
@@ -178,6 +195,7 @@ public class SecurityConfig {
                         .requestMatchers("/payments/new").hasRole("OPERATOR")
                         .requestMatchers(HttpMethod.POST, "/payments").hasRole("OPERATOR")
                         .requestMatchers(HttpMethod.POST, "/payments/*/status").hasRole("ADMIN")
+                        .requestMatchers("/merchants/*/api-key").hasRole("ADMIN")
                         .requestMatchers("/users", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
