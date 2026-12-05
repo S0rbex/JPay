@@ -36,6 +36,7 @@
             <code class="secret" th:text="${apiKey}">jpay_sk_…</code>
             <button type="button" class="btn btn-secondary btn-sm" th:attr="data-copy=${apiKey}">Copy key</button>
         </div>
+        <p class="hint">For the demo casino, paste it on the <a th:href="@{/shop/settings}">casino's settings</a>.</p>
     </section>
 
     <th:block th:unless="${#lists.isEmpty(merchants)}">

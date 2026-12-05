@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{shop/fragments :: head(${shopName})}"></head>
+<body>
+<div th:replace="~{shop/fragments :: demoBar}"></div>
+<header th:replace="~{shop/fragments :: marquee(${shopName})}"></header>
+
+<main class="floor">
+    <!--/* What just happened at the cashier: chips arrived, or why they didn't. */-->
+    <div class="floor-news" th:if="${credited != null or problem != null}">
+        <p class="news news-win" role="status" th:if="${credited}">
+            <strong th:text="'+' + ${@shop.chips(credited)} + ' chips'">+500 chips</strong>
+            <th:block th:if="${paidWith}" th:text="' paid with ' + ${paidWith} + '.'"> paid with Visa •••• 4242.</th:block>
+            Good luck!
+        </p>
+        <p class="news" role="alert" th:if="${problem}">
+            <span th:text="${problem}">No chips yet: Your card was declined.</span>
+            <a th:if="${retryUrl}" th:href="${retryUrl}">Go back to payment</a>
+        </p>
+    </div>
+
+    <!--/* The machine: one lever, three reels, the bulbs around them light up on a win. */-->
+    <section class="machine" aria-labelledby="machine-title">
+        <div class="machine-face">
+            <div class="machine-top">
+                <h1 id="machine-title">Cherry 3</h1>
+                <p class="balance">
+                    <span class="balance-label">Your chips</span>
+                    <strong class="balance-value" th:text="${@shop.chips(balance)}" aria-live="polite">0</strong>
+                </p>
+            </div>
+
+            <div class="reels" role="img" aria-label="Slot reels" data-symbols="🍒 🍋 🔔 ⭐ 💎 7️⃣">
+                <span class="reel">🍒</span>
+                <span class="reel">7️⃣</span>
+                <span class="reel">🍒</span>
+            </div>
+
+            <p class="verdict" aria-live="polite">
+                <th:block th:if="${balance >= bet}">Pull the lever.</th:block>
+                <th:block th:unless="${balance >= bet}">Buy chips at the <a href="#cashier">cashier</a> to play.</th:block>
+            </p>
+
+            <button type="button" class="spin" th:disabled="${balance < bet}"
+                    th:attr="data-url=@{/shop/spin}, data-bet=${bet}"
+                    th:text="'Spin for ' + ${bet} + ' chips'">Spin for 10 chips</button>
+
+            <details class="paytable">
+                <summary>What pays</summary>
+                <dl>
+                    <div><dt>7️⃣ 7️⃣ 7️⃣</dt><dd>500</dd></div>
+                    <div><dt>💎 💎 💎</dt><dd>200</dd></div>
+                    <div><dt>Any other three</dt><dd>100</dd></div>
+                    <div><dt>Any two</dt><dd>your 10 back</dd></div>
+                </dl>
+            </details>
+        </div>
+    </section>
+
+    <!--/* The cashier: where JPay comes in. */-->
+    <aside class="cashier" id="cashier" aria-labelledby="cashier-title">
+        <h2 id="cashier-title">Cashier</h2>
+        <p class="cashier-lead" th:text="'Every new player gets ' + ${@shop.chips(startingChips)} + ' chips on the house. For more, buy a pack with a JPay test card.'">
+            Every new player gets 500 chips on the house. For more, buy a pack with a JPay test card.</p>
+
+        <p class="news" th:unless="${connected}">
+            The cashier isn't connected to JPay yet.
+            <a th:href="@{/shop/settings}" sec:authorize="hasRole('ADMIN')">Connect it</a>
+            <span sec:authorize="!hasRole('ADMIN')">An administrator can connect it.</span>
+        </p>
+
+        <form class="cashier-form" th:action="@{/shop/checkout}" method="post">
+            <fieldset class="packs">
+                <legend class="visually-hidden">Pack of chips</legend>
+                <label class="pack" th:each="p, iter : ${packs}" th:classappend="'pack-' + ${iter.index}">
+                    <input type="radio" name="pack" th:value="${p.id}" th:checked="${p.id == pack}">
+                    <span class="chip" aria-hidden="true" th:text="${p.chips >= 1000} ? ${p.chips / 1000} + 'K' : ${p.chips}">500</span>
+                    <span class="pack-text">
+                        <span class="pack-name" th:text="${p.name}">Stack</span>
+                        <span class="pack-chips" th:text="${@shop.chips(p.chips)} + ' chips'">500 chips</span>
+                    </span>
+                    <span class="pack-price">
+                        <span th:each="code : ${currencies}" th:attr="data-currency=${code}"
+                              th:hidden="${code != currency}" th:text="${@shop.price(p, code)}">$20.00</span>
+                    </span>
+                </label>
+            </fieldset>
+
+            <fieldset class="currency">
+                <legend>Pay in</legend>
+                <label th:each="code : ${currencies}">
+                    <input type="radio" name="currency" th:value="${code}" th:checked="${code == currency}">
+                    <span th:text="${code}">USD</span>
+                </label>
+            </fieldset>
+
+            <button type="submit" class="buy" th:disabled="${!connected}">Buy chips with JPay</button>
+            <p class="cashier-note">You'll pay on JPay's page and come straight back to the tables.</p>
+        </form>
+    </aside>
+</main>
+<script th:src="@{/js/shop.js}" src="/js/shop.js" defer></script>
+</body>
+</html>

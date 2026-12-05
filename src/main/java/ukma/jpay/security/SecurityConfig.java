@@ -187,6 +187,9 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/img/**", "/fonts/**", "/js/**", "/error").permitAll()
                         // Buyers: the hosted checkout page is reached by its secret link, without an account.
                         .requestMatchers("/pay/**").permitAll()
+                        // The demo casino plays a merchant's website; its JPay connection is set up by an admin.
+                        .requestMatchers("/shop/settings", "/shop/settings/**").hasRole("ADMIN")
+                        .requestMatchers("/shop", "/shop/**").permitAll()
                         // Reachable without a session: someone with a temporary password cannot sign in yet.
                         .requestMatchers("/password/change").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")

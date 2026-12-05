@@ -126,6 +126,8 @@ class RoleAccessIT {
                         .with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/pay/{token}", "cs_unknown")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/shop/settings").with(user("operator").roles("OPERATOR")))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/users").with(user("operator").roles("OPERATOR"))).andExpect(status().isForbidden());
         mockMvc.perform(get("/users").with(user("viewer").roles("VIEWER"))).andExpect(status().isForbidden());
         mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());

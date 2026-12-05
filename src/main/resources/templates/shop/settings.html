@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{shop/fragments :: head(${shopName} + ' settings')}"></head>
+<body>
+<div th:replace="~{shop/fragments :: demoBar}"></div>
+<header th:replace="~{shop/fragments :: marquee(${shopName})}"></header>
+
+<main class="back-office">
+    <h1>Connect the cashier to JPay</h1>
+    <p class="lead">The casino sells chips with a merchant's secret API key, the way a real shop's server would.
+        Get one on JPay's Merchants page with <strong>New key</strong>, then paste it here.</p>
+
+    <p class="news news-win" role="status" th:if="${saved}">Saved. The cashier now sells chips with this key.</p>
+    <p class="news" role="alert" th:if="${problem}" th:text="${problem}">That doesn't look like a JPay key.</p>
+
+    <dl class="receipt">
+        <div>
+            <dt>Key in use</dt>
+            <dd th:text="${keyHint} ?: 'None yet'">jpay_sk_Ab3x…</dd>
+        </div>
+        <div>
+            <dt>JPay API</dt>
+            <dd th:text="${apiBaseUrl}">http://localhost:8080</dd>
+        </div>
+    </dl>
+
+    <form class="settings-form" th:action="@{/shop/settings}" method="post">
+        <label for="apiKey">Secret API key</label>
+        <input id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false"
+               placeholder="jpay_sk_…" required>
+        <button type="submit" class="buy">Save key</button>
+    </form>
+    <a class="link" th:href="@{/shop}">Back to the tables</a>
+</main>
+</body>
+</html>

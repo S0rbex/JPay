@@ -43,8 +43,8 @@ class PaymentPersistenceIntegrationTest {
 
         mockMvc.perform(get("/api/v1/payments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].merchant.name").value("Demo Shop"))
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].merchant.name").value("Vyshnia Casino"))
                 .andExpect(jsonPath("$[0].provider.name").value("Stripe"))
                 .andExpect(jsonPath("$[0].attempts.length()").value(2))
                 .andExpect(jsonPath("$[0].attempts[0].provider.name").value("LiqPay"))
