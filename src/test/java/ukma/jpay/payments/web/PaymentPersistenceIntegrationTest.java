@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
@@ -35,23 +36,31 @@ class PaymentPersistenceIntegrationTest {
     private EntityManagerFactory entityManagerFactory;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private JdbcClient jdbc;
 
     @Test
     void startsWithDemoDataReturnsDtosInOneQueryAndPreservesPaymentAndWebhookFlow() throws Exception {
+        // A payment whose merchant is unknown still has to be in the list.
+        jdbc.sql("""
+                INSERT INTO payments (id, version, status, amount, currency, provider_id, created_at)
+                VALUES (gen_random_uuid(), 0, 'PROCESSING', 5.00, 'EUR', 'stripe', '2026-01-03T12:00:00Z')
+                """).update();
         var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 
         mockMvc.perform(get("/api/v1/payments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$.length()").value(7))
                 .andExpect(jsonPath("$[0].merchant.name").value("Vyshnia Casino"))
                 .andExpect(jsonPath("$[0].provider.name").value("Stripe"))
-                .andExpect(jsonPath("$[0].attempts.length()").value(2))
-                .andExpect(jsonPath("$[0].attempts[0].provider.name").value("LiqPay"))
-                .andExpect(jsonPath("$[0].attempts[1].attemptNumber").value(2))
+                .andExpect(jsonPath("$[0].attempts.length()").value(1))
                 .andExpect(jsonPath("$[1].status").value("SUCCEEDED"))
-                .andExpect(jsonPath("$[2].attempts").isEmpty())
-                .andExpect(jsonPath("$[2].merchant").isEmpty());
+                .andExpect(jsonPath("$[3].attempts.length()").value(2))
+                .andExpect(jsonPath("$[3].attempts[0].provider.name").value("Stripe"))
+                .andExpect(jsonPath("$[3].attempts[1].attemptNumber").value(2))
+                .andExpect(jsonPath("$[6].attempts").isEmpty())
+                .andExpect(jsonPath("$[6].merchant").isEmpty());
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
 
         var response = mockMvc.perform(post("/api/v1/payments")
