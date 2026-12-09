@@ -16,15 +16,18 @@ import ukma.jpay.security.UserAccountService.IssuedPassword;
 import ukma.jpay.security.UserRepository;
 import ukma.jpay.support.IntegrationTest;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -223,6 +226,22 @@ class UserManagementIT {
         apiLogin(stored, OWN_PASSWORD).andExpect(status().isUnauthorized());
         accounts.setAdminPassword(stored, "a-brand-new-password");
         apiLogin(stored, "a-brand-new-password").andExpect(status().isOk());
+    }
+
+    @Test
+    void theLoginPageSaysWhyThePersonIsThere() throws Exception {
+        mockMvc.perform(formLogin("/login").user("operator").password("wrong"))
+                .andExpect(redirectedUrl("/login?error"));
+
+        for (var message : Map.of(
+                "error", "Wrong username or password",
+                "logout", "logged out",
+                "passwordChanged", "Password changed",
+                "expired", "Your session has ended").entrySet()) {
+            mockMvc.perform(get("/login?" + message.getKey()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(message.getValue())));
+        }
     }
 
     @Test

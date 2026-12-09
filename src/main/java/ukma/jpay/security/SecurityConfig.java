@@ -185,6 +185,9 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/img/**", "/fonts/**", "/js/**", "/error").permitAll()
+                        // With any query: formLogin().permitAll() opens only the exact /login, so ?error, ?expired and
+                        // ?passwordChanged would be redirected to a login page without the message.
+                        .requestMatchers("/login").permitAll()
                         // Buyers: the hosted checkout page is reached by its secret link, without an account.
                         .requestMatchers("/pay/**").permitAll()
                         // The demo casino plays a merchant's website; its JPay connection is set up by an admin.
