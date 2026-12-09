@@ -365,7 +365,8 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   сервер перевіряє все ще раз. Після помилки номер і CVC **ніколи не повертаються в сторінку** (не `th:field`),
   email та ім'я лишаються.
 - Відмова банку: червоний alert над формою «Your card was declined. Try another card, or check the details and
-  try again.» Платіж лишається INITIATED, покупець пробує іншу картку.
+  try again.» Платіж лишається INITIATED, покупець пробує іншу картку. Якщо не відповів жоден провайдер, поради
+  про іншу картку немає: «We couldn't reach the payment network. Please try again in a few minutes.»
 - Під кнопкою: «This link works until …» і «Cancel and go back to Vyshnia Casino».
 - **Test mode** (`jpay.checkout.test-mode=true`): пунктирна рамка, бо в справжньому checkout її немає.
   `<details>` зі списком тестових карток і що кожна робить; клік заповнює форму.

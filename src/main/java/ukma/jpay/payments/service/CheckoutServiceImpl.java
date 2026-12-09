@@ -181,7 +181,7 @@ class CheckoutServiceImpl implements CheckoutService {
                 }
                 case DECLINED -> {
                     attempt.fail(result.reason());
-                    session.fail(result.reason());
+                    session.decline(result.reason());
                 }
             }
             log.info("Checkout {}: {} answered {} for {}", current.id(), next.entity().getId(), result.outcome(),
@@ -243,6 +243,7 @@ class CheckoutServiceImpl implements CheckoutService {
                 session.getCustomerEmail(),
                 session.getCard(),
                 session.getLastError(),
+                session.isCardDeclined(),
                 session.getCreatedAt(),
                 session.getExpiresAt(),
                 session.getCompletedAt());

@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import ukma.jpay.payments.domain.CardSummary;
 
+import org.hibernate.annotations.ColumnDefault;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -76,6 +77,11 @@ public class CheckoutSessionEntity {
     @Column(name = "last_error", length = 200)
     private String lastError;
 
+    /** The last error is the bank's refusal of the card, so another card may work. */
+    @ColumnDefault("false")
+    @Column(name = "card_declined", nullable = false)
+    private boolean cardDeclined;
+
     @NotNull
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -110,12 +116,21 @@ public class CheckoutSessionEntity {
         this.cardExpYear = card.expYear();
     }
 
+    /** The bank refused the card; the buyer can try another one. */
+    public void decline(String reason) {
+        this.lastError = reason;
+        this.cardDeclined = true;
+    }
+
+    /** The payment couldn't be tried, and the card isn't the reason. */
     public void fail(String reason) {
         this.lastError = reason;
+        this.cardDeclined = false;
     }
 
     public void complete(Instant at) {
         this.lastError = null;
+        this.cardDeclined = false;
         this.completedAt = at;
     }
 
@@ -153,6 +168,10 @@ public class CheckoutSessionEntity {
 
     public String getLastError() {
         return lastError;
+    }
+
+    public boolean isCardDeclined() {
+        return cardDeclined;
     }
 
     public Instant getCreatedAt() {

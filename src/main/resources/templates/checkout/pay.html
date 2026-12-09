@@ -53,7 +53,7 @@
 
                 <p class="alert alert-error checkout-declined" role="alert" th:if="${checkout.lastError}">
                     <span th:text="${checkout.lastError}">Your card was declined.</span>
-                    Try another card, or check the details and try again.
+                    <th:block th:if="${checkout.cardDeclined}">Try another card, or check the details and try again.</th:block>
                 </p>
 
                 <form class="form checkout-form" th:action="@{/pay/{token}(token=${checkout.token})}"

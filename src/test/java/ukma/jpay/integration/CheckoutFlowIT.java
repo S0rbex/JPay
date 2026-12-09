@@ -118,6 +118,7 @@ class CheckoutFlowIT {
         pay(checkout, TestCards.DECLINED);
         mockMvc.perform(get("/pay/{token}", checkout.token()))
                 .andExpect(content().string(containsString("Your card was declined.")))
+                .andExpect(content().string(containsString("Try another card")))
                 .andExpect(content().string(containsString("Pay with card")));
 
         pay(checkout, "5555555555554444");
@@ -140,6 +141,19 @@ class CheckoutFlowIT {
         assertThat(attempts(checkout.paymentId()))
                 .extracting(row -> row.get("provider_id") + " " + row.get("result"))
                 .containsExactly("stripe FAILED", "liqpay SUCCEEDED");
+    }
+
+    @Test
+    void whenNoProviderAnswersTheBuyerIsNotToldToChangeTheCard() throws Exception {
+        // Only Stripe takes euros, so there is nobody to fail over to.
+        Checkout checkout = open("15.00", "EUR");
+
+        pay(checkout, TestCards.STRIPE_UNAVAILABLE);
+
+        assertThat(paymentStatus(checkout.paymentId())).isEqualTo("INITIATED");
+        mockMvc.perform(get("/pay/{token}", checkout.token()))
+                .andExpect(content().string(containsString("reach the payment network")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Try another card"))));
     }
 
     @Test
