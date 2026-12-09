@@ -15,11 +15,15 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -117,6 +121,40 @@ class MerchantCrudIT {
 
         assertThat(jdbcClient.sql("SELECT COUNT(*) FROM merchants WHERE contact_email = ?").param(email).query(Long.class).single())
                 .isZero();
+    }
+
+    @Test
+    void aMerchantNeedsAProviderThatTakesItsCurrency() throws Exception {
+        String email = uniqueEmail();
+
+        for (String currency : List.of("UAH", "XXX")) {
+            mockMvc.perform(post("/api/v1/merchants").header(HttpHeaders.AUTHORIZATION, token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body("Stripe Only", email, currency, "stripe")))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.type").value("urn:jpay:problem:unsupported-currency"))
+                    .andExpect(jsonPath("$.currency").value(currency));
+        }
+        mockMvc.perform(post("/api/v1/merchants").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("No Providers", email, "USD").replace("[\"\"]", "[]")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/merchants").with(user("admin").roles("ADMIN")).with(csrf())
+                        .param("name", "Stripe Only").param("contactEmail", email)
+                        .param("defaultCurrency", "UAH").param("providerIds", "stripe"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("None of these accepts UAH.")));
+
+        assertThat(jdbcClient.sql("SELECT COUNT(*) FROM merchants WHERE contact_email = ?").param(email)
+                .query(Long.class).single()).isZero();
+
+        UUID id = create("Stripe Dollars", email, "USD", "stripe");
+        mockMvc.perform(put("/api/v1/merchants/{id}", id).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Stripe Hryvnias", email, "UAH", "stripe")))
+                .andExpect(status().isUnprocessableContent());
+        assertThat(jdbcClient.sql("SELECT default_currency FROM merchants WHERE id = ?").param(id)
+                .query(String.class).single()).isEqualTo("USD");
     }
 
     private UUID create(String name, String email, String currency, String... providerIds) throws Exception {

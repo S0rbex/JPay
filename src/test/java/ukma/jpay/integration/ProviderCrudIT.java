@@ -114,7 +114,7 @@ class ProviderCrudIT {
                                   "name": "Linked Shop",
                                   "contactEmail": "linked-%s@example.com",
                                   "defaultCurrency": "USD",
-                                  "providerIds": ["%s"]
+                                  "providerIds": ["stripe", "%s"]
                                 }
                                 """.formatted(UUID.randomUUID(), id)))
                 .andExpect(status().isCreated());

@@ -14,6 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ukma.jpay.payments.domain.Merchant;
 import ukma.jpay.payments.domain.PaymentProvider;
 import ukma.jpay.payments.error.DuplicateMerchantEmailException;
+import ukma.jpay.payments.error.MerchantCurrencyException;
 import ukma.jpay.payments.service.MerchantApiKeyService;
 import ukma.jpay.payments.service.MerchantService;
 
@@ -99,6 +100,10 @@ public class MerchantPageController {
             redirectAttributes.addFlashAttribute("apiKeyMerchant", merchant.name());
         } catch (DuplicateMerchantEmailException exception) {
             bindingResult.rejectValue("contactEmail", "duplicate", "is already used by another merchant");
+            return "merchants/form";
+        } catch (MerchantCurrencyException exception) {
+            bindingResult.rejectValue("providerIds", "currency", "None of these accepts " + form.getDefaultCurrency()
+                    + ". Add a provider that does, or change the default currency.");
             return "merchants/form";
         }
         return "redirect:/merchants";

@@ -24,7 +24,7 @@ public class MerchantForm {
     @Pattern(regexp = "^[A-Z]{3}$", message = "must contain three uppercase letters")
     private String defaultCurrency = "UAH";
 
-    @NotEmpty
+    @NotEmpty(message = "Choose at least one provider.")
     private List<String> providerIds = new ArrayList<>();
 
     public String getName() {

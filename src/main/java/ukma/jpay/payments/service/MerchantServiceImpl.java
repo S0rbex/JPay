@@ -5,11 +5,13 @@ import org.springframework.transaction.annotation.Transactional;
 import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.Merchant;
 import ukma.jpay.payments.error.DuplicateMerchantEmailException;
+import ukma.jpay.payments.error.MerchantCurrencyException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.ProviderNotFoundException;
 import ukma.jpay.payments.error.ResourceInUseException;
 import ukma.jpay.payments.persistence.MerchantEntity;
 import ukma.jpay.payments.persistence.PaymentProviderEntity;
+import ukma.jpay.payments.provider.PaymentProviderClient;
 import ukma.jpay.payments.repository.JpaPaymentRepository;
 import ukma.jpay.payments.repository.MerchantApiKeyRepository;
 import ukma.jpay.payments.repository.MerchantRepository;
@@ -31,13 +33,16 @@ class MerchantServiceImpl implements MerchantService {
     private final PaymentProviderRepository providers;
     private final JpaPaymentRepository payments;
     private final MerchantApiKeyRepository apiKeys;
+    private final List<PaymentProviderClient> providerClients;
 
     MerchantServiceImpl(MerchantRepository merchants, PaymentProviderRepository providers,
-                        JpaPaymentRepository payments, MerchantApiKeyRepository apiKeys) {
+                        JpaPaymentRepository payments, MerchantApiKeyRepository apiKeys,
+                        List<PaymentProviderClient> providerClients) {
         this.merchants = merchants;
         this.providers = providers;
         this.payments = payments;
         this.apiKeys = apiKeys;
+        this.providerClients = List.copyOf(providerClients);
     }
 
     @Override
@@ -49,8 +54,10 @@ class MerchantServiceImpl implements MerchantService {
         if (merchants.existsByContactEmailIgnoreCase(email)) {
             throw new DuplicateMerchantEmailException(email);
         }
+        List<PaymentProviderEntity> chosen = resolveProviders(providerIds);
+        requireAccepted(defaultCurrency, chosen);
         var merchant = new MerchantEntity(name, email, defaultCurrency);
-        resolveProviders(providerIds).forEach(merchant::enableProvider);
+        chosen.forEach(merchant::enableProvider);
         return toDomain(merchants.save(merchant));
     }
 
@@ -76,7 +83,9 @@ class MerchantServiceImpl implements MerchantService {
         if (merchants.existsByContactEmailIgnoreCaseAndIdNot(email, merchantId)) {
             throw new DuplicateMerchantEmailException(email);
         }
-        Map<String, PaymentProviderEntity> desired = resolveProviders(providerIds).stream()
+        List<PaymentProviderEntity> chosen = resolveProviders(providerIds);
+        requireAccepted(defaultCurrency, chosen);
+        Map<String, PaymentProviderEntity> desired = chosen.stream()
                 .collect(Collectors.toMap(PaymentProviderEntity::getId, Function.identity()));
 
         merchant.update(name, email, defaultCurrency);
@@ -116,6 +125,17 @@ class MerchantServiceImpl implements MerchantService {
                     throw new ProviderNotFoundException(id);
                 });
         return found;
+    }
+
+    /** A merchant must be able to take payments in its own currency through at least one of its providers. */
+    private void requireAccepted(String currency, List<PaymentProviderEntity> chosen) {
+        boolean accepted = chosen.stream()
+                .map(PaymentProviderEntity::getId)
+                .anyMatch(id -> providerClients.stream()
+                        .anyMatch(client -> client.providerId().equals(id) && client.supports(currency)));
+        if (!accepted) {
+            throw new MerchantCurrencyException(currency);
+        }
     }
 
     private static String normalize(String contactEmail) {
