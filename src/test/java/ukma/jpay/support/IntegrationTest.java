@@ -10,9 +10,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Full application on a random port against PostgreSQL in a container, with three known accounts:
- * {@code admin/admin123}, {@code operator/operator123} and {@code viewer/viewer123}, and a
- * {@link StubChatModel} instead of the real AI model.
+ * Full application on a random port against PostgreSQL in a container, with two known accounts,
+ * {@code admin/admin123} and {@code operator/operator123}, and a {@link StubChatModel} instead of the real AI model.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)

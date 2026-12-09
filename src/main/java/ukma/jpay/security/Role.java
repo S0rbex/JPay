@@ -1,14 +1,13 @@
 package ukma.jpay.security;
 
 /**
- * Staff roles. They form a hierarchy (see {@code SecurityConfig.roleHierarchy}): every role also has the rights of
- * the roles below it, so ADMIN can do everything an OPERATOR can, and an OPERATOR everything a VIEWER can.
+ * Staff roles. They form a hierarchy (see {@code SecurityConfig.roleHierarchy}): ADMIN can do everything an
+ * OPERATOR can.
  */
 public enum Role {
 
     ROLE_ADMIN("Administrator", "Manages users, merchants and providers; corrects payment history"),
-    ROLE_OPERATOR("Operator", "Creates payments and records payment attempts"),
-    ROLE_VIEWER("Viewer", "Read-only access to merchants, providers and payments");
+    ROLE_OPERATOR("Operator", "Reads merchants, providers and payments; creates payments through the API");
 
     private final String label;
     private final String description;

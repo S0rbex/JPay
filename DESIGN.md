@@ -193,7 +193,7 @@ JPay — оркестратор платежів: приймає платіж і
 ### 6.2 Бейдж ролі
 
 - `admin`: фон `--text` (Ink), текст `--bg` — контрастний, щоб адмін бачив, що має більше прав.
-- `operator`, `viewer`: фон `--surface-2`, текст `--muted`, рамка `--border`.
+- `operator`: фон `--surface-2`, текст `--muted`, рамка `--border`.
 - Дії, на які роль не має права, не показуються (`sec:authorize`): «New merchant» — лише адміну,
   «New payment» — оператору й адміну. У шаблонах `hasAnyRole('OPERATOR', 'ADMIN')`, бо Thymeleaf
   не знає ієрархії ролей.

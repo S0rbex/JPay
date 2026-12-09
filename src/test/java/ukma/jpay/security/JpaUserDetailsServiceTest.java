@@ -39,9 +39,9 @@ class JpaUserDetailsServiceTest {
 
     @Test
     void disabledAccountAndTemporaryPasswordAreReportedToSpringSecurity() {
-        UserEntity disabled = new UserEntity("gone", "hash", Role.ROLE_VIEWER);
+        UserEntity disabled = new UserEntity("gone", "hash", Role.ROLE_OPERATOR);
         disabled.setEnabled(false);
-        UserEntity temporary = UserEntity.withTemporaryPassword("fresh", "hash", Role.ROLE_VIEWER);
+        UserEntity temporary = UserEntity.withTemporaryPassword("fresh", "hash", Role.ROLE_OPERATOR);
         when(userRepository.findByUsername("gone")).thenReturn(Optional.of(disabled));
         when(userRepository.findByUsername("fresh")).thenReturn(Optional.of(temporary));
 

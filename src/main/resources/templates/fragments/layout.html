@@ -34,7 +34,6 @@
         <span class="username" sec:authentication="name">user</span>
         <span class="badge badge-admin" sec:authorize="hasRole('ADMIN')">admin</span>
         <span class="badge" sec:authorize="hasRole('OPERATOR') and !hasRole('ADMIN')">operator</span>
-        <span class="badge" sec:authorize="!hasRole('OPERATOR') and !hasRole('ADMIN')">viewer</span>
         <a class="btn btn-ghost btn-sm" th:href="@{/password/change}">Change password</a>
         <form th:action="@{/logout}" method="post">
             <button type="submit" class="btn btn-secondary btn-sm">Log out</button>

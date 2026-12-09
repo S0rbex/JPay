@@ -72,14 +72,12 @@ public class SecurityConfig {
     }
 
     /**
-     * ADMIN includes everything an OPERATOR may do, and OPERATOR everything a VIEWER may do. Both the URL rules
-     * below and {@code @PreAuthorize} use it.
+     * ADMIN includes everything an OPERATOR may do. Both the URL rules below and {@code @PreAuthorize} use it.
      */
     @Bean
     static RoleHierarchy roleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()
                 .role("ADMIN").implies("OPERATOR")
-                .role("OPERATOR").implies("VIEWER")
                 .build();
     }
 
@@ -162,8 +160,8 @@ public class SecurityConfig {
                         // Merchant servers (secret API key) open checkout sessions and read their own payments.
                         // They are not staff, so the staff rules below never match them.
                         .requestMatchers("/api/v1/checkout/**").hasRole("MERCHANT")
-                        // Every role can read.
-                        .requestMatchers(HttpMethod.GET, "/api/**").hasRole("VIEWER")
+                        // All staff can read.
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasRole("OPERATOR")
                         // Operators run payments: create them, fix their reference, record attempts.
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments", "/api/v1/payments/*/attempts")
                         .hasRole("OPERATOR")

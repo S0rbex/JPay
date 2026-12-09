@@ -11,8 +11,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import ukma.jpay.payments.service.MerchantApiKeyService;
 import ukma.jpay.support.AuthTokens;
 import ukma.jpay.support.IntegrationTest;
+import ukma.jpay.support.JpayApi;
 import ukma.jpay.support.StubChatModel;
 import ukma.jpay.support.TestUsers;
 
@@ -49,14 +51,14 @@ class ImageAnalysisIT {
     private JdbcClient jdbc;
     @Autowired
     private StubChatModel model;
+    @Autowired
+    private MerchantApiKeyService apiKeys;
     private String operator;
-    private String viewer;
 
     @BeforeEach
     void setUp() throws Exception {
         model.reset();
         operator = AuthTokens.bearer(mockMvc, "operator", TestUsers.OPERATOR_PASSWORD);
-        viewer = AuthTokens.bearer(mockMvc, "viewer", TestUsers.VIEWER_PASSWORD);
     }
 
     @Test
@@ -194,9 +196,9 @@ class ImageAnalysisIT {
                 .andExpect(jsonPath("$.items[0].error").value("IllegalStateException: timeout"));
         history("contentType=image/gif&status=ANALYZED").andExpect(jsonPath("$.totalItems").value(3));
 
-        mockMvc.perform(get("/api/v1/analyses").param("size", "0").header(HttpHeaders.AUTHORIZATION, viewer))
+        mockMvc.perform(get("/api/v1/analyses").param("size", "0").header(HttpHeaders.AUTHORIZATION, operator))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/v1/analyses").param("status", "BOGUS").header(HttpHeaders.AUTHORIZATION, viewer))
+        mockMvc.perform(get("/api/v1/analyses").param("status", "BOGUS").header(HttpHeaders.AUTHORIZATION, operator))
                 .andExpect(status().isBadRequest());
     }
 
@@ -205,25 +207,26 @@ class ImageAnalysisIT {
         String body = upload(operator, "one.png", "image/png", PNG).andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(body, "$.id");
 
-        mockMvc.perform(get("/api/v1/analyses/{id}", id).header(HttpHeaders.AUTHORIZATION, viewer))
+        mockMvc.perform(get("/api/v1/analyses/{id}", id).header(HttpHeaders.AUTHORIZATION, operator))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fileName").value("one.png"));
-        mockMvc.perform(get("/api/v1/analyses/{id}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, viewer))
+        mockMvc.perform(get("/api/v1/analyses/{id}", UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, operator))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("urn:jpay:problem:analysis-not-found"));
     }
 
     @Test
-    void viewersReadTheHistoryButOnlyOperatorsAndAdminsUpload() throws Exception {
+    void onlyStaffUploadAndReadTheHistory() throws Exception {
+        String admin = AuthTokens.bearer(mockMvc, "admin", TestUsers.ADMIN_PASSWORD);
+        String merchantKey = "Bearer " + apiKeys.issue(new JpayApi(mockMvc).createMerchant(admin, "stripe"));
         long before = rowCount();
 
-        upload(viewer, "viewer.png", "image/png", PNG).andExpect(status().isForbidden());
+        upload(merchantKey, "merchant.png", "image/png", PNG).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/analyses").header(HttpHeaders.AUTHORIZATION, merchantKey))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/analyses")).andExpect(status().isUnauthorized());
         assertThat(rowCount()).isEqualTo(before);
 
-        mockMvc.perform(get("/api/v1/analyses").header(HttpHeaders.AUTHORIZATION, viewer))
-                .andExpect(status().isOk());
-        String admin = AuthTokens.bearer(mockMvc, "admin", TestUsers.ADMIN_PASSWORD);
         upload(admin, "admin.png", "image/png", PNG).andExpect(status().isCreated());
     }
 
@@ -235,7 +238,7 @@ class ImageAnalysisIT {
     }
 
     private ResultActions history(String query) throws Exception {
-        return mockMvc.perform(get("/api/v1/analyses?" + query).header(HttpHeaders.AUTHORIZATION, viewer))
+        return mockMvc.perform(get("/api/v1/analyses?" + query).header(HttpHeaders.AUTHORIZATION, operator))
                 .andExpect(status().isOk());
     }
 

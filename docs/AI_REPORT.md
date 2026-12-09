@@ -111,9 +111,9 @@ public record PaymentDocumentAnalysis(
 
 | Метод і шлях | Хто | Відповіді |
 |---|---|---|
-| `POST /api/v1/analyses` (multipart, поле `file`) | `OPERATOR`, `ADMIN` | `201` + `Location`; `400` немає файлу або порожній; `413` понад 5 МБ; `415` не JPEG/PNG/GIF/WebP або вміст не збігається з заявленим типом; `403` для `VIEWER` |
-| `GET /api/v1/analyses` | усі ролі | `page` (від 0), `size` (1–100, типово 20), `status`, `contentType`; новіші спершу; `400` на некоректні параметри |
-| `GET /api/v1/analyses/{id}` | усі ролі | `200` або `404 analysis-not-found` |
+| `POST /api/v1/analyses` (multipart, поле `file`) | `OPERATOR`, `ADMIN` | `201` + `Location`; `400` немає файлу або порожній; `413` понад 5 МБ; `415` не JPEG/PNG/GIF/WebP або вміст не збігається з заявленим типом; `403` для ключа мерчанта |
+| `GET /api/v1/analyses` | `OPERATOR`, `ADMIN` | `page` (від 0), `size` (1–100, типово 20), `status`, `contentType`; новіші спершу; `400` на некоректні параметри |
+| `GET /api/v1/analyses/{id}` | `OPERATOR`, `ADMIN` | `200` або `404 analysis-not-found` |
 
 Валідація формату — за першими байтами файлу (сигнатури JPEG, PNG, GIF, WebP), а не за назвою чи `Content-Type`:
 перейменований `.txt` або скрипт до моделі не потрапить. Якщо клієнт заявив конкретний тип, він мусить збігатися з
@@ -148,15 +148,15 @@ $ curl -H "Authorization: Bearer $OPERATOR" -F "file=@empty.png;type=image/png" 
 {"detail":"Choose a non-empty image file","instance":"/api/v1/analyses","status":400,
  "title":"The uploaded file is empty","type":"urn:jpay:problem:empty-file"}
 
-$ curl -H "Authorization: Bearer $VIEWER" -F "file=@jpay-favicon.png" localhost:8081/api/v1/analyses
+$ curl -H "Authorization: Bearer $MERCHANT_KEY" -F "file=@jpay-favicon.png" localhost:8081/api/v1/analyses   # ключ jpay_sk_…
 {"detail":"Access Denied","instance":"/api/v1/analyses","status":403,"title":"Forbidden","type":"urn:jpay:problem:forbidden"}
 
-$ curl -H "Authorization: Bearer $VIEWER" "localhost:8081/api/v1/analyses?status=FALLBACK&contentType=image/png&size=1"
+$ curl -H "Authorization: Bearer $OPERATOR" "localhost:8081/api/v1/analyses?status=FALLBACK&contentType=image/png&size=1"
 {"items":[{"id":"a54d5d34-448d-4c33-8b5d-f4fd2e0f6917","fileName":"receipt-2.png","contentType":"image/png",
            "sizeBytes":49602,"status":"FALLBACK", ... ,"uploadedBy":"operator"}],
  "page":0,"size":1,"totalItems":2,"totalPages":2}
 
-$ curl -H "Authorization: Bearer $VIEWER" "localhost:8081/api/v1/analyses?size=0"
+$ curl -H "Authorization: Bearer $OPERATOR" "localhost:8081/api/v1/analyses?size=0"
 {"detail":"Validation failure","instance":"/api/v1/analyses","status":400,"title":"Bad Request"}
 ```
 
@@ -198,11 +198,11 @@ $ curl -H "Authorization: Bearer $VIEWER" "localhost:8081/api/v1/analyses?size=0
 
 ## 9. Розподіл задач у команді
 
-| Учасник | Що зробив |
-|---|---|
+| Учасник | Що зробив                                                                                                                                                                                                                                                                                                                          |
+|---|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Родіон Шаповал** | Мультимодальний сервіс: `ImageAnalysisService` (`ChatClient`, `.media(...)`, `.entity(...)`), record `PaymentDocumentAnalysis` і системний промпт; fallback і запис результату; вибір моделі та налаштування Spring AI (`claude-opus-5-5`, таймаут, повтори); `StubChatModel` і тест мережевого рівня `AnthropicWireIT` на WireMock |
 | **Віталій Мартинишин** | Сутність `ImageAnalysisEntity` (результат у `jsonb`) і репозиторій зі `Specification`-фільтром; ендпоінти `POST`/`GET`, валідація формату за вмістом, пагінація і фільтри, права доступу; Swagger (springdoc); інтеграційний тест повного ланцюжка `ImageAnalysisIT`, `ImageUploadTest`; перевірка через curl і Swagger UI; цей звіт |
-| Разом | Формат record'а (спільний контракт між сервісом і API), рев'ю коду одне одного |
+| Разом | Формат record'а (спільний контракт між сервісом і API)                                                                                                                                                                                                                                                                             |
 
 ## 10. Як запустити з реальною моделлю
 

@@ -48,8 +48,7 @@ INSERT INTO merchant_api_keys (id, merchant_id, key_hash, key_prefix, created_at
 INSERT INTO demo_shop_settings (id, api_key, updated_at) VALUES
 (1, 'jpay_sk_demoShopKey_2026_onlyForLocalDemos', '2026-01-01T09:00:00Z');
 
--- Demo staff accounts (BCrypt hashes of operator123 and viewer123). The administrator comes from
+-- Demo operator (BCrypt hash of operator123). The administrator comes from
 -- jpay.security.bootstrap-admin.password in application-demo.properties.
 INSERT INTO users (id, username, password, role, enabled, password_change_required) VALUES
-('40000000-0000-0000-0000-000000000001', 'operator', '$2y$10$XPFw0LvFdEu16LQodzPTHuSk00D67XwakhVOAEPDTlj4MrcnQpqGq', 'ROLE_OPERATOR', TRUE, FALSE),
-('40000000-0000-0000-0000-000000000002', 'viewer', '$2y$10$XQ3ObVxg67zCnaOpsyWjG.JjxN9b/acmRmO1o01Et3sOYda4rX062', 'ROLE_VIEWER', TRUE, FALSE);
+('40000000-0000-0000-0000-000000000001', 'operator', '$2y$10$XPFw0LvFdEu16LQodzPTHuSk00D67XwakhVOAEPDTlj4MrcnQpqGq', 'ROLE_OPERATOR', TRUE, FALSE);

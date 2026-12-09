@@ -71,7 +71,7 @@ class UserManagementIT {
     @Test
     void passwordsNeverReachTheAuditLog() throws Exception {
         String username = uniqueName("audit");
-        IssuedPassword issued = createUser(username, Role.ROLE_VIEWER);
+        IssuedPassword issued = createUser(username, Role.ROLE_OPERATOR);
         changeOwnPassword(username, issued.temporaryPassword(), OWN_PASSWORD)
                 .andExpect(redirectedUrl("/login?passwordChanged"));
 
@@ -116,7 +116,7 @@ class UserManagementIT {
     @Test
     void resetPasswordIssuesNewTemporaryPasswordAndRevokesTheOldOne() throws Exception {
         String username = uniqueName("forgot");
-        IssuedPassword first = createUser(username, Role.ROLE_VIEWER);
+        IssuedPassword first = createUser(username, Role.ROLE_OPERATOR);
         changeOwnPassword(username, first.temporaryPassword(), OWN_PASSWORD);
         String token = bearer(apiLogin(username, OWN_PASSWORD));
 
@@ -146,14 +146,14 @@ class UserManagementIT {
     @Test
     void invalidOrDuplicateUsernamesAreRejectedOnTheForm() throws Exception {
         String username = uniqueName("dup");
-        createUser(username, Role.ROLE_VIEWER);
+        createUser(username, Role.ROLE_OPERATOR);
 
         mockMvc.perform(post("/users").with(admin()).with(csrf())
-                        .param("username", username.toUpperCase()).param("role", "ROLE_VIEWER"))
+                        .param("username", username.toUpperCase()).param("role", "ROLE_OPERATOR"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("userForm", "username"));
         mockMvc.perform(post("/users").with(admin()).with(csrf())
-                        .param("username", "Bad Name!").param("role", "ROLE_VIEWER"))
+                        .param("username", "Bad Name!").param("role", "ROLE_OPERATOR"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("userForm", "username"));
     }
@@ -161,7 +161,7 @@ class UserManagementIT {
     @Test
     void passwordChangeChecksCurrentPasswordAndPolicy() throws Exception {
         String username = uniqueName("policy");
-        IssuedPassword issued = createUser(username, Role.ROLE_VIEWER);
+        IssuedPassword issued = createUser(username, Role.ROLE_OPERATOR);
 
         changeOwnPassword(username, "wrong-password", OWN_PASSWORD)
                 .andExpect(status().isOk())
@@ -183,7 +183,7 @@ class UserManagementIT {
     @Test
     void signedInUserCanOnlyChangeTheirOwnPassword() throws Exception {
         String username = uniqueName("self");
-        IssuedPassword issued = createUser(username, Role.ROLE_VIEWER);
+        IssuedPassword issued = createUser(username, Role.ROLE_OPERATOR);
         changeOwnPassword(username, issued.temporaryPassword(), OWN_PASSWORD);
         MockHttpSession session = (MockHttpSession) mockMvc
                 .perform(formLogin("/login").user(username).password(OWN_PASSWORD))

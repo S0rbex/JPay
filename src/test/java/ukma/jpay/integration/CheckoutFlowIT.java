@@ -196,11 +196,11 @@ class CheckoutFlowIT {
         Checkout checkout = open("20.00", "USD");
         pay(checkout, TestCards.APPROVED);
 
-        mockMvc.perform(get("/payments").with(user("viewer").roles("VIEWER")))
+        mockMvc.perform(get("/payments").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("buyer@example.com")))
                 .andExpect(content().string(containsString("Visa •••• 4242")));
-        mockMvc.perform(get("/payments/{id}", checkout.paymentId()).with(user("viewer").roles("VIEWER")))
+        mockMvc.perform(get("/payments/{id}", checkout.paymentId()).with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Test Buyer")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Refund 20.00 USD"))));

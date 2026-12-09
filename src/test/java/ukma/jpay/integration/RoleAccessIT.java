@@ -14,6 +14,7 @@ import ukma.jpay.support.IntegrationTest;
 import ukma.jpay.support.JpayApi;
 import ukma.jpay.support.TestUsers;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The role matrix: VIEWER reads, OPERATOR runs payments, ADMIN manages reference data, users and history.
+ * The role matrix: OPERATOR reads everything and runs payments, ADMIN also manages reference data, users and history.
  */
 @IntegrationTest
 class RoleAccessIT {
@@ -39,7 +40,6 @@ class RoleAccessIT {
     private JpayApi api;
     private String admin;
     private String operator;
-    private String viewer;
     private UUID merchantId;
     private UUID paymentId;
     private UUID attemptId;
@@ -49,7 +49,6 @@ class RoleAccessIT {
         api = new JpayApi(mockMvc);
         admin = AuthTokens.bearer(mockMvc, "admin", TestUsers.ADMIN_PASSWORD);
         operator = AuthTokens.bearer(mockMvc, "operator", TestUsers.OPERATOR_PASSWORD);
-        viewer = AuthTokens.bearer(mockMvc, "viewer", TestUsers.VIEWER_PASSWORD);
         merchantId = api.createMerchant(admin, "stripe");
         paymentId = api.createPayment(operator, merchantId, "10.00", "USD", "roles");
         attemptId = jdbc.sql("SELECT id FROM payment_attempts WHERE payment_id = ?")
@@ -57,18 +56,13 @@ class RoleAccessIT {
     }
 
     @Test
-    void viewerCanReadEverythingButChangeNothing() throws Exception {
-        perform(get("/api/v1/merchants"), viewer).andExpect(status().isOk());
-        perform(get("/api/v1/providers"), viewer).andExpect(status().isOk());
-        perform(get("/api/v1/payments"), viewer).andExpect(status().isOk());
-        perform(get("/api/v1/payments/{id}/attempts", paymentId), viewer).andExpect(status().isOk());
-
-        api.postPayment(viewer, merchantId, "1.00", "USD", "viewer").andExpect(status().isForbidden());
-        perform(json(post("/api/v1/payments/{id}/attempts", paymentId),
-                "{\"providerId\": \"stripe\", \"result\": \"FAILED\"}"), viewer)
-                .andExpect(status().isForbidden());
-        perform(json(patch("/api/v1/payments/{id}", paymentId), "{\"merchantReference\": \"x\"}"), viewer)
-                .andExpect(status().isForbidden());
+    void staffCanReadEverything() throws Exception {
+        for (String staff : List.of(operator, admin)) {
+            perform(get("/api/v1/merchants"), staff).andExpect(status().isOk());
+            perform(get("/api/v1/providers"), staff).andExpect(status().isOk());
+            perform(get("/api/v1/payments"), staff).andExpect(status().isOk());
+            perform(get("/api/v1/payments/{id}/attempts", paymentId), staff).andExpect(status().isOk());
+        }
     }
 
     @Test
@@ -110,11 +104,11 @@ class RoleAccessIT {
 
     @Test
     void webPagesFollowTheSameRoles() throws Exception {
-        mockMvc.perform(get("/merchants").with(user("viewer").roles("VIEWER"))).andExpect(status().isOk());
+        mockMvc.perform(get("/merchants").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
         mockMvc.perform(get("/merchants/new").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/payments").with(user("viewer").roles("VIEWER"))).andExpect(status().isOk());
-        mockMvc.perform(get("/payments/{id}", paymentId).with(user("viewer").roles("VIEWER")))
+        mockMvc.perform(get("/payments").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
+        mockMvc.perform(get("/payments/{id}", paymentId).with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk());
         // Payments come from buyers on the checkout page: nobody creates them in the web UI, only admins refund.
         mockMvc.perform(get("/payments/new").with(user("admin").roles("ADMIN"))).andExpect(status().is4xxClientError());
@@ -130,7 +124,6 @@ class RoleAccessIT {
         mockMvc.perform(get("/shop/settings").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/users").with(user("operator").roles("OPERATOR"))).andExpect(status().isForbidden());
-        mockMvc.perform(get("/users").with(user("viewer").roles("VIEWER"))).andExpect(status().isForbidden());
         mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
     }
 
