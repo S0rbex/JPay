@@ -14,6 +14,7 @@ import ukma.jpay.payments.error.InvalidStateTransitionException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotDeletableException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
+import ukma.jpay.payments.error.PaymentSettledException;
 import ukma.jpay.payments.error.ProviderMismatchException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
 import ukma.jpay.payments.persistence.AttemptResult;
@@ -112,6 +113,9 @@ class PaymentServiceImpl implements PaymentService {
     @AuditAction("PAYMENT_UPDATE_REFERENCE")
     public Payment updateReference(UUID paymentId, String merchantReference) {
         Payment current = get(paymentId);
+        if (current.status().isSettled()) {
+            throw new PaymentSettledException(paymentId, current.status());
+        }
         return paymentRepository.save(new Payment(
                 current.id(), current.status(), current.amount(), current.currency(),
                 merchantReference, current.providerId(), current.createdAt()));

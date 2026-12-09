@@ -25,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -92,6 +93,31 @@ class RoleAccessIT {
                 .isEqualTo("PROCESSING");
         assertThat(jdbc.sql("SELECT name FROM merchants WHERE id = ?").param(merchantId).query(String.class).single())
                 .isEqualTo("IT Shop");
+    }
+
+    @Test
+    void nobodyRewritesTheHistoryOfAPaymentThatHasEnded() throws Exception {
+        api.webhook(admin, "stripe", paymentId, "PAYMENT_SUCCEEDED").andExpect(status().isAccepted());
+
+        for (String staff : List.of(operator, admin)) {
+            perform(json(patch("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), "{\"result\": \"FAILED\"}"),
+                    staff)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.type").value("urn:jpay:problem:payment-settled"))
+                    .andExpect(jsonPath("$.currentStatus").value("SUCCEEDED"));
+            perform(json(post("/api/v1/payments/{id}/attempts", paymentId),
+                    "{\"providerId\": \"stripe\", \"result\": \"SUCCEEDED\"}"), staff)
+                    .andExpect(status().isConflict());
+            perform(json(patch("/api/v1/payments/{id}", paymentId), "{\"merchantReference\": \"other\"}"), staff)
+                    .andExpect(status().isConflict());
+        }
+        perform(delete("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), admin)
+                .andExpect(status().isConflict());
+
+        assertThat(jdbc.sql("SELECT result FROM payment_attempts WHERE payment_id = ?").param(paymentId)
+                .query(String.class).list()).containsExactly("SUCCEEDED");
+        assertThat(jdbc.sql("SELECT merchant_reference FROM payments WHERE id = ?").param(paymentId)
+                .query(String.class).single()).isEqualTo("roles");
     }
 
     @Test

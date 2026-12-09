@@ -4,8 +4,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.PaymentAttempt;
+import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.AttemptNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
+import ukma.jpay.payments.error.PaymentSettledException;
 import ukma.jpay.payments.error.ProviderNotFoundException;
 import ukma.jpay.payments.persistence.AttemptResult;
 import ukma.jpay.payments.persistence.PaymentAttemptEntity;
@@ -36,8 +38,7 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
     @Transactional
     @AuditAction("ATTEMPT_CREATE")
     public PaymentAttempt create(UUID paymentId, String providerId, AttemptResult result) {
-        PaymentEntity payment = payments.findById(paymentId)
-                .orElseThrow(() -> new PaymentNotFoundException(paymentId));
+        PaymentEntity payment = requireOpenPayment(paymentId);
         var provider = providers.findById(providerId)
                 .orElseThrow(() -> new ProviderNotFoundException(providerId));
         int number = attempts.findMaxAttemptNumber(paymentId) + 1;
@@ -68,7 +69,7 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
     @Transactional
     @AuditAction("ATTEMPT_UPDATE_RESULT")
     public PaymentAttempt updateResult(UUID paymentId, UUID attemptId, AttemptResult result) {
-        requirePayment(paymentId);
+        requireOpenPayment(paymentId);
         PaymentAttemptEntity attempt = find(paymentId, attemptId);
         attempt.setResult(result);
         return toDomain(attempt);
@@ -78,9 +79,20 @@ class PaymentAttemptServiceImpl implements PaymentAttemptService {
     @Transactional
     @AuditAction("ATTEMPT_DELETE")
     public void delete(UUID paymentId, UUID attemptId) {
-        requirePayment(paymentId);
+        requireOpenPayment(paymentId);
         PaymentAttemptEntity attempt = find(paymentId, attemptId);
         attempt.getPayment().removeAttempt(attempt);
+    }
+
+    /** Attempts of a payment that has ended are a record of what the provider did, so nobody edits them. */
+    private PaymentEntity requireOpenPayment(UUID paymentId) {
+        PaymentEntity payment = payments.findById(paymentId)
+                .orElseThrow(() -> new PaymentNotFoundException(paymentId));
+        TransactionStatus status = payment.toPayment().status();
+        if (status.isSettled()) {
+            throw new PaymentSettledException(paymentId, status);
+        }
+        return payment;
     }
 
     private void requirePayment(UUID paymentId) {

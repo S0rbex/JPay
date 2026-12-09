@@ -18,4 +18,9 @@ public enum TransactionStatus {
         };
         return allowed.contains(target);
     }
+
+    /** The provider has given its answer: from here on the payment's history is only read. */
+    public boolean isSettled() {
+        return this == SUCCEEDED || this == FAILED || this == REFUNDED;
+    }
 }
