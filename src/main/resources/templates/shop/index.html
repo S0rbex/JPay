@@ -6,12 +6,11 @@
 <header th:replace="~{shop/fragments :: marquee(${shopName})}"></header>
 
 <main class="floor">
-    <!--/* What just happened at the cashier: chips arrived, or why they didn't. */-->
-    <div class="floor-news" th:if="${credited != null or problem != null}">
-        <p class="news news-win" role="status" th:if="${credited}">
-            <strong th:text="'+' + ${@shop.chips(credited)} + ' chips'">+500 chips</strong>
-            <th:block th:if="${paidWith}" th:text="' paid with ' + ${paidWith} + '.'"> paid with Visa •••• 4242.</th:block>
-            Good luck!
+    <!--/* What just happened at the cashier: chips arrived, went back after a refund, or why there are none. */-->
+    <div class="floor-news" th:if="${!#lists.isEmpty(notices) or problem != null}">
+        <p class="news" role="status" th:each="notice : ${notices}" th:classappend="${notice.good} ? 'news-win'">
+            <strong th:if="${notice.change}" th:text="${notice.change}">+500 chips</strong>
+            <span th:text="${notice.text}">paid with Visa •••• 4242. Good luck!</span>
         </p>
         <p class="news" role="alert" th:if="${problem}">
             <span th:text="${problem}">No chips yet: Your card was declined.</span>

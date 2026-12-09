@@ -1,11 +1,13 @@
 package ukma.jpay.demoshop;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,12 +28,13 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
  * The demo casino. Buying chips works like any shop with a hosted checkout: the casino's server opens a checkout
- * at JPay, the player pays on JPay's page, comes back here, and the casino asks JPay how it ended before it
- * adds the chips.
+ * at JPay, the player pays on JPay's page, and the casino asks JPay how it ended before it adds the chips
+ * (see {@link Cashier}).
  */
 @Controller
 @RequestMapping("/shop")
@@ -48,25 +51,29 @@ class DemoShopController {
     private final DemoShopSettings settings;
     private final JpayCheckoutClient jpay;
     private final ChipWallet wallet;
+    private final Cashier cashier;
     private final String shopName;
 
-    DemoShopController(DemoShopSettings settings, JpayCheckoutClient jpay, ChipWallet wallet,
+    DemoShopController(DemoShopSettings settings, JpayCheckoutClient jpay, ChipWallet wallet, Cashier cashier,
                        @Value("${jpay.demo-shop.name:Vyshnia Casino}") String shopName) {
         this.settings = settings;
         this.jpay = jpay;
         this.wallet = wallet;
+        this.cashier = cashier;
         this.shopName = shopName;
     }
 
     @GetMapping
-    String casino(Model model) {
+    String casino(@CookieValue(name = PlayerCookie.NAME, required = false) String cookie, Model model) {
+        UUID playerId = PlayerCookie.parse(cookie);
+        model.addAttribute("notices", cashier.settle(playerId));
         model.addAttribute("shopName", shopName);
         model.addAttribute("packs", ChipPacks.ALL);
         model.addAttribute("currencies", ChipPacks.CURRENCIES);
         model.addAttribute("connected", settings.apiKey().isPresent());
-        model.addAttribute("balance", wallet.balance());
+        model.addAttribute("balance", wallet.balance(playerId));
         model.addAttribute("bet", SlotMachine.BET);
-        model.addAttribute("startingChips", ChipWallet.STARTING_CHIPS);
+        model.addAttribute("startingChips", PlayerEntity.STARTING_CHIPS);
         model.addAttribute("symbolNames", String.join(" ", SlotMachine.SYMBOLS));
         model.addAttribute("startReels", START_REELS);
         if (!model.containsAttribute("currency")) {
@@ -81,7 +88,8 @@ class DemoShopController {
     /** Buy a pack of chips: open a JPay checkout and send the player to it. */
     @PostMapping("/checkout")
     String buyChips(@RequestParam(required = false) String pack, @RequestParam(required = false) String currency,
-                    HttpServletRequest request, RedirectAttributes redirect) {
+                    @CookieValue(name = PlayerCookie.NAME, required = false) String cookie,
+                    HttpServletRequest request, HttpServletResponse response, RedirectAttributes redirect) {
         String code = ChipPacks.CURRENCIES.contains(currency) ? currency : "USD";
         redirect.addFlashAttribute("currency", code);
         Pack chosen = ChipPacks.find(pack).orElse(null);
@@ -97,12 +105,14 @@ class DemoShopController {
         }
 
         String reference = "chips-" + (1000 + RANDOM.nextInt(9000));
-        String description = ShopFormatSupport.chips(chosen.chips()) + " chips (" + chosen.name() + ")";
+        String description = ShopFormat.number(chosen.chips()) + " chips (" + chosen.name() + ")";
         String returnUrl = ServletUriComponentsBuilder.fromContextPath(request).path("/shop/return").toUriString();
         try {
             Session session = jpay.open(apiKey.get(),
                     new OpenRequest(chosen.price(code), code, reference, description, returnUrl));
-            wallet.expect(session.paymentId(), chosen.chips());
+            UUID playerId = wallet.playerOrNew(PlayerCookie.parse(cookie));
+            wallet.expect(playerId, session.paymentId(), chosen.chips());
+            PlayerCookie.write(playerId, request, response);
             log.info("Demo casino: {} for {} {} goes to JPay checkout {}", reference, chosen.price(code), code,
                     session.paymentId());
             return "redirect:" + session.url();
@@ -114,8 +124,8 @@ class DemoShopController {
     }
 
     /**
-     * The player is back from JPay. The casino doesn't trust the redirect: it asks JPay how the payment ended
-     * and adds the chips only for a succeeded one, once.
+     * The player is back from JPay. The casino doesn't trust the redirect: it asks JPay how the payment ended.
+     * Here it only explains why there are no chips yet; the casino page itself adds or takes back chips.
      */
     @GetMapping("/return")
     String back(@RequestParam(name = "payment_id", required = false) UUID paymentId, RedirectAttributes redirect) {
@@ -129,12 +139,8 @@ class DemoShopController {
                 redirect.addFlashAttribute("currency", session.currency());
             }
             switch (session.status()) {
-                case "SUCCEEDED" -> {
-                    int chips = wallet.credit(paymentId);
-                    if (chips > 0) {
-                        redirect.addFlashAttribute("credited", chips);
-                        redirect.addFlashAttribute("paidWith", session.card());
-                    }
+                case "SUCCEEDED", "REFUNDED" -> {
+                    // The casino page settles these and says what changed.
                 }
                 case "PROCESSING" -> redirect.addFlashAttribute("problem",
                         "Your bank is still confirming the payment. Come back in a minute for your chips.");
@@ -145,7 +151,7 @@ class DemoShopController {
                     redirect.addFlashAttribute("retryUrl", session.url());
                 }
                 default -> redirect.addFlashAttribute("problem",
-                        "This payment is " + session.status().toLowerCase(Locale.ROOT) + ", so no chips for it.");
+                        "This payment didn't go through, so no chips for it.");
             }
         } catch (JpayException e) {
             redirect.addFlashAttribute("problem", e.getMessage());
@@ -159,14 +165,17 @@ class DemoShopController {
 
     @PostMapping("/spin")
     @ResponseBody
-    SpinResult spin() {
-        if (!wallet.take(SlotMachine.BET)) {
-            return new SpinResult(false, List.of(), 0, wallet.balance(),
+    SpinResult spin(@CookieValue(name = PlayerCookie.NAME, required = false) String cookie,
+                    HttpServletRequest request, HttpServletResponse response) {
+        UUID playerId = wallet.playerOrNew(PlayerCookie.parse(cookie));
+        PlayerCookie.write(playerId, request, response);
+        Spin spin = SlotMachine.spin(RANDOM);
+        OptionalInt balance = wallet.play(playerId, SlotMachine.BET, spin.win());
+        if (balance.isEmpty()) {
+            return new SpinResult(false, List.of(), 0, wallet.balance(playerId),
                     "You need " + SlotMachine.BET + " chips to spin. Buy a pack at the cashier.");
         }
-        Spin spin = SlotMachine.spin(RANDOM);
-        wallet.add(spin.win());
-        return new SpinResult(true, spin.reels(), spin.win(), wallet.balance(), spin.message());
+        return new SpinResult(true, spin.reels(), spin.win(), balance.getAsInt(), spin.message());
     }
 
     @GetMapping("/settings")
@@ -202,15 +211,5 @@ class DemoShopController {
             case "UAH" -> figure + " ₴";
             default -> figure + " " + currency;
         };
-    }
-
-    /** Shared number formatting for the controller and {@link ShopFormat}. */
-    static final class ShopFormatSupport {
-        private ShopFormatSupport() {
-        }
-
-        static String chips(int chips) {
-            return String.format(Locale.ROOT, "%,d", chips).replace(',', ' ');
-        }
     }
 }

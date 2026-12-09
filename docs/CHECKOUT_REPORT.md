@@ -42,7 +42,10 @@ API `POST /api/v1/payments` для операторів лишився (інте
    - **банк відмовив** → спроба FAILED з причиною, платіж лишається `INITIATED`, покупець може дати іншу картку;
    - **схвалено** → `INITIATED → PROCESSING → SUCCEEDED`, події `PaymentStatusChanged` (сповіщення мерчанта);
    - **прийнято в обробку** (HTTP-провайдер) → `PROCESSING`, результат прийде вебхуком.
-4. Магазин не вірить редиректу (його можна підробити) і питає JPay API, чим закінчилось.
+4. Магазин не вірить редиректу (його можна підробити) і питає JPay API, чим закінчилось. Демо-казино робить це при
+   кожному відкритті `/shop`, тому фішки з'являться, навіть якщо покупець закрив сторінку оплати.
+5. **Refund:** адмін повертає гроші на `/payments/{id}`, платіж стає `REFUNDED`. Казино бачить це при наступному
+   відкритті й забирає куплені фішки. Якщо частину вже програно, забирає скільки є, не нижче нуля.
 
 ## 3. Безпека
 
@@ -82,7 +85,8 @@ API `POST /api/v1/payments` для операторів лишився (інте
 4. «Back to Vyshnia Casino» → казино саме перевіряє оплату в JPay і додає фішки: «+500 chips paid with
    Visa •••• 0119». Можна крутити автомат («Spin for 10 chips»).
 5. Увійти як `admin` → `/payments`: рядок з email і карткою покупця; на картці платежу маршрут
-   «Stripe — Tried first, didn't answer», «LiqPay — Chosen: next to accept USD» і три спроби. Кнопка Refund.
+   «Stripe — Tried first, didn't answer», «LiqPay — Chosen: next to accept USD» і три спроби. Натиснути Refund.
+   Потім оновити `/shop`: «−500 chips. Your payment was refunded…».
 6. `/merchants` → «New key»: показ ключа один раз; вставити його на `/shop/settings`.
 
 ## 6. Файли
@@ -94,7 +98,7 @@ API `POST /api/v1/payments` для операторів лишився (інте
 - Сторінки: `CheckoutPageController`, `CheckoutForm`, `checkout/pay.html`, `checkout/missing.html`, `checkout.js`;
   журнал `payments/list.html`, `detail.html`; ключі в `merchants/list.html`.
 - Демо-казино: модуль `ukma.jpay.demoshop` (не залежить від інших модулів, ходить у JPay по HTTP):
-  `DemoShopController`, `JpayCheckoutClient`, `ChipPacks` (що продає каса), `ChipWallet` (фішки в сесії,
-  500 на старті, кожен платіж зараховується один раз), `SlotMachine` (три барабани, ставка 10, повертає ~93 %).
-- Тести: `CheckoutFlowIT` (10 сценаріїв), `CardDetailsTest`, `SlotMachineTest`, `ChipWalletTest`, оновлені
+  `DemoShopController`, `JpayCheckoutClient`, `ChipPacks` (що продає каса), `ChipWallet` (фішки в базі,
+  500 на старті), `Cashier` (питає JPay про покупки: оплачене додає один раз, повернене забирає), `PlayerCookie`, `SlotMachine` (три барабани, ставка 10, повертає ~93 %).
+- Тести: `CheckoutFlowIT` (11 сценаріїв), `DemoCasinoIT` (4), `CardDetailsTest`, `SlotMachineTest`, `ChipPurchaseTest`, оновлені
   `RoleAccessIT`, `PaymentPersistenceIntegrationTest`.

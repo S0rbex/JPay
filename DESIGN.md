@@ -403,10 +403,14 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   Handful 100, Stack 500, High roller 2 000; ціни в USD / EUR / UAH (перемикач показує ціни без перезавантаження),
   кнопка «Buy chips with JPay». Валюта показує маршрутизацію: UAH → LiqPay, EUR → Stripe, USD → Stripe
   з запасним LiqPay. На телефоні каса під автоматом, а підказка «Buy chips at the cashier» — посилання на неї.
-- Повернення з JPay (`/shop/return`) не вірить редиректу: казино питає JPay API і лише для SUCCEEDED додає фішки,
-  **один раз** на платіж. Жовта плашка «+500 chips paid with Visa •••• 4242. Good luck!» або кремова
-  «No chips yet: Your card was declined.» з посиланням «Go back to payment».
-- Фішки живуть у сесії браузера (`ChipWallet`, `@SessionScope`): гра, а не гроші. Новий гравець одразу має
+- Казино не вірить редиректу: при кожному відкритті `/shop` воно питає JPay API про покупки гравця (`Cashier`).
+  Оплачену пачку додає **один раз**, навіть якщо гравець не натиснув «Back to Vyshnia Casino»; повернену (refund)
+  **забирає**, але не нижче нуля. Жовта плашка «+500 chips paid with Visa •••• 4242. Good luck!», кремова
+  «−500 chips. Your payment was refunded, so the casino took them back.» або «No chips yet: Your card was
+  declined.» з посиланням «Go back to payment».
+- Фішки й покупки — у таблицях казино (`demo_shop_players`, `demo_shop_purchases`), гравець — випадковий id у
+  cookie `vyshnia_player` (HttpOnly, 30 днів). Не в сесії: вона спільна зі сторінками персоналу, тож вихід із JPay
+  обнуляв би гаманець. Новий гравець одразу має
   **500 фішок від закладу**, щоб спробувати автомат без оплати; більше — через касу. Спін — `POST /shop/spin`
   (JSON, CSRF-заголовок), результат рахує сервер.
 - `/shop/settings` (ADMIN): вставити секретний ключ мерчанта, «Back to the tables».

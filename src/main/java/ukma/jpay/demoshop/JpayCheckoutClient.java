@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -14,6 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -45,13 +47,19 @@ class JpayCheckoutClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Session(UUID paymentId, String status, BigDecimal amount, String currency, String merchantReference,
-                   String description, String url, String customerEmail, String card, String lastError) {
+                   String description, String url, String customerEmail, String card, String lastError,
+                   Instant expiresAt) {
     }
 
     /** JPay said no, or couldn't be reached; {@code message} is safe to show on the shop's page. */
     static class JpayException extends RuntimeException {
         JpayException(String message, Throwable cause) {
             super(message, cause);
+        }
+
+        /** This key has no such payment, for example because the shop was connected to another merchant since. */
+        boolean isNotFound() {
+            return getCause() instanceof HttpClientErrorException.NotFound;
         }
     }
 

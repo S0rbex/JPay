@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import ukma.jpay.demoshop.ChipPacks.Pack;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 /** Formatting for the casino's templates ({@code @shop.price(pack, 'USD')}). */
 @Component("shop")
@@ -19,6 +20,10 @@ class ShopFormat {
 
     /** 2000 → "2 000". */
     public String chips(int chips) {
-        return DemoShopController.ShopFormatSupport.chips(chips);
+        return number(chips);
+    }
+
+    static String number(int chips) {
+        return String.format(Locale.ROOT, "%,d", chips).replace(',', ' ');
     }
 }
