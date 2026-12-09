@@ -20,7 +20,7 @@ public class CheckoutForm {
     private static final java.util.regex.Pattern EXPIRY =
             java.util.regex.Pattern.compile("^\\s*(0?[1-9]|1[0-2])\\s*/\\s*(\\d{2}|\\d{4})\\s*$");
 
-    @NotBlank(message = "Enter your email so the shop can send you a receipt.")
+    @NotBlank(message = "Enter your email so the shop knows who paid.")
     @Email(message = "Enter an email like name@example.com.")
     @Size(max = 254, message = "Use an email of up to 254 characters.")
     private String email;

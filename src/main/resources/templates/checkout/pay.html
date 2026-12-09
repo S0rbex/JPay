@@ -71,7 +71,7 @@
                                th:attr="aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : 'email-hint',
                                         aria-invalid=${#fields.hasErrors('email')}">
                         <span class="hint" id="email-hint" th:unless="${#fields.hasErrors('email')}">
-                            For the receipt.</span>
+                            The shop sees it next to your payment.</span>
                         <span class="error" id="email-error" th:if="${#fields.hasErrors('email')}"
                               th:errors="*{email}"></span>
                     </div>
@@ -189,7 +189,7 @@
                             <dd th:text="${checkout.card.label}">Visa •••• 4242</dd>
                         </div>
                         <div th:if="${checkout.customerEmail}">
-                            <dt>Receipt to</dt>
+                            <dt>Email</dt>
                             <dd th:text="${checkout.customerEmail}">you@example.com</dd>
                         </div>
                         <div th:if="${checkout.completedAt}">

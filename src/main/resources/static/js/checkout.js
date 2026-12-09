@@ -98,7 +98,7 @@
         var year = 2000 + +exp.slice(2, 4);
         var now = new Date();
 
-        found.push([email, !email.value.trim() ? 'Enter your email so the shop can send you a receipt.'
+        found.push([email, !email.value.trim() ? 'Enter your email so the shop knows who paid.'
             : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? 'Enter an email like name@example.com.' : '']);
         found.push([number, !card ? 'Enter the card number.'
             : !luhn(card) ? "This card number isn’t valid. Check it and try again." : '']);

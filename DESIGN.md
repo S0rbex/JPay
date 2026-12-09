@@ -355,7 +355,7 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   приглушений, ISO-код дрібно поруч. Номер замовлення. Внизу — лого JPay і одне речення довіри:
   «JPay passes your card to the shop's payment provider. It keeps only the last four digits, never the full
   number or the security code.»
-- **Праворуч, `--surface`: як платити.** «Pay with card»; поля Email («For the receipt.»), Card,
+- **Праворуч, `--surface`: як платити.** «Pay with card»; поля Email («The shop sees it next to your payment.»), Card,
   Name on card. Картка — **один блок**, як сама картка: номер зверху, термін і CVC поруч знизу, спільні рамки.
   Бренд («Visa») з'являється праворуч у полі номера. Кнопка повторює суму: «Pay $29.00»; під час відправки
   «Paying $29.00…» і вимкнена (другий клік не пройде, на сервері ще й блокування рядка).
@@ -372,7 +372,7 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   `<details>` зі списком тестових карток і що кожна робить; клік заповнює форму.
 - **Після оплати** форма замінюється на результат: кругла позначка (галочка — SUCCEEDED, пульс — PROCESSING,
   риска — інше), заголовок «Payment complete» / «Payment sent for confirmation» / «This payment link has expired»
-  / «This payment was refunded», чек (Card, Receipt to, Paid, Payment) і велика кнопка «Back to Vyshnia Casino».
+  / «This payment was refunded», підсумок (Card, Email, Paid, Payment) і велика кнопка «Back to Vyshnia Casino».
 - Невідоме посилання — `checkout/missing.html` (404): «There's no payment behind this link», без кнопок персоналу.
 - На телефоні половини стають одна над одною; речення довіри — дрібно поруч із лого.
 
