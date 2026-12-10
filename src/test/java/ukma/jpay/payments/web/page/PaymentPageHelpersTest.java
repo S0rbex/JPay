@@ -2,7 +2,7 @@ package ukma.jpay.payments.web.page;
 
 import org.junit.jupiter.api.Test;
 import ukma.jpay.payments.domain.TransactionStatus;
-import ukma.jpay.payments.web.page.PaymentPageController.TrackStep;
+import ukma.jpay.payments.web.page.PaymentLog.TrackStep;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -39,7 +39,7 @@ class PaymentPageHelpersTest {
 
     @Test
     void processingTrackShowsWhatComesNext() {
-        assertThat(PaymentPageController.track(TransactionStatus.PROCESSING))
+        assertThat(PaymentLog.track(TransactionStatus.PROCESSING))
                 .extracting(TrackStep::label, TrackStep::state)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("Initiated", "done"),
@@ -49,7 +49,7 @@ class PaymentPageHelpersTest {
 
     @Test
     void failedTrackEndsAtFailed() {
-        assertThat(PaymentPageController.track(TransactionStatus.FAILED))
+        assertThat(PaymentLog.track(TransactionStatus.FAILED))
                 .last()
                 .isEqualTo(new TrackStep("Failed", "current"));
     }

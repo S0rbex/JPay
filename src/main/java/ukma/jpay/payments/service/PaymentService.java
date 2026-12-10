@@ -6,6 +6,7 @@ import ukma.jpay.payments.domain.ResolutionOutcome;
 import ukma.jpay.payments.domain.TransactionStatus;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,12 @@ public interface PaymentService {
     Payment get(UUID paymentId);
 
     List<PaymentDetails> list();
+
+    /**
+     * How many payments have waited for their provider longer than {@code threshold}: still {@code PROCESSING}
+     * and created more than {@code threshold} ago. Same rule as {@link Payment#stuckFor}, counted in the database.
+     */
+    long countStuck(Duration threshold);
 
     Payment updateReference(UUID paymentId, String merchantReference);
 

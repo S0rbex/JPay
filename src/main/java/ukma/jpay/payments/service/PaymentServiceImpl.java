@@ -27,6 +27,7 @@ import ukma.jpay.payments.repository.PaymentProviderRepository;
 import ukma.jpay.payments.repository.PaymentRepository;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -110,6 +111,12 @@ class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public List<PaymentDetails> list() {
         return paymentRepository.findAllWithDetails();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countStuck(Duration threshold) {
+        return paymentRepository.countProcessingCreatedBefore(Instant.now().minus(threshold));
     }
 
     @Override

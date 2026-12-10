@@ -17,6 +17,7 @@ import ukma.jpay.payments.error.DuplicateMerchantEmailException;
 import ukma.jpay.payments.error.MerchantCurrencyException;
 import ukma.jpay.payments.service.MerchantApiKeyService;
 import ukma.jpay.payments.service.MerchantService;
+import ukma.jpay.payments.service.ProviderCatalog;
 
 import java.util.List;
 import java.util.Map;
