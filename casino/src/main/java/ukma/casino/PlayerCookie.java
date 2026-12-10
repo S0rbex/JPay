@@ -14,7 +14,7 @@ import java.util.UUID;
  */
 final class PlayerCookie {
 
-    static final String NAME = "vyshnia_player";
+    static final String NAME = "deepstack_player";
     private static final Duration MAX_AGE = Duration.ofDays(30);
 
     private PlayerCookie() {

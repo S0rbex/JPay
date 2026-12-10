@@ -1,5 +1,5 @@
 /*
- * Vyshnia Casino: the demo merchant. It is deliberately not JPay-styled, so it reads as somebody else's website
+ * Deep Stack Casino: the demo merchant. It is deliberately not JPay-styled, so it reads as somebody else's website
  * that sends its buyers to JPay's checkout. Play money only.
  *
  * A casino at night, under water: deep sapphire, with chips and tech symbols drifting slowly behind everything and
@@ -178,7 +178,7 @@ a:hover {
     max-width: 66ch;
 }
 
-/* ---------- Marquee: just the name ---------- */
+/* ---------- Marquee: the logo ---------- */
 
 .marquee {
     max-width: 62rem;
@@ -187,28 +187,51 @@ a:hover {
 }
 
 .marquee-name {
+    position: relative;
     display: inline-flex;
-    gap: .5rem;
+    gap: .6rem;
     align-items: center;
-    font-size: 1.25rem;
-    font-weight: 750;
-    color: var(--cream);
     text-decoration: none;
 }
 
-.marquee-cherry {
+/* A warm patch of light in the water behind the logo, like the machine's glow but quieter. */
+.marquee-name::before {
+    content: "";
+    position: absolute;
+    inset: -2.4rem -3.5rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(255, 196, 92, .34), rgba(255, 196, 92, .14) 50%, rgba(255, 196, 92, 0));
+    pointer-events: none;
+}
+
+.marquee-mark {
     display: block;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
     transition: transform .5s var(--spring);
 }
 
-.marquee-name:hover {
-    color: var(--cream);
+.marquee-name:hover .marquee-mark {
+    transform: translateY(-3px) rotate(-6deg);
 }
 
-.marquee-name:hover .marquee-cherry {
-    transform: rotate(-14deg) scale(1.1);
+/* The name in the same gold lettering as the machine's, a size smaller so the machine stays the loud thing. */
+.marquee-word {
+    font-family: var(--display);
+    font-size: 1.35rem;
+    line-height: 1;
+    color: transparent;
+    background: linear-gradient(180deg, #FFF8D2 12%, #FFDA5C 45%, #E6A417 72%, #B87A0E 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 2px 0 var(--ink));
+}
+
+.marquee-kind {
+    padding-top: .15rem;
+    font-size: .9375rem;
+    font-weight: 750;
+    color: var(--muted);
 }
 
 /* ---------- The floor: machine and cashier ---------- */

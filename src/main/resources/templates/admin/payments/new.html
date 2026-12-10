@@ -25,7 +25,7 @@
                             th:attr="aria-describedby=${#fields.hasErrors('merchantId')} ? 'merchantId-error' : null">
                         <option value="">Choose a merchant</option>
                         <option th:each="merchant : ${merchants}" th:value="${merchant.id}"
-                                th:text="${merchant.name}">Vyshnia Casino</option>
+                                th:text="${merchant.name}">Deep Stack Casino</option>
                     </select>
                     <span class="error" id="merchantId-error" th:if="${#fields.hasErrors('merchantId')}"
                           th:errors="*{merchantId}"></span>

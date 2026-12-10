@@ -1,4 +1,4 @@
-// Vyshnia Casino: the tech slot machine and the cashier's price list. Play money only.
+// Deep Stack Casino: the tech slot machine and the cashier's price list. Play money only.
 (() => {
     "use strict";
 

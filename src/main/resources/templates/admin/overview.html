@@ -51,7 +51,7 @@
                         <text class="av" x="23" text-anchor="middle" th:attr="y=${node.y + 4}"
                               th:text="${@ui.initials(node.name)}">VC</text>
                         <text class="r-name" x="48" th:attr="y=${node.y - 2}"
-                              th:text="${#strings.abbreviate(node.name, 18)}">Vyshnia Casino</text>
+                              th:text="${#strings.abbreviate(node.name, 18)}">Deep Stack Casino</text>
                         <text class="r-meta" x="48" th:attr="y=${node.y + 15}"
                               th:text="${node.currency} + ', ' + (${#lists.size(node.providerIds) == 1}
                                         ? ${providerNames.getOrDefault(node.providerIds[0], node.providerIds[0])} + ' only'

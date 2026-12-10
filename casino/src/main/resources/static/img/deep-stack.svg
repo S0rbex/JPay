@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+    <!-- Deep Stack Casino's mark: a stack of chips topped with a gold coin, sinking, bubbles rising. "Deep stack" is
+         a big pile of chips in poker; it is also a tech stack, and the deep water behind the page. -->
+    <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFF8D2"/>
+            <stop offset=".45" stop-color="#FFDA5C"/>
+            <stop offset="1" stop-color="#E6A417"/>
+        </linearGradient>
+    </defs>
+    <g stroke="#1A0B2E" stroke-width="3" stroke-linejoin="round">
+        <path d="M24 96v9a36 13 0 0 0 72 0v-9z" fill="#080B1C"/>
+        <path d="M24 100.5a36 13 0 0 0 72 0" fill="none" stroke="#FFF8D2" stroke-width="4.5" stroke-dasharray="6 7"/>
+        <ellipse cx="60" cy="96" rx="36" ry="13" fill="#1B2142"/>
+        <path d="M27 87v9a36 13 0 0 0 72 0v-9z" fill="#3E2163"/>
+        <path d="M27 91.5a36 13 0 0 0 72 0" fill="none" stroke="#FFF8D2" stroke-width="4.5" stroke-dasharray="6 7"/>
+        <ellipse cx="63" cy="87" rx="36" ry="13" fill="#6B3FA0"/>
+        <path d="M22 78v9a36 13 0 0 0 72 0v-9z" fill="#8E2420"/>
+        <path d="M22 82.5a36 13 0 0 0 72 0" fill="none" stroke="#FFF8D2" stroke-width="4.5" stroke-dasharray="6 7"/>
+        <ellipse cx="58" cy="78" rx="36" ry="13" fill="#D64541"/>
+        <path d="M25 69v9a36 13 0 0 0 72 0v-9z" fill="#9A640C"/>
+        <path d="M25 73.5a36 13 0 0 0 72 0" fill="none" stroke="#FFF8D2" stroke-opacity=".7" stroke-width="4.5"
+              stroke-dasharray="6 7"/>
+        <ellipse cx="61" cy="69" rx="36" ry="13" fill="url(#gold)"/>
+        <ellipse cx="61" cy="69" rx="26" ry="9" fill="none" stroke="#B87A0E" stroke-width="2.5"/>
+        <ellipse cx="61" cy="69" rx="13" ry="4.5" fill="none" stroke="#FFF8D2" stroke-width="2"/>
+    </g>
+    <g fill="#A9C8FF" fill-opacity=".16" stroke="#A9C8FF">
+        <circle cx="94" cy="42" r="6.5" stroke-width="2.4"/>
+        <circle cx="103" cy="25" r="4.5" stroke-width="2.2"/>
+        <circle cx="92" cy="12" r="3.2" stroke-width="2"/>
+    </g>
+    <circle cx="91.5" cy="39.5" r="1.8" fill="#FFFFFF"/>
+</svg>

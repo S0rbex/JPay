@@ -53,7 +53,7 @@ class CasinoController {
     private final String casinoName;
 
     CasinoController(JpayClient jpay, ChipWallet wallet, Cashier cashier,
-                     @Value("${casino.name:Vyshnia Casino}") String casinoName) {
+                     @Value("${casino.name:Deep Stack Casino}") String casinoName) {
         this.jpay = jpay;
         this.wallet = wallet;
         this.cashier = cashier;

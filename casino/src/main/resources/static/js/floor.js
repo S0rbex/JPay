@@ -1,4 +1,4 @@
-// Vyshnia Casino: the water behind the page. Poker chips and gold coins sink slowly through deep blue water, rocking
+// Deep Stack Casino: the water behind the page. Poker chips and gold coins sink slowly through deep blue water, rocking
 // like falling leaves and carried along by a gentle current; bubbles rise between them. (The light from the surface
 // and the machine's glow are CSS layers, so the canvas only draws small things.) A pointer parts them like a hand in water and tips over the ones it touches. A win drops a splash behind the
 // machine (casino.js fires "casino:win"): a flash, a ring, a rush of bubbles and a handful of new chips that fly out
@@ -141,28 +141,27 @@
         g.globalAlpha = 1;
     };
 
-    /** The casino's cherry, struck into the middle of a coin. */
-    const cherry = (g, x, y, r, colour) => {
-        g.fillStyle = colour;
+    /** The casino's mark struck into the middle of a coin: a little stack of chips seen from above, the top chip
+     *  whole and the two under it showing only their rims. */
+    const stack = (g, x, y, r, colour) => {
+        const rx = r * 0.52;
+        const ry = r * 0.2;
+        const step = r * 0.24;
+        const top = y - step;
         g.strokeStyle = colour;
+        g.lineWidth = r * 0.14;
         g.lineCap = "round";
-        g.lineWidth = r * 0.09;
         g.beginPath();
-        g.moveTo(x - r * 0.3, y + r * 0.12);
-        g.quadraticCurveTo(x - r * 0.18, y - r * 0.32, x + r * 0.12, y - r * 0.56);
-        g.moveTo(x + r * 0.3, y + r * 0.22);
-        g.quadraticCurveTo(x + r * 0.2, y - r * 0.2, x + r * 0.12, y - r * 0.56);
+        g.ellipse(x, top, rx, ry, 0, 0, Math.PI * 2);
         g.stroke();
-        g.beginPath();
-        g.arc(x - r * 0.3, y + r * 0.3, r * 0.25, 0, Math.PI * 2);
-        g.arc(x + r * 0.3, y + r * 0.4, r * 0.25, 0, Math.PI * 2);
-        g.fill();
-        g.beginPath();
-        g.ellipse(x + r * 0.36, y - r * 0.5, r * 0.25, r * 0.11, -0.45, 0, Math.PI * 2);
-        g.fill();
+        for (const k of [1, 2]) {
+            g.beginPath();
+            g.ellipse(x, top + k * step, rx, ry, 0, 0, Math.PI);
+            g.stroke();
+        }
     };
 
-    /** A gold coin in the symbols' own gold, with a raised rim and the cherry. */
+    /** A gold coin in the symbols' own gold, with a raised rim and the casino's mark. */
     const coinFace = (g, c, r) => {
         const gold = g.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.05, c, c, r);
         gold.addColorStop(0, "#FFF3B0");
@@ -180,9 +179,9 @@
         g.strokeStyle = "rgba(255, 248, 210, .8)";
         disc(g, c, r * 0.78);
         g.stroke();
-        cherry(g, c - r * 0.03, c - r * 0.03, r * 0.62, "rgba(255, 248, 210, .75)");
-        cherry(g, c + r * 0.03, c + r * 0.03, r * 0.62, "#A86B0B");
-        cherry(g, c, c, r * 0.62, "#E6A417");
+        stack(g, c - r * 0.03, c - r * 0.03, r * 0.62, "rgba(255, 248, 210, .75)");
+        stack(g, c + r * 0.03, c + r * 0.03, r * 0.62, "#A86B0B");
+        stack(g, c, c, r * 0.62, "#E6A417");
         g.lineWidth = 1;
         g.strokeStyle = "rgba(138, 85, 9, .9)";
         disc(g, c, r - 0.5);

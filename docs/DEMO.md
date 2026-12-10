@@ -35,7 +35,7 @@ Stripe (пріоритет 1) приймає USD і EUR, LiqPay (пріорит�
 
 | Мерчант | Провайдери | Що показує | API-ключ |
 |---|---|---|---|
-| Vyshnia Casino | Stripe, LiqPay | Усі три валюти. Для USD є запасний провайдер | `jpay_sk_demoShopKey_2026_onlyForLocalDemos` |
+| Deep Stack Casino | Stripe, LiqPay | Усі три валюти. Для USD є запасний провайдер | `jpay_sk_demoShopKey_2026_onlyForLocalDemos` |
 | Sova Books | LiqPay | Оплату в EUR відкрити не можна (422) | `jpay_sk_bookShopKey_2026_onlyForLocalDemos` |
 | Nordlys Travel | Stripe | Оплату в UAH відкрити не можна (422) | `jpay_sk_tripShopKey_2026_onlyForLocalDemos` |
 | Kavova Lavka | Stripe, LiqPay | Новий мерчант без ключа й платежів: кнопка «Create key» | — |

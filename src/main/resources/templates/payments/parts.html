@@ -58,7 +58,7 @@
         <select class="input" id="merchant-filter" name="merchant" data-autosubmit>
             <option value="">All merchants</option>
             <option th:each="m : ${merchants}" th:value="${m.id}" th:text="${m.name}"
-                    th:selected="${activeMerchant != null and activeMerchant.id == m.id}">Vyshnia Casino</option>
+                    th:selected="${activeMerchant != null and activeMerchant.id == m.id}">Deep Stack Casino</option>
         </select>
         <button type="submit" class="btn btn-secondary btn-sm js-hide">Show</button>
     </form>

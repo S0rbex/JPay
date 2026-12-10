@@ -17,7 +17,7 @@ class RouteMapTest {
 
     @Test
     void twoMerchantsAndTwoProviders() {
-        RouteMap map = RouteMap.of(List.of(merchant("Vyshnia Casino"), merchant("Demo Books")),
+        RouteMap map = RouteMap.of(List.of(merchant("Deep Stack Casino"), merchant("Demo Books")),
                 List.of(STRIPE, LIQPAY));
 
         assertThat(map.width()).isEqualTo(572);

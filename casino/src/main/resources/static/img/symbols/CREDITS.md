@@ -33,7 +33,7 @@ New drawings; keep this notice with the art.
 
 Fonts outlined into the art: Bungee (David Jonathan Ross), Luckiest Guy (Astigmatic), SIL OFL 1.1.
 
-## In Vyshnia Casino
+## In Deep Stack Casino
 The reels use the `framed` SVGs: `gpu`, `aws` (from `jackpot/alternates/framed/cloud-aws.svg`), the six mascots
 `go rust kubernetes docker java linux`, and `deploy` (from `special/framed/scatter.svg`). Files are unchanged,
 only renamed.

@@ -3,8 +3,9 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title}">Vyshnia Casino</title>
+    <title th:text="${title}">Deep Stack Casino</title>
     <meta name="theme-color" content="#0E1F4D">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/deep-stack.svg}">
     <link rel="preload" th:href="@{/fonts/bungee-latin.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/casino.css}">
 </head>
@@ -20,10 +21,14 @@
 <img th:fragment="glyph(id)" class="glyph" th:src="@{/img/symbols/{id}.svg(id=${id})}" src="/img/symbols/go.svg"
      alt="" draggable="false">
 
+<!--/* The logo: the chip-stack mark, the name in gold Bungee, and "casino" quietly after it. */-->
 <header th:fragment="marquee(name)" class="marquee">
-    <a class="marquee-name" th:href="@{/}">
-        <img class="marquee-cherry" th:src="@{/img/cherry.svg}" src="/img/cherry.svg" alt="">
-        <span th:text="${name}">Vyshnia Casino</span>
+    <a class="marquee-name" th:href="@{/}"
+       th:with="kind=${#strings.endsWith(name, ' Casino')},
+                word=${kind} ? ${#strings.substring(name, 0, #strings.length(name) - 7)} : ${name}">
+        <img class="marquee-mark" th:src="@{/img/deep-stack.svg}" src="/img/deep-stack.svg" alt="">
+        <span class="marquee-word" th:text="${word}">Deep Stack</span>
+        <span class="marquee-kind" th:if="${kind}">casino</span>
     </a>
 </header>
 </body>

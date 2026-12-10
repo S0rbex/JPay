@@ -87,15 +87,15 @@ API `POST /api/v1/payments` лишився лише для адміністра�
 1. Запустити два застосунки:
    - локально: JPay `./mvnw spring-boot:run -Dspring-boot.run.profiles=demo` (`admin/admin123`, порт 8080) і
      казино `./mvnw -f casino/pom.xml spring-boot:run` (порт 8082). Казино за замовчуванням має демо-ключ
-     мерчанта «Vyshnia Casino», який засіває профіль `demo`;
-   - або Docker: `docker compose up -d`, `./jpay create-admin`, у JPay створити мерчанта «Vyshnia Casino»
+     мерчанта «Deep Stack Casino», який засіває профіль `demo`;
+   - або Docker: `docker compose up -d`, `./jpay create-admin`, у JPay створити мерчанта «Deep Stack Casino»
      (провайдери Stripe і LiqPay) → «New key» → записати ключ у `.env` як `CASINO_JPAY_API_KEY` →
      `docker compose up -d casino`.
 2. `http://localhost:8082`: у нового гравця вже є 500 фішок, можна одразу крутити автомат. Щоб докупити: каса →
    пачка «Stack» (500 фішок) → валюта USD → «Buy chips with JPay».
 3. На сторінці оплати: спершу картка `…0002` (відмова, платіж чекає далі), потім `…0119` (Stripe не відповів,
    оплатив LiqPay).
-4. «Back to Vyshnia Casino» → казино саме перевіряє оплату в JPay і додає фішки: «+500 chips paid with
+4. «Back to Deep Stack Casino» → казино саме перевіряє оплату в JPay і додає фішки: «+500 chips paid with
    Visa •••• 0119». Можна крутити автомат (кнопка «Spin», 10 фішок).
 5. Увійти як `admin` → `/payments`: рядок з email і карткою покупця; на картці платежу маршрут
    «Stripe — Tried first, didn't answer», «LiqPay — Chosen: next to accept USD» і три спроби. Натиснути Refund.

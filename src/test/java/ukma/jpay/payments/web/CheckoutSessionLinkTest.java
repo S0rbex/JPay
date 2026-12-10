@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class CheckoutSessionLinkTest {
 
     private final CheckoutService checkouts = mock(CheckoutService.class);
-    private final MerchantPrincipal merchant = new MerchantPrincipal(UUID.randomUUID(), "Vyshnia Casino");
+    private final MerchantPrincipal merchant = new MerchantPrincipal(UUID.randomUUID(), "Deep Stack Casino");
     private final CheckoutSession session = new CheckoutSession(UUID.randomUUID(), "cs_test", merchant.merchantId(),
             merchant.merchantName(), new BigDecimal("20.00"), "USD", "chips-1234", "500 chips (Stack)",
             "http://localhost:8082/return", TransactionStatus.INITIATED, null, null, null, null, false,

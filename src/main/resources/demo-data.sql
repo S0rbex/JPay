@@ -6,7 +6,7 @@
 -- Stripe takes USD and EUR, LiqPay takes UAH and USD.
 INSERT INTO merchants (id, name, contact_email, default_currency) VALUES
 -- Both providers: any of the three currencies, and USD has a second provider to fall back on.
-('10000000-0000-0000-0000-000000000001', 'Vyshnia Casino', 'cashier@vyshnia.example', 'USD'),
+('10000000-0000-0000-0000-000000000001', 'Deep Stack Casino', 'cashier@deepstack.example', 'USD'),
 -- LiqPay only: hryvnias.
 ('10000000-0000-0000-0000-000000000002', 'Sova Books', 'orders@sovabooks.example', 'UAH'),
 -- Stripe only: euros.
@@ -137,7 +137,7 @@ SELECT d.id::uuid, d.file_name, d.content_type, d.size_bytes, 'ANALYZED',
        'demo example', NULL, d.took_ms, now() - d.age::interval, 'operator'
 FROM (VALUES
     -- The buyer of the stuck payment 05 sent this: the bank did take the money.
-    ('70000001-0000-4000-8000-000000000000', 'chips-7190', 'example-bank-app.png', 'image/png', 412300, 'PAYMENT_CONFIRMATION', 'Vyshnia Casino', 800.00, 'UAH', '80 seconds', 'Visa card ending 4242', 'The bank app shows 800.00 UAH paid to Vyshnia Casino by card. The payment is marked as completed.', 0.96, 4200, '40 minutes'),
+    ('70000001-0000-4000-8000-000000000000', 'chips-7190', 'example-bank-app.png', 'image/png', 412300, 'PAYMENT_CONFIRMATION', 'Deep Stack Casino', 800.00, 'UAH', '80 seconds', 'Visa card ending 4242', 'The bank app shows 800.00 UAH paid to Deep Stack Casino by card. The payment is marked as completed.', 0.96, 4200, '40 minutes'),
     ('70000002-0000-4000-8000-000000000000', 'order-1307', 'example-receipt.jpg', 'image/jpeg', 1843200, 'RECEIPT', 'Sova Books', 590.00, 'UAH', '150 seconds', 'Mastercard card ending 4444', 'Receipt from Sova Books for one book, paid by card in full.', 0.91, 5100, '22 hours'),
     -- An invoice asks for money: it has no payment date and no card.
     ('70000003-0000-4000-8000-000000000000', 'trip-2184', 'example-invoice.webp', 'image/webp', 268400, 'INVOICE', 'Nordlys Travel', 1240.00, 'EUR', NULL, NULL, 'Invoice from Nordlys Travel for 1240.00 EUR. The corner with the date is cut off, and nothing shows that it was paid.', 0.64, 4700, '1 day 1 hour'),

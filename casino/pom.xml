@@ -11,7 +11,7 @@
     <groupId>ukma</groupId>
     <artifactId>casino</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>Vyshnia Casino</name>
+    <name>Deep Stack Casino</name>
     <description>Demo merchant website that takes payments through JPay's checkout API. Play money only.</description>
     <properties>
         <java.version>25</java.version>
