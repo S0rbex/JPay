@@ -1,6 +1,7 @@
 package ukma.jpay.payments.web;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 import ukma.jpay.payments.domain.CheckoutSession;
 import ukma.jpay.payments.service.CheckoutService;
 import ukma.jpay.payments.web.dto.CheckoutSessionResponse;
@@ -28,9 +30,17 @@ import java.util.UUID;
 public class CheckoutSessionController {
 
     private final CheckoutService checkoutService;
+    private final String publicUrl;
 
-    public CheckoutSessionController(CheckoutService checkoutService) {
+    /**
+     * @param publicUrl where buyers' browsers reach JPay ({@code jpay.public-url}, e.g. http://localhost:8080).
+     *                  Needed when merchants call JPay at an internal address (http://app:8080 inside Docker),
+     *                  which a browser can't open. Blank: the address the merchant called.
+     */
+    public CheckoutSessionController(CheckoutService checkoutService,
+                                     @Value("${jpay.public-url:}") String publicUrl) {
         this.checkoutService = checkoutService;
+        this.publicUrl = publicUrl.strip().replaceAll("/+$", "");
     }
 
     @PostMapping
@@ -53,8 +63,12 @@ public class CheckoutSessionController {
         return CheckoutSessionResponse.from(session, payUrl(session));
     }
 
-    private static String payUrl(CheckoutSession session) {
-        return ServletUriComponentsBuilder.fromCurrentContextPath()
+    /** The checkout page's address, as the buyer's browser should open it. */
+    private String payUrl(CheckoutSession session) {
+        UriComponentsBuilder base = publicUrl.isEmpty()
+                ? ServletUriComponentsBuilder.fromCurrentContextPath()
+                : UriComponentsBuilder.fromUriString(publicUrl);
+        return base
                 .path("/pay/{token}")
                 .buildAndExpand(session.token())
                 .toUriString();
