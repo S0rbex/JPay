@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Overview')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('overview')}"></aside>
+    <main class="admin-main stack">
+        <div class="page-title">
+            <div>
+                <h1>Overview</h1>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

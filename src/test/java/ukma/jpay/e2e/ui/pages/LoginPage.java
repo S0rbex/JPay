@@ -2,6 +2,8 @@ package ukma.jpay.e2e.ui.pages;
 
 import com.microsoft.playwright.Page;
 
+import java.util.regex.Pattern;
+
 public class LoginPage {
 
     private final Page page;
@@ -17,12 +19,15 @@ public class LoginPage {
         return this;
     }
 
-    /** Signs in, lands on Payments like every staff member, then opens Merchants. */
+    /**
+     * Signs in and waits for the landing page: the admin panel for administrators, Payments for operators.
+     * Then opens Merchants.
+     */
     public MerchantListPage loginAs(String username, String password) {
         page.locator("input[name=username]").fill(username);
         page.locator("input[name=password]").fill(password);
         page.locator("main button[type=submit]").click();
-        page.waitForURL(baseUrl + "/payments");
+        page.waitForURL(Pattern.compile(Pattern.quote(baseUrl) + "/(admin|payments)$"));
         page.navigate(baseUrl + "/merchants");
         return new MerchantListPage(page, baseUrl);
     }

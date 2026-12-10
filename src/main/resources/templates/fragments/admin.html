@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--/*
+  The admin panel's shell (DESIGN.md 6.17). Every admin page:
+
+    <head th:replace="~{fragments/admin :: head('Merchants')}"></head>
+    <body class="admin"><div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: rail('merchants')}"></aside>
+        <main class="admin-main stack"> … </main>
+    </div></body>
+*/-->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · JPay admin'">JPay admin</title>
+    <!--/* The side bar is Ink in both themes, so the browser chrome matches it. */-->
+    <meta name="theme-color" content="#0D2B22">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/logo/jpay-favicon.svg}">
+    <link rel="apple-touch-icon" th:href="@{/img/logo/jpay-favicon.png}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<!--/* active: 'overview', 'payments', 'audit', 'merchants', 'providers' or 'users' */-->
+<aside th:fragment="rail(active)" class="rail">
+    <div class="rail-head">
+        <!--/* The dark logo has its own Ink background, the same colour as the side bar. */-->
+        <a class="rail-brand" th:href="@{/}" aria-label="JPay admin home">
+            <img th:src="@{/img/logo/jpay-horizontal-dark.svg}" alt="JPay" width="93" height="36">
+        </a>
+        <span class="rail-tag">Admin</span>
+    </div>
+
+    <nav class="rail-nav" aria-label="Admin">
+        <div class="rail-group">
+            <a th:href="@{/admin}"
+               th:classappend="${active == 'overview'} ? 'active'"
+               th:attr="aria-current=${active == 'overview'} ? 'page' : null">Overview</a>
+            <a th:href="@{/admin/payments}" th:with="stuck=${@adminNav.stuckCount()}"
+               th:classappend="${active == 'payments'} ? 'active'"
+               th:attr="aria-current=${active == 'payments'} ? 'page' : null">
+                Payments
+                <span class="rail-count" th:if="${stuck > 0}" th:text="${stuck}"
+                      th:title="${stuck} + (${stuck == 1} ? ' payment needs' : ' payments need') + ' attention'">1</span>
+                <span class="visually-hidden" th:if="${stuck > 0}"
+                      th:text="${stuck == 1} ? 'needs attention' : 'need attention'">need attention</span>
+            </a>
+            <a th:href="@{/admin/audit}"
+               th:classappend="${active == 'audit'} ? 'active'"
+               th:attr="aria-current=${active == 'audit'} ? 'page' : null">Audit log</a>
+        </div>
+        <div class="rail-group" role="group" aria-labelledby="rail-setup">
+            <span class="rail-label" id="rail-setup">Setup</span>
+            <a th:href="@{/admin/merchants}"
+               th:classappend="${active == 'merchants'} ? 'active'"
+               th:attr="aria-current=${active == 'merchants'} ? 'page' : null">Merchants</a>
+            <a th:href="@{/admin/providers}"
+               th:classappend="${active == 'providers'} ? 'active'"
+               th:attr="aria-current=${active == 'providers'} ? 'page' : null">Providers</a>
+            <a th:href="@{/admin/users}"
+               th:classappend="${active == 'users'} ? 'active'"
+               th:attr="aria-current=${active == 'users'} ? 'page' : null">Users</a>
+        </div>
+    </nav>
+
+    <div class="rail-foot">
+        <div class="rail-user">
+            <span class="rail-avatar" aria-hidden="true" th:text="${@ui.initials(#authentication.name)}">AD</span>
+            <span class="rail-user-text">
+                <span class="rail-username" sec:authentication="name">admin</span>
+                <span class="rail-role">Administrator</span>
+            </span>
+        </div>
+        <div class="rail-links">
+            <a class="rail-switch" th:href="@{/payments}">Operator view</a>
+            <a th:href="@{/password/change}">Change password</a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="rail-logout">Log out</button>
+            </form>
+        </div>
+    </div>
+</aside>
+
+<!--/* One flash message after a redirect: what was done, or why nothing was. */-->
+<th:block th:fragment="flash">
+    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
+</th:block>
+
+</body>
+</html>

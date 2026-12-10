@@ -191,6 +191,8 @@ public class SecurityConfig {
                         .requestMatchers("/pay/**").permitAll()
                         // Reachable without a session: someone with a temporary password cannot sign in yet.
                         .requestMatchers("/password/change").permitAll()
+                        // The admin panel: every page and form under /admin. Its controllers check again.
+                        .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
                         // Payments come from buyers on the checkout page. Any staff member resolves one stuck at
@@ -202,7 +204,8 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
-                        .defaultSuccessUrl("/payments", true)
+                        // Administrators land in the admin panel, operators in the payments log.
+                        .successHandler(new RoleBasedLoginSuccessHandler())
                         .failureHandler(SecurityConfig::onLoginFailure)
                         .permitAll()
                 )
