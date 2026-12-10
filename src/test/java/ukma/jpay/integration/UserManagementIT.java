@@ -102,8 +102,8 @@ class UserManagementIT {
                 .andReturn().getRequest().getSession(false);
         mockMvc.perform(get("/merchants").session(session)).andExpect(status().isOk());
 
-        mockMvc.perform(post("/users/{id}/disable", idOf(username)).with(admin()).with(csrf()))
-                .andExpect(redirectedUrl("/users"))
+        mockMvc.perform(post("/admin/users/{id}/disable", idOf(username)).with(admin()).with(csrf()))
+                .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute("message", "User disabled and signed out"));
 
         mockMvc.perform(get("/merchants").session(session)).andExpect(redirectedUrl("/login?expired"));
@@ -111,7 +111,7 @@ class UserManagementIT {
                 .andExpect(status().isUnauthorized());
         apiLogin(username, OWN_PASSWORD).andExpect(status().isUnauthorized());
 
-        mockMvc.perform(post("/users/{id}/enable", idOf(username)).with(admin()).with(csrf()))
+        mockMvc.perform(post("/admin/users/{id}/enable", idOf(username)).with(admin()).with(csrf()))
                 .andExpect(flash().attribute("message", "User enabled"));
         apiLogin(username, OWN_PASSWORD).andExpect(status().isOk());
     }
@@ -124,8 +124,8 @@ class UserManagementIT {
         String token = bearer(apiLogin(username, OWN_PASSWORD));
 
         IssuedPassword reset = (IssuedPassword) mockMvc
-                .perform(post("/users/{id}/reset-password", idOf(username)).with(admin()).with(csrf()))
-                .andExpect(redirectedUrl("/users"))
+                .perform(post("/admin/users/{id}/reset-password", idOf(username)).with(admin()).with(csrf()))
+                .andExpect(redirectedUrl("/admin/users"))
                 .andReturn().getFlashMap().get("issued");
 
         apiLogin(username, OWN_PASSWORD).andExpect(status().isUnauthorized());
@@ -138,9 +138,9 @@ class UserManagementIT {
     void adminCannotLockThemselvesOut() throws Exception {
         UUID adminId = idOf("admin");
 
-        mockMvc.perform(post("/users/{id}/disable", adminId).with(admin()).with(csrf()))
+        mockMvc.perform(post("/admin/users/{id}/disable", adminId).with(admin()).with(csrf()))
                 .andExpect(flash().attribute("error", "You cannot disable or enable your own account"));
-        mockMvc.perform(post("/users/{id}/reset-password", adminId).with(admin()).with(csrf()))
+        mockMvc.perform(post("/admin/users/{id}/reset-password", adminId).with(admin()).with(csrf()))
                 .andExpect(flash().attribute("error", "Use \"Change password\" for your own account"));
 
         assertThat(users.findByUsername("admin").orElseThrow().isEnabled()).isTrue();
@@ -151,11 +151,11 @@ class UserManagementIT {
         String username = uniqueName("dup");
         createUser(username, Role.ROLE_OPERATOR);
 
-        mockMvc.perform(post("/users").with(admin()).with(csrf())
+        mockMvc.perform(post("/admin/users").with(admin()).with(csrf())
                         .param("username", username.toUpperCase()).param("role", "ROLE_OPERATOR"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("userForm", "username"));
-        mockMvc.perform(post("/users").with(admin()).with(csrf())
+        mockMvc.perform(post("/admin/users").with(admin()).with(csrf())
                         .param("username", "Bad Name!").param("role", "ROLE_OPERATOR"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("userForm", "username"));
@@ -221,7 +221,7 @@ class UserManagementIT {
         apiLogin(stored, OWN_PASSWORD).andExpect(status().isOk());
 
         // A disabled administrator gets back in with --reset.
-        mockMvc.perform(post("/users/{id}/disable", idOf(stored)).with(admin()).with(csrf()))
+        mockMvc.perform(post("/admin/users/{id}/disable", idOf(stored)).with(admin()).with(csrf()))
                 .andExpect(flash().attribute("message", "User disabled and signed out"));
         apiLogin(stored, OWN_PASSWORD).andExpect(status().isUnauthorized());
         accounts.setAdminPassword(stored, "a-brand-new-password");
@@ -248,7 +248,7 @@ class UserManagementIT {
     void nonAdminsCannotCreateUsers() throws Exception {
         String username = uniqueName("sneaky");
 
-        mockMvc.perform(post("/users").with(user("operator").roles("OPERATOR")).with(csrf())
+        mockMvc.perform(post("/admin/users").with(user("operator").roles("OPERATOR")).with(csrf())
                         .param("username", username).param("role", "ROLE_ADMIN"))
                 .andExpect(status().isForbidden());
 
@@ -256,9 +256,9 @@ class UserManagementIT {
     }
 
     private IssuedPassword createUser(String username, Role role) throws Exception {
-        return (IssuedPassword) mockMvc.perform(post("/users").with(admin()).with(csrf())
+        return (IssuedPassword) mockMvc.perform(post("/admin/users").with(admin()).with(csrf())
                         .param("username", username).param("role", role.name()))
-                .andExpect(redirectedUrl("/users"))
+                .andExpect(redirectedUrl("/admin/users"))
                 .andReturn().getFlashMap().get("issued");
     }
 

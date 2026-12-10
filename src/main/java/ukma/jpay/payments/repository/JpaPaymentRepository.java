@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.persistence.PaymentEntity;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,8 @@ public interface JpaPaymentRepository extends JpaRepository<PaymentEntity, UUID>
     boolean existsByMerchantId(UUID merchantId);
 
     boolean existsByProviderId(String providerId);
+
+    long countByStatusAndCreatedAtBefore(TransactionStatus status, Instant cutoff);
 
     @Query("""
             select distinct p from PaymentEntity p

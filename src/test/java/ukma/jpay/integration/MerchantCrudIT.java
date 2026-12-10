@@ -139,7 +139,7 @@ class MerchantCrudIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("No Providers", email, "USD").replace("[\"\"]", "[]")))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/merchants").with(user("admin").roles("ADMIN")).with(csrf())
+        mockMvc.perform(post("/admin/merchants").with(user("admin").roles("ADMIN")).with(csrf())
                         .param("name", "Stripe Only").param("contactEmail", email)
                         .param("defaultCurrency", "UAH").param("providerIds", "stripe"))
                 .andExpect(status().isOk())

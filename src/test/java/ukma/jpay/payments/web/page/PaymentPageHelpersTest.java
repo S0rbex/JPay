@@ -2,7 +2,7 @@ package ukma.jpay.payments.web.page;
 
 import org.junit.jupiter.api.Test;
 import ukma.jpay.payments.domain.TransactionStatus;
-import ukma.jpay.payments.web.page.PaymentPageController.TrackStep;
+import ukma.jpay.payments.web.page.PaymentLog.TrackStep;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -33,13 +33,25 @@ class PaymentPageHelpersTest {
     }
 
     @Test
+    void ordinalSaysFirstSecondThird() {
+        assertThat(ui.ordinal(1)).isEqualTo("1st");
+        assertThat(ui.ordinal(2)).isEqualTo("2nd");
+        assertThat(ui.ordinal(3)).isEqualTo("3rd");
+        assertThat(ui.ordinal(4)).isEqualTo("4th");
+        assertThat(ui.ordinal(11)).isEqualTo("11th");
+        assertThat(ui.ordinal(12)).isEqualTo("12th");
+        assertThat(ui.ordinal(22)).isEqualTo("22nd");
+        assertThat(ui.ordinal(113)).isEqualTo("113th");
+    }
+
+    @Test
     void shortIdIsFirstEightCharacters() {
         assertThat(ui.shortId(UUID.fromString("3f2a9c1e-0000-0000-0000-000000000000"))).isEqualTo("3f2a9c1e");
     }
 
     @Test
     void processingTrackShowsWhatComesNext() {
-        assertThat(PaymentPageController.track(TransactionStatus.PROCESSING))
+        assertThat(PaymentLog.track(TransactionStatus.PROCESSING))
                 .extracting(TrackStep::label, TrackStep::state)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("Initiated", "done"),
@@ -49,7 +61,7 @@ class PaymentPageHelpersTest {
 
     @Test
     void failedTrackEndsAtFailed() {
-        assertThat(PaymentPageController.track(TransactionStatus.FAILED))
+        assertThat(PaymentLog.track(TransactionStatus.FAILED))
                 .last()
                 .isEqualTo(new TrackStep("Failed", "current"));
     }

@@ -1,194 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('payments')}"></header>
-<main class="container stack payment-page"
-      th:with="status=${payment.status.name()}, statusKey=${#strings.toLowerCase(payment.status.name())}">
+<main class="container stack payment-page">
     <a class="back-link" th:href="@{/payments}">Payments</a>
 
     <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
     <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
-    <!--/* Hero: the money first, then whose it is. */-->
-    <section class="payment-hero" aria-labelledby="payment-amount">
-        <div class="payment-headline">
-            <h1 id="payment-amount" class="payment-amount">
-                <span class="payment-amount-value" th:text="${@ui.amount(payment.amount)}">1 250.00</span>
-                <span class="payment-amount-code" th:text="${payment.currency}">UAH</span>
-            </h1>
-            <span th:replace="~{fragments/ui :: status(${status})}"></span>
-        </div>
-        <p class="payment-meta">
-            <th:block th:if="${details.merchant != null}">For <strong th:text="${details.merchant.name}">Kyiv Coffee Roasters</strong></th:block><th:block
-                th:unless="${details.merchant != null}">Not linked to a merchant</th:block><th:block
-                th:if="${payment.merchantReference}">, order <strong th:text="${payment.merchantReference}">order-1042</strong></th:block><th:block
-                th:if="${checkout != null and checkout.description != null}">: <th:block th:text="${checkout.description}">500 chips (Stack)</th:block></th:block>.
-            Created <time th:with="iso=${@ui.isoTime(payment.createdAt)}" th:datetime="${iso}" th:title="${iso}"
-                          th:text="${@ui.time(payment.createdAt)}">2026-12-05 14:32</time>.
-        </p>
-        <p class="payment-id">
-            <span>Payment ID</span>
-            <span class="id-value" th:title="${payment.id}" th:text="${@ui.shortId(payment.id)}">3f2a9c1e</span>
-            <button type="button" class="btn btn-ghost btn-sm" th:attr="data-copy=${payment.id}">Copy full ID</button>
-        </p>
-    </section>
+    <section th:replace="~{payments/parts :: hero}"></section>
 
-    <!--/* Status: the track, one sentence on what happens now, then the one action that fits the status:
-            resolving a payment stuck at its provider (any staff), or a refund (admins). */-->
+    <!--/* Status: the track, one sentence on what happens now, and the one action staff have: resolving a payment
+            stuck at its provider. Refunds and corrections are in the admin panel. */-->
     <section class="card payment-section" aria-labelledby="status-title">
         <h2 id="status-title">Status</h2>
-        <ol class="track" th:classappend="'track-' + ${statusKey}">
-            <li th:each="step : ${track}" class="track-step" th:classappend="'is-' + ${step.state}"
-                th:attr="aria-current=${step.state == 'current'} ? 'step' : null">
-                <span class="track-dot" aria-hidden="true"></span>
-                <span class="track-label" th:text="${step.label}">Processing</span>
-            </li>
-        </ol>
-
-        <p class="next-step" th:switch="${status}">
-            <th:block th:case="'INITIATED'">
-                <th:block th:if="${checkout == null}">JPay hasn't handed this payment to
-                    <strong th:text="${providerName}">LiqPay</strong> yet.</th:block>
-                <th:block th:if="${checkout != null and checkoutExpired}">The buyer didn't pay before the checkout
-                    link expired at <th:block th:text="${@ui.time(checkout.expiresAt)}">15:32</th:block>.
-                    Nothing was charged.</th:block>
-                <th:block th:if="${checkout != null and !checkoutExpired}">Waiting for the buyer to pay on the
-                    checkout page. The link works until
-                    <th:block th:text="${@ui.time(checkout.expiresAt)}">15:32</th:block>.<th:block
-                        th:if="${checkout.lastError}"> Their last card didn't go through:
-                        <strong th:text="${checkout.lastError}">Your card was declined.</strong></th:block></th:block>
-            </th:block>
-            <th:block th:case="'PROCESSING'"><th:block th:unless="${stuck}"><strong th:text="${providerName}">LiqPay</strong>
-                has the payment. It stays processing until the provider reports whether the money went
-                through.</th:block><th:block th:if="${stuck}"><strong th:text="${providerName}">LiqPay</strong>
-                has had the payment for <strong th:text="${waited}">2 h 14 min</strong>. Providers usually answer
-                within <th:block th:text="${stuckAfter}">30 min</th:block>, so its notification has probably been
-                lost.</th:block></th:block>
-            <th:block th:case="'SUCCEEDED'"><strong th:text="${providerName}">LiqPay</strong> confirmed the payment.
-                The money can still be refunded.</th:block>
-            <th:block th:case="'FAILED'"><strong th:text="${providerName}">LiqPay</strong> declined the payment.
-                Failed is final.</th:block>
-            <th:block th:case="'REFUNDED'">The money went back to the buyer. Refunded is final.</th:block>
-        </p>
-
-        <!--/* Any staff member: record what the provider said when its notification never came. Two submit
-                buttons, one per answer; the note is required for both. */-->
-        <form class="resolve-panel" th:if="${status == 'PROCESSING'}" th:classappend="${stuck} ? 'is-stuck'"
-              th:action="@{/payments/{id}/resolve(id=${payment.id})}" method="post" aria-labelledby="resolve-title">
-            <div class="resolve-panel-text">
-                <h3 id="resolve-title">Resolve by hand</h3>
-                <p>Find the payment in <th:block th:text="${providerName}">LiqPay</th:block>'s dashboard or ask its
-                    support, then record their answer. JPay treats it like the provider's own notification: the
-                    merchant is told, and the answer is final.</p>
-            </div>
-            <div class="field">
-                <label for="resolve-note">How do you know?</label>
-                <input class="input" id="resolve-note" name="note" type="text" required maxlength="150"
-                       autocomplete="off" placeholder="Support ticket 4411: paid on their side">
-                <span class="hint">Kept on the payment and in the audit log, with your name.</span>
-            </div>
-            <div class="resolve-actions">
-                <button type="submit" name="outcome" value="SUCCEEDED" class="btn btn-secondary"
-                        data-confirm="Mark this payment as paid? The merchant is told the money went through.">
-                    <th:block th:text="${providerName}">LiqPay</th:block> confirmed it's paid</button>
-                <button type="submit" name="outcome" value="FAILED" class="btn btn-danger-outline"
-                        data-confirm="Mark this payment as failed? The merchant is told it didn't go through.">
-                    <th:block th:text="${providerName}">LiqPay</th:block> says it failed</button>
-            </div>
-        </form>
-
-        <form class="refund-panel" sec:authorize="hasRole('ADMIN')" th:if="${status == 'SUCCEEDED'}"
-              th:action="@{/payments/{id}/refund(id=${payment.id})}" method="post" aria-labelledby="refund-title"
-              th:with="refundAmount=${@ui.amount(payment.amount) + ' ' + payment.currency}"
-              th:attr="data-confirm='Refund ' + ${refundAmount} + ' to the buyer? This can\'t be undone.'">
-            <div class="refund-panel-text">
-                <h3 id="refund-title">Refund</h3>
-                <p>Gives the whole amount back to the buyer's card through
-                    <strong th:text="${providerName}">LiqPay</strong>. This can't be undone.</p>
-            </div>
-            <button type="submit" class="btn btn-danger-outline"
-                    th:text="'Refund ' + ${refundAmount}">Refund 1 250.00 UAH</button>
-        </form>
+        <th:block th:replace="~{payments/parts :: statusTrack}"></th:block>
+        <form th:replace="~{payments/parts :: resolvePanel}"></form>
     </section>
 
-    <!--/* Buyer: who paid and with which card. Only the card's last four digits are ever stored. */-->
-    <section class="card payment-section" aria-labelledby="buyer-title">
-        <h2 id="buyer-title">Buyer</h2>
-        <dl class="facts" th:if="${checkout != null and checkout.card != null}">
-            <div>
-                <dt>Email</dt>
-                <dd th:text="${checkout.customerEmail}">buyer@example.com</dd>
-            </div>
-            <div>
-                <dt>Card</dt>
-                <dd><span th:text="${checkout.card.label}">Visa •••• 4242</span>
-                    <span class="muted" th:text="'expires ' + ${checkout.card.expiry}">expires 12/28</span></dd>
-            </div>
-            <div>
-                <dt>Name on card</dt>
-                <dd th:text="${checkout.card.holderName}">Olena Shevchenko</dd>
-            </div>
-            <div th:if="${checkout.completedAt}">
-                <dt>Paid on the checkout page</dt>
-                <dd><time th:with="iso=${@ui.isoTime(checkout.completedAt)}" th:datetime="${iso}"
-                          th:text="${@ui.time(checkout.completedAt)}">2026-12-05 14:40</time></dd>
-            </div>
-        </dl>
-        <p class="section-note" th:if="${checkout != null and checkout.card == null}">
-            The buyer hasn't entered a card yet.</p>
-        <p class="section-note" th:if="${checkout == null}">
-            Created through the API, not on the checkout page, so JPay has no buyer or card details.</p>
-    </section>
+    <section th:replace="~{payments/parts :: buyer}"></section>
 
     <div class="payment-columns">
-        <!--/* Route: why this provider. Same rule as the login illustration, with this payment's real data. */-->
-        <section class="card payment-section" aria-labelledby="route-title">
-            <h2 id="route-title">Route</h2>
-            <ol class="route-steps" th:with="failedOver=${#lists.contains(route.![state], 'down')}">
-                <li th:each="step : ${route}" class="route-step" th:classappend="'is-' + ${step.state}">
-                    <span th:replace="~{fragments/ui :: providerMark(${step.id}, ${step.name})}"></span>
-                    <span class="route-step-text">
-                        <span class="route-step-name" th:text="${step.name}">LiqPay</span>
-                        <span class="route-step-why" th:switch="${step.state}">
-                            <th:block th:case="'skipped'" th:text="'Skipped: doesn\'t accept ' + ${payment.currency}">Skipped: doesn't accept UAH</th:block>
-                            <th:block th:case="'down'">Tried first, didn't answer</th:block>
-                            <th:block th:case="'chosen'" th:text="(${failedOver} ? 'Chosen: next to accept ' : 'Chosen: first to accept ') + ${payment.currency}">Chosen: first to accept UAH</th:block>
-                            <th:block th:case="'unfit'" th:text="'Doesn\'t accept ' + ${payment.currency}">Doesn't accept EUR</th:block>
-                            <th:block th:case="*">Not needed</th:block>
-                        </span>
-                    </span>
-                    <span class="route-step-coins">
-                        <span class="coin" th:each="code : ${step.currencies}" th:title="${code}"
-                              th:classappend="${code == payment.currency} ? 'is-match'"
-                              th:text="${@ui.currencySymbol(code) ?: code.substring(0, 1)}">₴</span>
-                    </span>
-                </li>
-            </ol>
-            <p class="section-note">JPay tries the merchant's providers in priority order and sends the payment
-                to the first one that accepts its currency. If that one doesn't answer, it tries the next.</p>
-        </section>
-
-        <section class="card payment-section" aria-labelledby="attempts-title">
-            <h2 id="attempts-title">Attempts</h2>
-            <ol class="attempts" th:unless="${#lists.isEmpty(details.attempts)}">
-                <li th:each="attempt : ${details.attempts}" class="attempt">
-                    <span class="attempt-number" th:text="'#' + ${attempt.attemptNumber}">#1</span>
-                    <span class="attempt-text">
-                        <span class="attempt-provider" th:text="${attempt.provider?.name ?: '—'}">LiqPay</span>
-                        <span class="attempt-card" th:if="${attempt.card}" th:text="${attempt.card}">Visa •••• 4242</span>
-                        <span class="attempt-detail" th:if="${attempt.detail}" th:text="${attempt.detail}">Your card was declined.</span>
-                    </span>
-                    <span th:replace="~{fragments/ui :: status(${attempt.result})}"></span>
-                    <time class="attempt-time" th:with="iso=${@ui.isoTime(attempt.createdAt)}" th:datetime="${iso}"
-                          th:text="${@ui.time(attempt.createdAt)}">2026-12-05 14:32</time>
-                </li>
-            </ol>
-            <p class="section-note" th:if="${#lists.isEmpty(details.attempts)}">
-                No attempts yet. Each card the buyer tries on the checkout page is recorded here, with the
-                provider's answer.
-            </p>
-        </section>
+        <section th:replace="~{payments/parts :: route}"></section>
+        <section th:replace="~{payments/parts :: attempts}"></section>
     </div>
 </main>
 <script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>

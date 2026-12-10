@@ -145,24 +145,29 @@ class RoleAccessIT {
     @Test
     void webPagesFollowTheSameRoles() throws Exception {
         mockMvc.perform(get("/merchants").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
-        mockMvc.perform(get("/merchants/new").with(user("operator").roles("OPERATOR")))
+        mockMvc.perform(get("/admin/merchants/new").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/merchants/new").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mockMvc.perform(get("/payments").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
         mockMvc.perform(get("/payments/{id}", paymentId).with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk());
         // Payments come from buyers on the checkout page: nobody creates them in the web UI, only admins refund.
         mockMvc.perform(get("/payments/new").with(user("admin").roles("ADMIN"))).andExpect(status().is4xxClientError());
-        mockMvc.perform(post("/payments/{id}/refund", paymentId).with(user("operator").roles("OPERATOR"))
+        mockMvc.perform(post("/admin/payments/{id}/refund", paymentId).with(user("operator").roles("OPERATOR"))
                         .with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/payments/{id}/refund", paymentId).with(user("admin").roles("ADMIN")).with(csrf()))
+        mockMvc.perform(post("/admin/payments/{id}/refund", paymentId).with(user("admin").roles("ADMIN"))
+                        .with(csrf()))
                 .andExpect(status().is3xxRedirection());
-        mockMvc.perform(post("/merchants/{id}/api-key", merchantId).with(user("operator").roles("OPERATOR"))
+        mockMvc.perform(post("/admin/merchants/{id}/api-key", merchantId).with(user("operator").roles("OPERATOR"))
                         .with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/pay/{token}", "cs_unknown")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users").with(user("operator").roles("OPERATOR"))).andExpect(status().isForbidden());
-        mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/users").with(user("operator").roles("OPERATOR")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        // User management lives in the admin panel only.
+        mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request, String bearer) throws Exception {

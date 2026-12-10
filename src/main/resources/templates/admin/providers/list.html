@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Providers')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('providers')}"></aside>
+    <main class="admin-main stack">
+        <div class="page-title">
+            <div>
+                <h1>Providers</h1>
+                <p>JPay tries each merchant's providers in this order and sends a payment to the first one that
+                    accepts its currency. Providers are built into JPay, so new ones are added in code, not here.</p>
+            </div>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: flash}"></th:block>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table table-providers">
+                    <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Provider</th>
+                        <th scope="col">Accepts</th>
+                        <th scope="col" class="num">Merchants</th>
+                        <th scope="col" class="num">Payments</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="provider, iter : ${providers}"
+                        th:with="isConnected=${connected.contains(provider.id)}, accepts=${currencies.get(provider.id)}"
+                        th:classappend="${!isConnected} ? 'is-unconnected'">
+                        <td>
+                            <span class="order-place" th:text="${@ui.ordinal(iter.count)}">1st</span>
+                            <span class="order-priority" th:text="'Priority ' + ${provider.priority}">Priority 1</span>
+                        </td>
+                        <td>
+                            <div class="provider-cell">
+                                <span th:replace="~{fragments/ui :: providerMark(${provider.id}, ${provider.name})}"></span>
+                                <span class="merchant-text">
+                                    <span class="name" th:text="${provider.name}">Stripe</span>
+                                    <span class="email" th:text="${provider.id}">stripe</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="chips" th:if="${isConnected}">
+                                <th:block th:each="code : ${accepts}">
+                                    <span th:replace="~{fragments/ui :: currency(${code})}"></span>
+                                </th:block>
+                            </span>
+                            <span class="muted" th:unless="${isConnected}">Nothing: JPay has no code for it, so it never gets payments</span>
+                        </td>
+                        <td class="num" th:text="${merchantCounts.get(provider.id)}">2</td>
+                        <td class="num" th:text="${paymentCounts.getOrDefault(provider.id, 0L)}">14</td>
+                        <td>
+                            <div class="actions row-actions">
+                                <a class="btn btn-secondary btn-sm"
+                                   th:href="@{/admin/providers/{id}/edit(id=${provider.id})}"
+                                   th:aria-label="'Edit ' + ${provider.name}">Edit</a>
+                                <form th:unless="${isConnected}"
+                                      th:action="@{/admin/providers/{id}/delete(id=${provider.id})}" method="post"
+                                      th:attr="data-confirm='Delete ' + ${provider.name} + '? JPay has no code for it, so nothing routes through it.'">
+                                    <button type="submit" class="btn btn-danger-outline btn-sm"
+                                            th:aria-label="'Delete ' + ${provider.name}">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">Lower priority numbers go first. Two providers with the same number go in
+                order of their ids.</div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import ukma.jpay.payments.domain.Merchant;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,16 @@ public class MerchantForm {
 
     @NotEmpty(message = "Choose at least one provider.")
     private List<String> providerIds = new ArrayList<>();
+
+    /** The form filled in with what the merchant has now, for changing it. */
+    public static MerchantForm from(Merchant merchant) {
+        MerchantForm form = new MerchantForm();
+        form.setName(merchant.name());
+        form.setContactEmail(merchant.contactEmail());
+        form.setDefaultCurrency(merchant.defaultCurrency());
+        form.setProviderIds(new ArrayList<>(merchant.providerIds()));
+        return form;
+    }
 
     public String getName() {
         return name;

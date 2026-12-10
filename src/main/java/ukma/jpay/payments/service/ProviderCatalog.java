@@ -1,9 +1,8 @@
-package ukma.jpay.payments.web.page;
+package ukma.jpay.payments.service;
 
 import org.springframework.stereotype.Component;
 import ukma.jpay.payments.domain.PaymentProvider;
 import ukma.jpay.payments.provider.PaymentProviderClient;
-import ukma.jpay.payments.service.ProviderService;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,30 +16,30 @@ import java.util.TreeSet;
  * each one accepts. Shared by the merchant and payment pages so both describe routing the same way.
  */
 @Component
-class ProviderCatalog {
+public class ProviderCatalog {
 
     private final ProviderService providerService;
     private final List<PaymentProviderClient> providerClients;
 
-    ProviderCatalog(ProviderService providerService, List<PaymentProviderClient> providerClients) {
+    public ProviderCatalog(ProviderService providerService, List<PaymentProviderClient> providerClients) {
         this.providerService = providerService;
         this.providerClients = List.copyOf(providerClients);
     }
 
     /** All providers in routing order (priority, then id). */
-    List<PaymentProvider> providers() {
+    public List<PaymentProvider> providers() {
         return providerService.list();
     }
 
     /** providerId → display name, e.g. liqpay → LiqPay. */
-    Map<String, String> names() {
+    public Map<String, String> names() {
         Map<String, String> names = new TreeMap<>();
         providers().forEach(provider -> names.put(provider.id(), provider.name()));
         return names;
     }
 
     /** Sorted currencies the provider accepts, e.g. stripe → [EUR, USD]; empty when unknown. */
-    List<String> currenciesOf(String providerId) {
+    public List<String> currenciesOf(String providerId) {
         TreeSet<String> currencies = new TreeSet<>();
         providerClients.stream()
                 .filter(client -> client.providerId().equals(providerId))
@@ -49,7 +48,7 @@ class ProviderCatalog {
     }
 
     /** providerId → sorted currencies it accepts. */
-    Map<String, List<String>> currenciesByProvider() {
+    public Map<String, List<String>> currenciesByProvider() {
         Map<String, List<String>> result = new TreeMap<>();
         providers().forEach(provider -> result.put(provider.id(), currenciesOf(provider.id())));
         return result;
@@ -59,7 +58,7 @@ class ProviderCatalog {
      * Every currency at least one provider accepts, sorted by code, each mapped to the names
      * of the providers that accept it (e.g. UAH → [LiqPay]).
      */
-    Map<String, List<String>> currencyOptions() {
+    public Map<String, List<String>> currencyOptions() {
         Map<String, List<String>> options = new TreeMap<>();
         for (PaymentProvider provider : providers()) {
             for (String currency : currenciesOf(provider.id())) {
@@ -73,7 +72,7 @@ class ProviderCatalog {
     }
 
     /** The given provider ids as providers, in routing order; unknown ids are dropped. */
-    List<PaymentProvider> inRoutingOrder(Collection<String> providerIds) {
+    public List<PaymentProvider> inRoutingOrder(Collection<String> providerIds) {
         return providers().stream()
                 .filter(provider -> providerIds.contains(provider.id()))
                 .toList();

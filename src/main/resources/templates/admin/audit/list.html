@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Audit log')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('audit')}"></aside>
+    <main class="admin-main stack">
+        <div class="page-title">
+            <div>
+                <h1>Audit log</h1>
+                <p>Every change made in JPay: who made it, what it was given and how it ended.
+                    <th:block th:text="'Records older than ' + ${retention} + ' are deleted every night.'">Records
+                        older than 30 days are deleted every night.</th:block></p>
+            </div>
+        </div>
+
+        <!--/* Filters are links in the address bar, so a filtered view can be bookmarked. */-->
+        <form class="audit-filters" th:action="@{/admin/audit}" method="get">
+            <div class="field">
+                <label for="audit-action">What</label>
+                <select class="input" id="audit-action" name="action" data-autosubmit>
+                    <option value="">All actions</option>
+                    <option th:each="entry : ${actions}" th:value="${entry.key}" th:text="${entry.value}"
+                            th:selected="${filter.action == entry.key}">Refunded a payment</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="audit-user">Who</label>
+                <select class="input" id="audit-user" name="user" data-autosubmit>
+                    <option value="">Everyone</option>
+                    <option th:each="name : ${usernames}" th:value="${name}" th:text="${name}"
+                            th:selected="${filter.username == name}">admin</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="audit-outcome">Outcome</label>
+                <select class="input" id="audit-outcome" name="outcome" data-autosubmit>
+                    <option value="">Done or failed</option>
+                    <option value="failed" th:selected="${outcome == 'failed'}">Failed only</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary js-hide">Show</button>
+            <a class="audit-reset" th:href="@{/admin/audit}" th:unless="${filter.isEmpty()}">Show all records</a>
+        </form>
+
+        <div class="card" th:unless="${entries.isEmpty()}">
+            <div class="table-wrap">
+                <table class="table table-audit">
+                    <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Who</th>
+                        <th scope="col">What</th>
+                        <th scope="col">Details</th>
+                        <th scope="col">Outcome</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${entries}" th:classappend="${entry.failed} ? 'is-failed'">
+                        <td class="time">
+                            <time th:with="iso=${@ui.isoTime(entry.occurredAt)}" th:datetime="${iso}" th:title="${iso}"
+                                  th:text="${@ui.time(entry.occurredAt)}">2026-12-10 14:02</time>
+                        </td>
+                        <td>
+                            <span class="muted" th:if="${entry.username == 'anonymous'}" title="anonymous">No account</span>
+                            <span th:unless="${entry.username == 'anonymous'}" th:text="${entry.username}">admin</span>
+                        </td>
+                        <td>
+                            <span class="audit-what" th:text="${entry.label}">Refunded a payment</span>
+                            <span class="audit-code" th:text="${entry.action}">PAYMENT_REFUND</span>
+                        </td>
+                        <td class="audit-details">
+                            <span class="muted" th:if="${entry.arguments == null and entry.result == null and entry.failure == null}">Not recorded</span>
+                            <details th:unless="${entry.arguments == null and entry.result == null and entry.failure == null}">
+                                <summary th:text="${entry.arguments != null}
+                                        ? ${#strings.abbreviate(entry.arguments, 90)}
+                                        : 'Show what it returned'">paymentId=3f2a9c1e…</summary>
+                                <dl class="audit-raw">
+                                    <th:block th:if="${entry.arguments}">
+                                        <dt>Given</dt>
+                                        <dd class="mono" th:text="${entry.arguments}">paymentId=…</dd>
+                                    </th:block>
+                                    <th:block th:if="${entry.result}">
+                                        <dt>Returned</dt>
+                                        <dd class="mono" th:text="${entry.result}">{…}</dd>
+                                    </th:block>
+                                    <th:block th:if="${entry.failure}">
+                                        <dt>Failed with</dt>
+                                        <dd class="mono" th:text="${entry.failure}">…</dd>
+                                    </th:block>
+                                </dl>
+                            </details>
+                        </td>
+                        <td>
+                            <span class="pill pill-succeeded" th:unless="${entry.failed}">DONE</span>
+                            <span class="pill pill-failed" th:if="${entry.failed}">FAILED</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer pager">
+                <span th:text="'Records ' + ${entries.number * entries.size + 1} + '–' + ${entries.number * entries.size + entries.numberOfElements} + ' of ' + ${entries.totalElements}">Records 1–50 of 312</span>
+                <span class="actions">
+                    <a class="btn btn-secondary btn-sm" th:if="${entries.hasPrevious()}"
+                       th:href="@{/admin/audit(action=${filter.action}, user=${filter.username}, outcome=${outcome}, page=${entries.number - 1})}">Newer</a>
+                    <a class="btn btn-secondary btn-sm" th:if="${entries.hasNext()}"
+                       th:href="@{/admin/audit(action=${filter.action}, user=${filter.username}, outcome=${outcome}, page=${entries.number + 1})}">Older</a>
+                </span>
+            </div>
+        </div>
+
+        <div class="card empty empty-filter" th:if="${entries.isEmpty()}">
+            <th:block th:unless="${filter.isEmpty()}">
+                <h2>No records match these filters.</h2>
+                <p>Try another action or person, or look at every record.</p>
+                <a class="btn btn-secondary" th:href="@{/admin/audit}">Show all records</a>
+            </th:block>
+            <th:block th:if="${filter.isEmpty()}">
+                <h2>No records yet</h2>
+                <p>Changes to payments, merchants, providers and staff appear here as soon as someone makes them.</p>
+            </th:block>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/filters.js}" src="/js/filters.js" defer></script>
+</body>
+</html>

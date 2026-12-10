@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Merchants')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('merchants')}"></aside>
+    <main class="admin-main stack">
+        <div class="page-title">
+            <div th:with="currencies=${#sets.toSet(merchants.![defaultCurrency])}">
+                <h1>Merchants</h1>
+                <p th:if="${#lists.isEmpty(merchants)}">Businesses whose payments JPay routes to providers.</p>
+                <p class="summary" th:unless="${#lists.isEmpty(merchants)}">
+                    <strong th:text="${#lists.size(merchants)} + (${#lists.size(merchants)} == 1 ? ' merchant routes' : ' merchants route')">3 merchants route</strong>
+                    <span>payments through</span>
+                    <th:block th:each="provider, iter : ${routedProviders}">
+                        <span th:replace="~{fragments/ui :: providerBadge(${provider.id}, ${provider.name})}"></span>
+                        <span th:if="${iter.count == iter.size - 1}">and</span>
+                    </th:block>
+                    <span>in</span>
+                    <span class="coins">
+                        <span class="coin" th:each="code : ${currencies}" th:title="${code}"
+                              th:text="${@ui.currencySymbol(code) ?: code.substring(0, 1)}">₴</span>
+                    </span>
+                </p>
+            </div>
+            <a class="btn" th:href="@{/admin/merchants/new}">New merchant</a>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: flash}"></th:block>
+
+        <!--/* A new secret key is shown once: JPay keeps only its SHA-256 fingerprint. */-->
+        <section class="card key-reveal" th:if="${apiKey}" aria-labelledby="key-title">
+            <h2 id="key-title" th:text="'Secret API key for ' + ${apiKeyMerchant}">Secret API key for Vyshnia Casino</h2>
+            <p>Copy it now. JPay keeps only a fingerprint of it, so it can't be shown again. The merchant's server
+                sends it in the <code>Authorization: Bearer</code> header to open checkouts.</p>
+            <div class="key-row">
+                <code class="secret" th:text="${apiKey}">jpay_sk_…</code>
+                <button type="button" class="btn btn-secondary btn-sm" th:attr="data-copy=${apiKey}">Copy key</button>
+            </div>
+            <p class="hint">For the demo casino, put it in <code>CASINO_JPAY_API_KEY</code> in <code>.env</code> and
+                restart the casino.</p>
+        </section>
+
+        <div class="card" th:unless="${#lists.isEmpty(merchants)}">
+            <div class="table-wrap">
+                <table class="table table-admin-merchants">
+                    <thead>
+                    <tr>
+                        <th scope="col">Merchant</th>
+                        <th scope="col">Currency</th>
+                        <th scope="col">Providers</th>
+                        <th scope="col" class="num">Payments</th>
+                        <th scope="col">API key</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="merchant : ${merchants}"
+                        th:with="prefix=${apiKeyPrefixes.get(merchant.id)}, payments=${paymentCounts.getOrDefault(merchant.id, 0L)}">
+                        <td>
+                            <div class="merchant">
+                                <span th:replace="~{fragments/ui :: avatar(${merchant.name})}"></span>
+                                <div class="merchant-text">
+                                    <span class="name" th:text="${merchant.name}">Kyiv Coffee Roasters</span>
+                                    <span class="email" th:text="${merchant.contactEmail}">billing@kyivcoffee.ua</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span th:replace="~{fragments/ui :: currency(${merchant.defaultCurrency})}"></span>
+                        </td>
+                        <td>
+                            <span class="chips">
+                                <th:block th:each="providerId : ${merchant.providerIds}">
+                                    <span th:replace="~{fragments/ui :: providerBadge(${providerId}, ${providerNames.get(providerId) ?: providerId})}"></span>
+                                </th:block>
+                            </span>
+                        </td>
+                        <td class="num">
+                            <a th:href="@{/admin/payments(merchant=${merchant.id})}" th:if="${payments > 0}"
+                               th:text="${payments}" th:title="'Payments to ' + ${merchant.name}">12</a>
+                            <span class="muted" th:unless="${payments > 0}">0</span>
+                        </td>
+                        <td>
+                            <form class="key-cell" th:action="@{/admin/merchants/{id}/api-key(id=${merchant.id})}" method="post"
+                                  th:attr="data-confirm=${prefix != null} ? 'Create a new key for ' + ${merchant.name} + '? The old one stops working right away.' : null">
+                                <span class="key-prefix" th:if="${prefix}" th:text="${prefix} + '…'">jpay_sk_Ab3x…</span>
+                                <span class="muted" th:unless="${prefix}">None</span>
+                                <button type="submit" class="btn btn-ghost btn-sm"
+                                        th:text="${prefix != null} ? 'New key' : 'Create key'">New key</button>
+                            </form>
+                        </td>
+                        <td>
+                            <div class="actions row-actions">
+                                <a class="btn btn-secondary btn-sm"
+                                   th:href="@{/admin/merchants/{id}/edit(id=${merchant.id})}"
+                                   th:aria-label="'Edit ' + ${merchant.name}">Edit</a>
+                                <form th:if="${payments == 0}" th:action="@{/admin/merchants/{id}/delete(id=${merchant.id})}"
+                                      method="post"
+                                      th:attr="data-confirm='Delete ' + ${merchant.name} + '? Its API key stops working right away.'">
+                                    <button type="submit" class="btn btn-danger-outline btn-sm"
+                                            th:aria-label="'Delete ' + ${merchant.name}">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <th:block th:text="${#lists.size(merchants)} + (${#lists.size(merchants)} == 1 ? ' merchant' : ' merchants')">3 merchants</th:block>.
+                A merchant with payments can't be deleted: payments keep a record of who they were for.
+            </div>
+        </div>
+
+        <div class="card empty" th:if="${#lists.isEmpty(merchants)}">
+            <picture>
+                <source th:srcset="@{/img/logo/jpay-icon-dark.svg}" media="(prefers-color-scheme: dark)">
+                <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
+            </picture>
+            <h2>Add your first merchant</h2>
+            <p>Pick which providers can take its payments, and JPay starts routing them.</p>
+            <a class="btn" th:href="@{/admin/merchants/new}">New merchant</a>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
+</body>
+</html>

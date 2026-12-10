@@ -68,6 +68,18 @@
     --st-failed: #A8261F;     --st-failed-bg: #FCEBEA;
     --st-refunded: #8A4B00;   --st-refunded-bg: #FDF1E1;
 
+    /* Admin panel side bar (DESIGN.md 6.17): Ink in both themes, colours from the dark theme. */
+    --rail-bg: #0D2B22;
+    --rail-hover: #133A2F;
+    --rail-active: #184437;
+    --rail-text: #EAF5F0;
+    --rail-link: #C3D3CC;
+    --rail-muted: #9DB7AC;
+    --rail-border: #2C5A4B;
+    --rail-accent: #8CA0FF;
+    --rail-switch: #2FD39A;
+    --rail-count: #F6C27A;
+
     --font-display: "Sora", "Avenir Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-ui: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -2698,4 +2710,741 @@ fieldset.field {
     max-width: 62ch;
     margin-bottom: var(--space-5);
     font-size: var(--fs-md);
+}
+
+/* ---------- Admin panel (/admin, DESIGN.md 6.17) ----------
+   A separate shell for administrators: an Ink side bar instead of the operator's top header. Everything inside
+   the page uses the same components as the rest of JPay. */
+body.admin {
+    background: var(--bg);
+}
+
+.admin-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+/* The side bar sticks to the top; this keeps its colour down the whole page behind it. */
+.admin-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: 240px;
+    background: var(--rail-bg);
+}
+
+.admin-main {
+    width: 100%;
+    max-width: 1280px;
+    min-width: 0;
+    padding: var(--space-6) 36px var(--space-8);
+}
+
+/* Row actions in admin tables (Edit, Delete …): right-aligned, on one line. */
+.row-actions {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+/* Forms in the admin panel keep the 560 px form width (DESIGN.md 5), aligned with the page title. */
+.admin-narrow {
+    width: 100%;
+    max-width: 560px;
+}
+
+.rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    height: 100vh;
+    overflow-y: auto;
+    padding: 18px 14px var(--space-4);
+    background: var(--rail-bg);
+    color: var(--rail-muted);
+}
+
+.rail :focus-visible {
+    outline-color: var(--rail-accent);
+}
+
+.rail-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 6px;
+}
+
+.rail-brand {
+    display: inline-flex;
+    border-radius: var(--radius-sm);
+}
+
+.rail-brand img {
+    display: block;
+    height: 36px;
+    width: auto;
+}
+
+.rail-tag {
+    padding: 1px var(--space-2);
+    border: 1px solid var(--rail-border);
+    border-radius: var(--radius-pill);
+    color: var(--rail-text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.rail-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.rail-group {
+    display: grid;
+    gap: 2px;
+}
+
+.rail-label {
+    padding: 0 12px var(--space-1);
+    color: var(--rail-muted);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+}
+
+.rail-nav a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    color: var(--rail-link);
+    font-weight: 500;
+    transition: background-color var(--ease), color var(--ease);
+}
+
+.rail-nav a:hover {
+    background: var(--rail-hover);
+    color: var(--rail-text);
+    text-decoration: none;
+}
+
+.rail-nav a.active {
+    background: var(--rail-active);
+    color: var(--rail-text);
+}
+
+/* The "active route" from the logo, as in the operator's header: a periwinkle bar at the bar's edge. */
+.rail-nav a.active::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--rail-accent);
+}
+
+.rail-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--rail-count);
+    color: var(--ink);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.rail-foot {
+    display: grid;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--rail-border);
+}
+
+.rail-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+    color: var(--rail-text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.rail-user-text {
+    display: grid;
+    min-width: 0;
+}
+
+.rail-username {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rail-role {
+    color: var(--rail-muted);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+}
+
+.rail-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--rail-border);
+    color: var(--rail-text);
+    font-family: var(--font-display);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.rail-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) 14px;
+    padding: 0 6px;
+    font-size: var(--fs-sm);
+}
+
+.rail-links form {
+    margin: 0;
+}
+
+.rail-links a,
+.rail-logout {
+    color: var(--rail-muted);
+}
+
+.rail-links a.rail-switch {
+    color: var(--rail-switch);
+    font-weight: 600;
+}
+
+.rail-logout {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.rail-links a:hover,
+.rail-logout:hover {
+    color: var(--rail-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Dark theme: the page is Ink too, so a line keeps the side bar apart. */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .rail {
+        border-right: 1px solid var(--border);
+    }
+}
+
+:root[data-theme="dark"] .rail {
+    border-right: 1px solid var(--border);
+}
+
+/* Narrow screens: the side bar becomes a bar on top, its links scroll sideways. */
+@media (max-width: 960px) {
+    .admin-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-shell::before {
+        display: none;
+    }
+
+    .rail {
+        z-index: 10;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        height: auto;
+        overflow: visible;
+        padding: 10px var(--space-4) var(--space-2);
+    }
+
+    .rail-brand img {
+        height: 30px;
+    }
+
+    .rail-nav {
+        order: 3;
+        flex: 1 0 100%;
+        flex-direction: row;
+        gap: 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .rail-group {
+        display: flex;
+        gap: 2px;
+    }
+
+    .rail-label,
+    .rail-user {
+        display: none;
+    }
+
+    .rail-nav a {
+        min-height: 36px;
+        white-space: nowrap;
+    }
+
+    .rail-nav a.active::before {
+        left: 12px;
+        right: 12px;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        height: 2px;
+        border-radius: 2px 2px 0 0;
+    }
+
+    .rail-foot {
+        margin: 0 0 0 auto;
+        padding: 0;
+        border: 0;
+    }
+
+    .admin-main {
+        padding: var(--space-5) var(--space-4) var(--space-6);
+    }
+}
+
+/* Providers in routing order (/admin/providers) */
+.order-place {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.order-priority {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.provider-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.table-providers tr.is-unconnected .provider-cell {
+    opacity: 0.7;
+}
+
+.input-short {
+    max-width: 8rem;
+}
+
+/* Admin payment card: corrections and editable attempts (/admin/payments/{id}) */
+.inline-form {
+    margin: 0;
+}
+
+.inline-row {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 480px;
+}
+
+.inline-row .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.corrections .section-note {
+    margin-top: var(--space-3);
+}
+
+.corrections .corrections-ended {
+    margin-top: 0;
+}
+
+.danger-zone {
+    border-color: var(--danger-bg);
+}
+
+/* Each attempt: number, what happened, its result as a select, and Delete. */
+.attempts-editable .attempt {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.attempts-editable .attempt-time {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.attempt-edit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.attempts-editable form {
+    margin: 0;
+}
+
+.input-compact {
+    width: auto;
+    height: 32px;
+    padding-block: 0;
+    font-size: var(--fs-sm);
+}
+
+.btn-ghost-danger {
+    color: var(--danger);
+}
+
+.attempt-add {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.attempt-add h3 {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-md);
+}
+
+.attempt-add-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.attempt-add-fields .field {
+    margin: 0;
+}
+
+@media (max-width: 720px) {
+    .attempts-editable .attempt {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .attempts-editable .attempt > form {
+        grid-column: 2;
+    }
+}
+
+/* Audit log (/admin/audit) */
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.audit-filters .field {
+    min-width: 12rem;
+    margin: 0;
+}
+
+.audit-reset {
+    align-self: center;
+    font-size: var(--fs-sm);
+}
+
+.table-audit td {
+    vertical-align: top;
+}
+
+.table-audit tr.is-failed td:first-child {
+    box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.audit-what {
+    display: block;
+    font-weight: 500;
+}
+
+.audit-code {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+}
+
+.audit-details {
+    max-width: 440px;
+}
+
+.audit-details summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+/* Raw arguments and results are technical records, so they keep a monospace face (DESIGN.md 6.17). */
+.audit-raw {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+}
+
+.audit-raw dt {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.audit-raw dd {
+    margin: 0;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: var(--fs-xs);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Admin overview (/admin, DESIGN.md 6.17) */
+.card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-4) var(--space-5) 0;
+}
+
+.card-head h2 {
+    font-size: var(--fs-lg);
+}
+
+.card-head a,
+.card-head .muted {
+    font-size: var(--fs-sm);
+}
+
+.card-head + .table-wrap {
+    margin-top: var(--space-3);
+}
+
+.overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-5);
+}
+
+.overview-routes {
+    display: flex;
+    flex-direction: column;
+}
+
+/* The routing diagram: the logo's picture (entry, J, branches) drawn with real merchants and providers. */
+.route-map-wrap {
+    margin: auto 0;
+    overflow-x: auto;
+}
+
+.route-map {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    overflow: visible;
+}
+
+.route-map text {
+    font-family: var(--font-ui);
+}
+
+.route-map .r-name {
+    fill: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.route-map .r-meta {
+    fill: var(--muted);
+    font-size: 12.5px;
+}
+
+.route-map .r-warn {
+    fill: var(--warning-text);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.route-map .wire {
+    fill: none;
+    stroke: var(--brand);
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.route-map .wire-in {
+    stroke: var(--border-strong);
+    stroke-width: 3;
+}
+
+/* Provider logos are drawn for a light background, so they always sit on a white plate (DESIGN.md 6.6). */
+.route-map .plate {
+    fill: #FFFFFF;
+    stroke: var(--border);
+}
+
+.route-map .plate-name {
+    fill: var(--ink);
+}
+
+.route-map .avatar-plate {
+    fill: var(--tone-bg);
+}
+
+.route-map .av {
+    fill: var(--tone-fg);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.route-map .hub {
+    fill: var(--brand);
+}
+
+.route-map .hub-letter {
+    fill: var(--on-primary);
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+}
+
+/* Needs you: payments waiting too long, each with the way to sort it out. */
+.needs-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-5) var(--space-5);
+    list-style: none;
+}
+
+.needs-item {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--warning-bg);
+    box-shadow: inset 3px 0 0 var(--warning-text);
+}
+
+.needs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.needs-amount {
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.needs-code {
+    margin-left: var(--space-1);
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.needs-item p {
+    font-size: var(--fs-sm);
+}
+
+.needs-item .btn {
+    justify-self: start;
+}
+
+.needs-quiet {
+    margin: var(--space-3) var(--space-5) var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.table-jobs td,
+.table-changes td {
+    vertical-align: top;
+}
+
+.job-name {
+    display: block;
+    font-weight: 600;
+}
+
+.job-what,
+.job-where {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.table-changes .time {
+    width: 1%;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.table-changes .pill {
+    margin-left: var(--space-2);
+}
+
+@media (max-width: 1100px) {
+    .overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Narrow screens: admin tables keep readable columns and scroll sideways in their wrapper (DESIGN.md 6.5),
+   and so does the routing diagram. */
+@media (max-width: 960px) {
+    .table-jobs { min-width: 760px; }
+    .table-audit { min-width: 860px; }
+    .table-admin-merchants { min-width: 900px; }
+    .table-providers { min-width: 720px; }
+    .table-changes { min-width: 480px; }
+    .route-map { min-width: 540px; }
 }

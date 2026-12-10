@@ -12,6 +12,7 @@ import ukma.jpay.payments.persistence.AttemptResult;
 import ukma.jpay.payments.persistence.PaymentAttemptEntity;
 import ukma.jpay.payments.persistence.PaymentEntity;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -94,6 +95,11 @@ class JpaPaymentStore implements PaymentRepository {
     @Override
     public List<PaymentDetails> findAllWithDetails() {
         return payments.findAllWithDetails().stream().map(JpaPaymentStore::toDetails).toList();
+    }
+
+    @Override
+    public long countProcessingCreatedBefore(Instant cutoff) {
+        return payments.countByStatusAndCreatedAtBefore(TransactionStatus.PROCESSING, cutoff);
     }
 
     private static PaymentDetails toDetails(PaymentEntity entity) {

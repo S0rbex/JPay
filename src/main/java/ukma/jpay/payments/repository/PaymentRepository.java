@@ -5,6 +5,7 @@ import ukma.jpay.payments.domain.PaymentDetails;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.persistence.AttemptResult;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,4 +32,7 @@ public interface PaymentRepository {
     void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result, String detail);
 
     List<PaymentDetails> findAllWithDetails();
+
+    /** Payments still {@code PROCESSING} that were created before {@code cutoff}. */
+    long countProcessingCreatedBefore(Instant cutoff);
 }

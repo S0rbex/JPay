@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${pageTitle})}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('payments')}"></aside>
+    <main class="admin-main stack payment-page"
+          th:with="status=${payment.status.name()}, open=${!payment.status.isSettled()}">
+        <a class="back-link" th:href="@{/admin/payments}">Payments</a>
+
+        <th:block th:replace="~{fragments/admin :: flash}"></th:block>
+
+        <section th:replace="~{payments/parts :: hero}"></section>
+
+        <!--/* Status: the track, what happens now, and the action that fits: resolve a stuck payment, or refund a
+                succeeded one. */-->
+        <section class="card payment-section" aria-labelledby="status-title">
+            <h2 id="status-title">Status</h2>
+            <th:block th:replace="~{payments/parts :: statusTrack}"></th:block>
+            <form th:replace="~{payments/parts :: resolvePanel}"></form>
+            <form th:replace="~{payments/parts :: refundPanel}"></form>
+        </section>
+
+        <!--/* Corrections: what an administrator may still change. Open payments: the order number (attempts are
+                below). A failed one can be deleted. The history of an ended payment stays as it is. */-->
+        <section class="card payment-section corrections" aria-labelledby="corrections-title">
+            <h2 id="corrections-title">Corrections</h2>
+
+            <form class="inline-form" th:if="${open}" method="post"
+                  th:action="@{/admin/payments/{id}/reference(id=${payment.id})}">
+                <div class="field">
+                    <label for="reference">Order number <span class="optional">(optional)</span></label>
+                    <div class="inline-row">
+                        <input class="input" id="reference" name="merchantReference" type="text" maxlength="64"
+                               autocomplete="off" th:value="${payment.merchantReference}" aria-describedby="reference-hint">
+                        <button type="submit" class="btn btn-secondary">Save</button>
+                    </div>
+                    <span class="hint" id="reference-hint">What the merchant calls this payment. Leave it empty to
+                        remove it.</span>
+                </div>
+            </form>
+            <p class="section-note" th:if="${open}">While the payment is open, its order number and attempts can
+                still be fixed. Every change goes to the audit log with your name.</p>
+
+            <th:block th:unless="${open}">
+                <p class="section-note corrections-ended" th:switch="${status}">
+                    <th:block th:case="'SUCCEEDED'">This payment has ended, so its order number and attempts stay as
+                        the provider reported them. Refund is the only change left.</th:block>
+                    <th:block th:case="'FAILED'">This payment has ended, so its order number and attempts stay as
+                        the provider reported them. A failed payment can be deleted.</th:block>
+                    <th:block th:case="*">This payment has ended, so its order number and attempts stay as the
+                        provider reported them.</th:block>
+                </p>
+                <form class="refund-panel danger-zone" th:if="${status == 'FAILED'}" method="post"
+                      th:action="@{/admin/payments/{id}/delete(id=${payment.id})}" aria-labelledby="delete-title"
+                      data-confirm="Delete this failed payment and its attempts? This can't be undone.">
+                    <div class="refund-panel-text">
+                        <h3 id="delete-title">Delete payment</h3>
+                        <p>Removes the payment and its attempts, for example a test payment nobody needs. The audit
+                            log keeps a record that you did it.</p>
+                    </div>
+                    <button type="submit" class="btn btn-danger-outline">Delete payment</button>
+                </form>
+            </th:block>
+        </section>
+
+        <div class="payment-columns">
+            <section th:replace="~{payments/parts :: buyer}"></section>
+            <section th:replace="~{payments/parts :: route}"></section>
+        </div>
+
+        <th:block th:unless="${open}">
+            <section th:replace="~{payments/parts :: attempts}"></section>
+        </th:block>
+
+        <!--/* Open payment: every attempt can get another result or go, and a new one can be recorded. */-->
+        <section class="card payment-section" th:if="${open}" aria-labelledby="attempts-title">
+            <h2 id="attempts-title">Attempts</h2>
+            <ol class="attempts attempts-editable" th:unless="${#lists.isEmpty(details.attempts)}">
+                <li th:each="attempt : ${details.attempts}" class="attempt">
+                    <span class="attempt-number" th:text="'#' + ${attempt.attemptNumber}">#1</span>
+                    <span class="attempt-text">
+                        <span class="attempt-provider" th:text="${attempt.provider?.name ?: '—'}">LiqPay</span>
+                        <span class="attempt-card" th:if="${attempt.card}" th:text="${attempt.card}">Visa •••• 4242</span>
+                        <span class="attempt-detail" th:if="${attempt.detail}" th:text="${attempt.detail}">Your card was declined.</span>
+                        <time class="attempt-time" th:with="iso=${@ui.isoTime(attempt.createdAt)}" th:datetime="${iso}"
+                              th:text="${@ui.time(attempt.createdAt)}">2026-12-05 14:32</time>
+                    </span>
+                    <form class="attempt-edit" method="post"
+                          th:action="@{/admin/payments/{id}/attempts/{a}(id=${payment.id}, a=${attempt.id})}">
+                        <label class="visually-hidden" th:for="'result-' + ${attempt.id}"
+                               th:text="'Result of attempt #' + ${attempt.attemptNumber}">Result of attempt #1</label>
+                        <select class="input input-compact" name="result" th:id="'result-' + ${attempt.id}">
+                            <option th:each="result : ${attemptResults}" th:value="${result}"
+                                    th:selected="${result.name() == attempt.result}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(result))}">Submitted</option>
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                    </form>
+                    <form method="post"
+                          th:action="@{/admin/payments/{id}/attempts/{a}/delete(id=${payment.id}, a=${attempt.id})}"
+                          th:attr="data-confirm='Delete attempt #' + ${attempt.attemptNumber} + '?'">
+                        <button type="submit" class="btn btn-ghost btn-sm btn-ghost-danger"
+                                th:aria-label="'Delete attempt #' + ${attempt.attemptNumber}">Delete</button>
+                    </form>
+                </li>
+            </ol>
+            <p class="section-note" th:if="${#lists.isEmpty(details.attempts)}">No attempts yet.</p>
+
+            <form class="attempt-add" method="post" th:action="@{/admin/payments/{id}/attempts(id=${payment.id})}"
+                  aria-labelledby="attempt-add-title">
+                <h3 id="attempt-add-title">Add attempt</h3>
+                <div class="attempt-add-fields">
+                    <div class="field">
+                        <label for="attempt-provider">Provider</label>
+                        <select class="input" id="attempt-provider" name="providerId">
+                            <option th:each="provider : ${providers}" th:value="${provider.id}"
+                                    th:selected="${provider.id == payment.providerId}"
+                                    th:text="${provider.name}">Stripe</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="attempt-result">Result</label>
+                        <select class="input" id="attempt-result" name="result">
+                            <option th:each="result : ${attemptResults}" th:value="${result}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(result))}">Submitted</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Add attempt</button>
+                </div>
+            </form>
+            <p class="section-note">Changing an attempt doesn't change the payment's status. To settle a stuck
+                payment, use Resolve by hand.</p>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
+</body>
+</html>

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Merchants')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('merchants')}"></header>
+<!--/* Read-only for all staff: administrators add and change merchants in the admin panel. */-->
 <main class="container stack">
     <div class="page-title">
         <div th:with="currencies=${#sets.toSet(merchants.![defaultCurrency])}">
@@ -22,23 +23,7 @@
                 </span>
             </p>
         </div>
-        <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
     </div>
-
-    <p class="alert alert-success" role="status" th:if="${message}" th:text="${message}"></p>
-
-    <!--/* A new secret key is shown once: JPay keeps only its SHA-256 fingerprint. */-->
-    <section class="card key-reveal" th:if="${apiKey}" aria-labelledby="key-title" sec:authorize="hasRole('ADMIN')">
-        <h2 id="key-title" th:text="'Secret API key for ' + ${apiKeyMerchant}">Secret API key for Vyshnia Casino</h2>
-        <p>Copy it now. JPay keeps only a fingerprint of it, so it can't be shown again. The merchant's server
-            sends it in the <code>Authorization: Bearer</code> header to open checkouts.</p>
-        <div class="key-row">
-            <code class="secret" th:text="${apiKey}">jpay_sk_…</code>
-            <button type="button" class="btn btn-secondary btn-sm" th:attr="data-copy=${apiKey}">Copy key</button>
-        </div>
-        <p class="hint">For the demo casino, put it in <code>CASINO_JPAY_API_KEY</code> in <code>.env</code> and
-            restart the casino.</p>
-    </section>
 
     <th:block th:unless="${#lists.isEmpty(merchants)}">
         <div class="card">
@@ -49,7 +34,6 @@
                         <th scope="col">Merchant</th>
                         <th scope="col">Currency</th>
                         <th scope="col">Providers</th>
-                        <th scope="col" sec:authorize="hasRole('ADMIN')">API key</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -73,15 +57,6 @@
                                 </th:block>
                             </span>
                         </td>
-                        <td sec:authorize="hasRole('ADMIN')" th:with="prefix=${apiKeyPrefixes.get(merchant.id)}">
-                            <form class="key-cell" th:action="@{/merchants/{id}/api-key(id=${merchant.id})}" method="post"
-                                  th:attr="data-confirm=${prefix != null} ? 'Create a new key for ' + ${merchant.name} + '? The old one stops working right away.' : null">
-                                <span class="key-prefix" th:if="${prefix}" th:text="${prefix} + '…'">jpay_sk_Ab3x…</span>
-                                <span class="muted" th:unless="${prefix}">None</span>
-                                <button type="submit" class="btn btn-ghost btn-sm"
-                                        th:text="${prefix != null} ? 'New key' : 'Create key'">New key</button>
-                            </form>
-                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -96,13 +71,9 @@
             <source th:srcset="@{/img/logo/jpay-icon-dark.svg}" media="(prefers-color-scheme: dark)">
             <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
         </picture>
-        <h2 sec:authorize="hasRole('ADMIN')">Add your first merchant</h2>
-        <h2 sec:authorize="!hasRole('ADMIN')">No merchants yet</h2>
-        <p sec:authorize="hasRole('ADMIN')">Pick which providers can take its payments, and JPay starts routing them.</p>
-        <p sec:authorize="!hasRole('ADMIN')">Merchants appear here once an administrator adds them.</p>
-        <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
+        <h2>No merchants yet</h2>
+        <p>Merchants appear here once an administrator adds them.</p>
     </div>
 </main>
-<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
 </body>
 </html>

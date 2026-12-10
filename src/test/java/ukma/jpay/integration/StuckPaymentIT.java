@@ -8,11 +8,13 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import ukma.jpay.payments.service.PaymentService;
 import ukma.jpay.support.AuthTokens;
 import ukma.jpay.support.IntegrationTest;
 import ukma.jpay.support.JpayApi;
 import ukma.jpay.support.TestUsers;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
@@ -40,6 +42,8 @@ class StuckPaymentIT {
     private MockMvc mockMvc;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private PaymentService paymentService;
     private JpayApi api;
     private String admin;
     private String operator;
@@ -162,6 +166,20 @@ class StuckPaymentIT {
                         .with(user("operator").roles("OPERATOR")))
                 .andExpect(content().string(containsString("1 has waited over 30 min and needs attention.")))
                 .andExpect(content().string(containsString("attention-new")));
+    }
+
+    @Test
+    void countStuckCountsOnlyPaymentsThatWaitedTooLong() throws Exception {
+        long before = paymentService.countStuck(Duration.ofMinutes(30));
+        UUID stuck = api.createPayment(admin, merchantId, "12.00", "USD", "count-old");
+        api.createPayment(admin, merchantId, "12.00", "USD", "count-new");
+        UUID settled = api.createPayment(admin, merchantId, "12.00", "USD", "count-settled");
+        waitedTwoHours(stuck);
+        waitedTwoHours(settled);
+        resolve(settled, "{\"outcome\": \"FAILED\", \"note\": \"Stripe ticket 9\"}", operator)
+                .andExpect(status().isOk());
+
+        assertThat(paymentService.countStuck(Duration.ofMinutes(30))).isEqualTo(before + 1);
     }
 
     private ResultActions resolve(UUID paymentId, String body, String bearer) throws Exception {
