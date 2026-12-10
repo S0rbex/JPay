@@ -95,7 +95,7 @@ API `POST /api/v1/payments` лишився лише для адміністра�
 3. На сторінці оплати: спершу картка `…0002` (відмова, платіж чекає далі), потім `…0119` (Stripe не відповів,
    оплатив LiqPay).
 4. «Back to Vyshnia Casino» → казино саме перевіряє оплату в JPay і додає фішки: «+500 chips paid with
-   Visa •••• 0119». Можна крутити автомат («Spin for 10 chips»).
+   Visa •••• 0119». Можна крутити автомат (кнопка «Spin», 10 фішок).
 5. Увійти як `admin` → `/payments`: рядок з email і карткою покупця; на картці платежу маршрут
    «Stripe — Tried first, didn't answer», «LiqPay — Chosen: next to accept USD» і три спроби. Натиснути Refund.
    Потім оновити казино: «−500 chips. Your payment was refunded…».

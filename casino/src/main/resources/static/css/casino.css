@@ -2,28 +2,42 @@
  * Vyshnia Casino: the demo merchant. It is deliberately not JPay-styled, so it reads as somebody else's website
  * that sends its buyers to JPay's checkout. Play money only.
  *
- * A quiet green felt table with one bright thing on it: the machine, whose dark reel windows hold gold-framed
- * tech symbols (static/img/symbols/). Wins light up in gold. The poker chips in the cashier keep their dashed
- * edge. Everything else stays flat and calm.
+ * A casino at night, under water: deep sapphire, with chips and tech symbols drifting slowly behind everything and
+ * parting around the pointer (floor.js). The machine is the one loud thing: a gold cabinet made from the same gold
+ * ramp and ink outline as the symbols' own frames, with Bungee, the lettering on their ribbons. Bungee appears in
+ * four places only: the machine's name, the numbers that matter, the spin button and the win banner. The cashier
+ * stays calm; its poker chips keep their dashed edge.
  */
 
+@font-face {
+    font-family: "Bungee";
+    src: url("../fonts/bungee-latin.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
-    --felt: #0E3B31;
-    --felt-deep: #0A2C24;
-    --raised: #134A3E;
-    --ivory: #F3EFE4;
-    --reel: #06201A;
-    --gold: #FFC83D;
-    --ink: #0B1F1A;
-    --muted: rgba(243, 239, 228, .66);
-    --line: rgba(243, 239, 228, .14);
+    --sapphire: #0E1F4D;
+    --night: #060D24;
+    --cream: #FFF8D2;
+    --gold: #FFDA5C;
+    --gold-deep: #E6A417;
+    --bronze: #8A5509;
+    --ink: #1A0B2E;
+    --muted: rgba(255, 248, 210, .68);
+    --line: rgba(255, 218, 92, .22);
+    /* The coin ramp from the symbols' frames. */
+    --gold-ramp: linear-gradient(135deg, #FFF8D2 0%, #FFDA5C 22%, #E6A417 48%, #B87A0E 62%, #FFD24D 82%, #8A5509 100%);
+    --gold-face: linear-gradient(180deg, #FFF3B0 0%, #FFDA5C 38%, #E6A417 100%);
 
     --chip-red: #D64541;
-    --chip-black: #101C18;
+    --chip-black: #141A33;
     --chip-purple: #6B3FA0;
 
     --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto,
         sans-serif;
+    --display: "Bungee", "Arial Black", Impact, sans-serif;
     --spring: cubic-bezier(.3, 1.45, .5, 1);
     --glide: cubic-bezier(.2, .9, .3, 1);
 }
@@ -39,7 +53,6 @@
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    interpolate-size: allow-keywords;
 }
 
 body {
@@ -48,21 +61,91 @@ body {
     font-family: var(--font);
     font-size: 1rem;
     line-height: 1.5;
-    color: var(--ivory);
-    background: var(--felt);
+    color: var(--cream);
+    /* Water: lit from the surface above, darker the deeper it goes, darker still at the sides. */
+    background-color: var(--sapphire);
+    background-image:
+        radial-gradient(ellipse 90% 55% at 50% -12%, rgba(96, 144, 240, .42), rgba(96, 144, 240, 0) 70%),
+        radial-gradient(ellipse 120% 100% at 50% 30%, rgba(4, 9, 26, 0) 55%, rgba(4, 9, 26, .6) 100%),
+        linear-gradient(180deg, #132B70 0%, var(--sapphire) 42%, #07112F 100%);
+    background-attachment: fixed;
+}
+
+/* Everything sits above the water. */
+body > :not(.floor-canvas, .floor-light) {
+    position: relative;
+    z-index: 1;
+}
+
+/*
+ * Light from the surface: soft slanted shafts that fade with depth, two sets breathing out of step. Pure CSS, so the
+ * graphics card moves them and the canvas only has to draw chips.
+ */
+.floor-light {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 40%, transparent 88%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 40%, transparent 88%);
+}
+
+.floor-light::before,
+.floor-light::after {
+    content: "";
+    position: absolute;
+    inset: -5% -25% 0;
+    transform-origin: 50% 0;
+}
+
+.floor-light::before {
+    background:
+        linear-gradient(104deg, transparent 10%, rgba(150, 192, 255, .13) 13%, transparent 18%),
+        linear-gradient(104deg, transparent 44%, rgba(150, 192, 255, .1) 49%, transparent 56%),
+        linear-gradient(104deg, transparent 74%, rgba(150, 192, 255, .12) 77%, transparent 81%);
+    animation: shafts 19s ease-in-out infinite alternate;
+}
+
+.floor-light::after {
+    background:
+        linear-gradient(100deg, transparent 26%, rgba(150, 192, 255, .09) 29%, transparent 33%),
+        linear-gradient(100deg, transparent 58%, rgba(150, 192, 255, .08) 61%, transparent 64%),
+        linear-gradient(100deg, transparent 88%, rgba(150, 192, 255, .1) 91%, transparent 95%);
+    animation: shafts 27s ease-in-out -9s infinite alternate-reverse;
+}
+
+@keyframes shafts {
+    from {
+        opacity: .45;
+        transform: skewX(-4deg) translateX(-1.5%);
+    }
+    to {
+        opacity: 1;
+        transform: skewX(4deg) translateX(1.5%);
+    }
+}
+
+.floor-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
 a {
-    color: var(--ivory);
+    color: var(--cream);
     text-underline-offset: .2em;
 }
 
 a:hover {
-    text-decoration-thickness: 2px;
+    color: var(--gold);
 }
 
 :focus-visible {
-    outline: 2px solid var(--ivory);
+    outline: 2px solid var(--gold);
     outline-offset: 3px;
 }
 
@@ -86,7 +169,7 @@ a:hover {
     padding: .5rem 1rem;
     font-size: .8125rem;
     color: var(--muted);
-    background: var(--felt-deep);
+    background: rgba(6, 13, 36, .92);
     text-align: center;
 }
 
@@ -95,16 +178,12 @@ a:hover {
     max-width: 66ch;
 }
 
-.demo-bar a {
-    color: var(--ivory);
-}
-
 /* ---------- Marquee: just the name ---------- */
 
 .marquee {
     max-width: 62rem;
     margin: 0 auto;
-    padding: 1.75rem 1.25rem 1.5rem;
+    padding: 1.6rem 1.25rem 1.4rem;
 }
 
 .marquee-name {
@@ -112,24 +191,24 @@ a:hover {
     gap: .5rem;
     align-items: center;
     font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: -.005em;
-    color: var(--ivory);
+    font-weight: 750;
+    color: var(--cream);
     text-decoration: none;
 }
 
 .marquee-cherry {
     display: block;
+    width: 1.75rem;
+    height: 1.75rem;
     transition: transform .5s var(--spring);
+}
+
+.marquee-name:hover {
+    color: var(--cream);
 }
 
 .marquee-name:hover .marquee-cherry {
     transform: rotate(-14deg) scale(1.1);
-}
-
-.marquee-cherry {
-    width: 1.75rem;
-    height: 1.75rem;
 }
 
 /* ---------- The floor: machine and cashier ---------- */
@@ -140,7 +219,7 @@ a:hover {
     grid-template-areas:
         "news news"
         "machine cashier";
-    gap: 1.5rem 2.75rem;
+    gap: 1.5rem 2.5rem;
     align-items: start;
     max-width: 62rem;
     margin: 0 auto;
@@ -172,8 +251,9 @@ a:hover {
     margin: 0 0 .6rem;
     padding: .8rem 1.15rem;
     border-radius: 16px;
-    color: var(--ivory);
-    background: rgba(243, 239, 228, .09);
+    color: var(--cream);
+    background: rgba(6, 13, 36, .82);
+    box-shadow: inset 0 0 0 1px var(--line);
     animation: news-in .55s var(--glide) backwards;
 }
 
@@ -188,12 +268,18 @@ a:hover {
 
 .news-win {
     color: var(--ink);
-    background: var(--ivory);
+    background: var(--gold-face);
+    box-shadow: 0 0 0 1.5px var(--bronze);
+}
+
+.news-win a {
+    color: var(--ink);
 }
 
 .news-win strong {
     margin-right: .2rem;
-    font-weight: 750;
+    font-family: var(--display);
+    font-weight: 400;
 }
 
 @keyframes news-in {
@@ -203,32 +289,66 @@ a:hover {
     }
 }
 
-/* ---------- The machine ---------- */
+/* ---------- The machine: a gold cabinet ---------- */
 
 .machine {
     --win: var(--gold);
     position: relative;
-    padding: 1.25rem;
+    padding: 1.1rem 1.2rem 1.2rem;
+    border: 4px solid transparent;
     border-radius: 28px;
-    background: var(--raised);
-    box-shadow: inset 0 1px 0 rgba(243, 239, 228, .07), 0 36px 60px -34px rgba(0, 0, 0, .65);
+    background:
+        linear-gradient(180deg, #182E74 0%, #10225A 55%, #0B1844 100%) padding-box,
+        var(--gold-ramp) border-box;
+    box-shadow: 0 0 0 1.5px var(--bronze), 0 0 0 4px rgba(26, 11, 46, .6), 0 44px 80px -34px rgba(0, 0, 0, .85);
     transition: box-shadow .6s ease;
 }
 
-/* A soft ring that leaves the machine when a spin wins. */
+/* The machine's warm light on the water round it; it flares when a win splashes chips in behind it (floor.js). */
+.machine::before {
+    content: "";
+    position: absolute;
+    inset: -22% -34%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 196, 92, .4), rgba(255, 176, 64, .14) 55%,
+        rgba(255, 176, 64, 0));
+    opacity: .45;
+    pointer-events: none;
+}
+
+.machine.is-splashing::before {
+    animation: flare 1.8s ease-out;
+}
+
+/* On a phone the machine fills the width, so its light spreads up and down instead of past the screen edge. */
+@media (max-width: 52rem) {
+    .machine::before {
+        inset: -14% 0;
+    }
+}
+
+@keyframes flare {
+    12% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+}
+
+/* A gold ring that leaves the cabinet when a spin wins big. */
 .machine::after {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 0 0 2px var(--win);
+    inset: -5px;
+    border-radius: 31px;
+    box-shadow: 0 0 0 3px var(--win);
     opacity: 0;
     pointer-events: none;
 }
 
 .machine.is-win {
-    box-shadow: inset 0 1px 0 rgba(243, 239, 228, .07), 0 0 64px -14px color-mix(in srgb, var(--win) 60%, transparent),
-        0 36px 60px -34px rgba(0, 0, 0, .65);
+    box-shadow: 0 0 0 1.5px var(--bronze), 0 0 0 4px rgba(26, 11, 46, .6), 0 0 90px -10px rgba(255, 218, 92, .55),
+        0 44px 80px -34px rgba(0, 0, 0, .85);
 }
 
 .machine.is-win::after {
@@ -239,15 +359,9 @@ a:hover {
     animation-iteration-count: 3;
 }
 
-/* Free spins left: a steady gold edge until they run out. */
-.machine.is-free {
-    box-shadow: inset 0 0 0 1.5px rgba(255, 200, 61, .7), 0 0 50px -18px rgba(255, 200, 61, .6),
-        0 36px 60px -34px rgba(0, 0, 0, .65);
-}
-
 @keyframes ring {
     from {
-        opacity: .85;
+        opacity: .9;
         transform: scale(1);
     }
     to {
@@ -256,21 +370,33 @@ a:hover {
     }
 }
 
+/* Free spins left: the cabinet glows until they run out. */
+.machine.is-free {
+    box-shadow: 0 0 0 1.5px var(--bronze), 0 0 0 4px rgba(26, 11, 46, .6), 0 0 60px -12px rgba(255, 107, 107, .55),
+        0 44px 80px -34px rgba(0, 0, 0, .85);
+}
+
 .machine-top {
     display: flex;
     flex-wrap: wrap;
     gap: .75rem 1rem;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.1rem;
+    margin-bottom: .9rem;
 }
 
 .machine-top h1 {
     margin: 0;
-    font-size: 1.5rem;
-    font-weight: 750;
+    font-family: var(--display);
+    font-size: 1.6rem;
+    font-weight: 400;
     line-height: 1.1;
-    letter-spacing: -.01em;
+    letter-spacing: .01em;
+    color: transparent;
+    background: linear-gradient(180deg, #FFF8D2 12%, #FFDA5C 45%, #E6A417 72%, #B87A0E 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 2px 0 var(--ink));
 }
 
 .balance {
@@ -279,16 +405,19 @@ a:hover {
     gap: .55rem;
     align-items: center;
     margin: 0;
-    padding: .3rem .95rem .3rem .4rem;
+    padding: .3rem .95rem .3rem .35rem;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .24);
+    background: var(--night);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 218, 92, .45);
 }
 
 .balance-value {
     min-width: 3.5ch;
-    font-size: 1.25rem;
-    font-weight: 750;
+    font-family: var(--display);
+    font-size: 1.15rem;
+    font-weight: 400;
     line-height: 1.2;
+    color: var(--gold);
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -318,17 +447,18 @@ a:hover {
     }
 }
 
-/* "+100" rising out of the balance after a win. */
+/* "+150" rising out of the balance after a win. */
 .gain {
     position: absolute;
     right: .25rem;
-    bottom: calc(100% + .1rem);
-    padding: .1rem .6rem;
+    bottom: calc(100% + .15rem);
+    padding: .15rem .6rem .1rem;
     border-radius: 999px;
-    font-size: .9375rem;
-    font-weight: 750;
+    font-family: var(--display);
+    font-size: .875rem;
     color: var(--ink);
-    background: var(--ivory);
+    background: var(--gold-face);
+    box-shadow: 0 0 0 1.5px var(--bronze);
     white-space: nowrap;
     pointer-events: none;
     animation: gain 1.5s var(--glide) forwards;
@@ -354,10 +484,41 @@ a:hover {
 
 /* ---------- Reels ---------- */
 
+/* The window the reels sit in: night inside a thin gold frame, with a gold stud at each end of the pay line. */
+.reels-frame {
+    position: relative;
+    padding: clamp(.45rem, 1.4vw, .65rem);
+    border-radius: 20px;
+    background: var(--night);
+    box-shadow: inset 0 0 0 2px rgba(255, 218, 92, .6), inset 0 8px 22px rgba(0, 0, 0, .65);
+}
+
+.reels-frame::before,
+.reels-frame::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--gold-ramp);
+    box-shadow: 0 0 0 1.5px var(--ink), 0 0 12px rgba(255, 218, 92, .65);
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.reels-frame::before {
+    left: -8px;
+}
+
+.reels-frame::after {
+    right: -8px;
+}
+
 .reels {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(.5rem, 1.6vw, .8rem);
+    gap: clamp(.4rem, 1.4vw, .65rem);
 }
 
 /*
@@ -368,15 +529,15 @@ a:hover {
     position: relative;
     aspect-ratio: 5 / 6;
     overflow: hidden;
-    border-radius: 20px;
-    background: var(--reel);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #050B1F, #0C1A44 50%, #050B1F);
     container-type: size;
-    box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 0 transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 248, 210, .07), 0 0 0 0 transparent;
     transition: box-shadow .45s ease;
     animation: seat .75s var(--spring) backwards;
 }
 
-/* The one thing that moves by itself: the three reels settle onto the table when the page opens. */
+/* The one thing that moves by itself on the machine: the three reels settle in when the page opens. */
 .reel:nth-child(2) {
     animation-delay: .09s;
 }
@@ -397,8 +558,8 @@ a:hover {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 16.667%, rgba(243, 239, 228, .045) 16.667%,
-        rgba(243, 239, 228, .045) 83.333%, transparent 83.333%);
+    background: linear-gradient(180deg, transparent 16.667%, rgba(255, 248, 210, .05) 16.667%,
+        rgba(255, 248, 210, .05) 83.333%, transparent 83.333%);
 }
 
 .reel::after {
@@ -407,9 +568,8 @@ a:hover {
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    background: linear-gradient(180deg, var(--reel) 0%, var(--reel) 7%, rgba(6, 32, 26, .8) 16.667%,
-        rgba(6, 32, 26, 0) 24%, rgba(6, 32, 26, 0) 76%, rgba(6, 32, 26, .8) 83.333%, var(--reel) 93%,
-        var(--reel) 100%);
+    background: linear-gradient(180deg, #050B1F 0%, #050B1F 7%, rgba(5, 11, 31, .8) 16.667%,
+        rgba(5, 11, 31, 0) 24%, rgba(5, 11, 31, 0) 76%, rgba(5, 11, 31, .8) 83.333%, #050B1F 93%, #050B1F 100%);
     pointer-events: none;
 }
 
@@ -433,8 +593,8 @@ a:hover {
 
 .reel .glyph {
     display: block;
-    width: min(64cqh, 92cqw);
-    height: min(64cqh, 92cqw);
+    width: min(66cqh, 94cqw);
+    height: min(66cqh, 94cqw);
     user-select: none;
 }
 
@@ -452,25 +612,25 @@ a:hover {
     }
 }
 
-/* The first two reels match: the last one glows while it takes its time. */
+/* The first two reels match: the last one glows while it crawls to its stop. */
 .reel.is-teasing {
     animation: tease .7s ease-in-out infinite alternate;
 }
 
 @keyframes tease {
     from {
-        box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 2px rgba(255, 200, 61, .35);
+        box-shadow: inset 0 0 0 1px rgba(255, 248, 210, .07), 0 0 0 2px rgba(255, 218, 92, .35);
     }
     to {
-        box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 2.5px var(--gold),
-            0 0 30px -4px rgba(255, 200, 61, .65);
+        box-shadow: inset 0 0 0 1px rgba(255, 248, 210, .07), 0 0 0 2.5px var(--gold),
+            0 0 30px -4px rgba(255, 218, 92, .7);
     }
 }
 
 /* A symbol that's part of a win: the window lights up gold and the symbol hops. */
 .reel.is-hit {
-    box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 3px var(--gold),
-        0 12px 36px -8px rgba(255, 200, 61, .7);
+    box-shadow: inset 0 0 0 1px rgba(255, 248, 210, .07), 0 0 0 3px var(--gold),
+        0 10px 34px -6px rgba(255, 218, 92, .75);
 }
 
 .reel.is-hit .cell:nth-child(2) .glyph {
@@ -486,11 +646,11 @@ a:hover {
     }
 }
 
-/* Confetti, made of tiny bits in the mascots' colours. */
+/* Confetti. */
 .burst {
     position: absolute;
     inset: 0;
-    z-index: 3;
+    z-index: 5;
     overflow: visible;
     pointer-events: none;
 }
@@ -503,6 +663,86 @@ a:hover {
     will-change: transform, opacity;
 }
 
+/* The win banner: a gold ribbon, lettered like the symbols' own, that pops over the reels and flies off. */
+.banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 4;
+    margin: 0;
+    padding: .55rem 1.5rem .45rem;
+    border-radius: 10px;
+    font-family: var(--display);
+    font-size: clamp(1.15rem, 3.6vw, 1.75rem);
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+    background: var(--gold-face);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), 0 0 0 2px var(--ink), 0 5px 0 2px var(--bronze),
+        0 24px 50px -12px rgba(0, 0, 0, .8);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+    pointer-events: none;
+}
+
+.banner::before,
+.banner::after {
+    content: "";
+    position: absolute;
+    top: 28%;
+    z-index: -1;
+    width: 1.5rem;
+    height: 82%;
+    background: #B87A0E;
+    box-shadow: 0 0 0 2px var(--ink);
+}
+
+.banner::before {
+    left: -1.1rem;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+
+.banner::after {
+    right: -1.1rem;
+    clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+}
+
+.banner.is-free {
+    color: var(--cream);
+    background: linear-gradient(180deg, #FF9A9A 0%, #F0444F 40%, #B81F2C 100%);
+    text-shadow: 0 2px 0 var(--ink);
+}
+
+.banner.is-free::before,
+.banner.is-free::after {
+    background: #8E1620;
+}
+
+.banner.is-showing {
+    animation: banner 2.4s linear forwards;
+}
+
+@keyframes banner {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.4) rotate(-9deg);
+        animation-timing-function: cubic-bezier(.2, .9, .3, 1.4);
+    }
+    16% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+    }
+    78% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+        animation-timing-function: cubic-bezier(.5, 0, .75, 0);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -140%) scale(.85) rotate(-3deg);
+    }
+}
+
 /* ---------- Spin ---------- */
 
 .machine-controls {
@@ -511,7 +751,7 @@ a:hover {
     gap: .9rem 1.25rem;
     align-items: center;
     justify-content: space-between;
-    margin-top: 1.1rem;
+    margin-top: 1.2rem;
 }
 
 .verdict {
@@ -531,7 +771,7 @@ a:hover {
 
 .machine.is-win .verdict {
     font-weight: 700;
-    color: var(--ivory);
+    color: var(--cream);
 }
 
 @keyframes verdict {
@@ -541,32 +781,60 @@ a:hover {
     }
 }
 
+/* A chunky gold button with a bronze edge underneath; it sinks onto that edge when pressed. */
 .spin {
+    --face: var(--gold-face);
+    --edge: var(--bronze);
     position: relative;
-    overflow: hidden;
+    display: grid;
     flex: 0 0 auto;
-    min-width: 12.5rem;
-    padding: .95rem 1.75rem;
+    justify-items: center;
+    min-width: 11.5rem;
+    margin-bottom: 6px;
+    padding: .7rem 2rem .6rem;
+    overflow: hidden;
     border: 0;
-    border-radius: 999px;
-    font: 700 1.0625rem var(--font);
+    border-radius: 18px;
     color: var(--ink);
-    background: var(--gold);
+    background: var(--face);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 0 0 2px var(--ink),
+        0 6px 0 2px var(--edge), 0 16px 26px -8px rgba(0, 0, 0, .75);
     cursor: pointer;
-    transition: transform .25s var(--spring), background .2s ease, opacity .2s ease;
+    transition: transform .12s ease, box-shadow .12s ease, filter .2s ease;
+}
+
+.spin-word {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    line-height: 1.05;
+}
+
+.spin-note {
+    font-size: .8rem;
+    font-weight: 750;
+    opacity: .72;
 }
 
 .spin:hover:not(:disabled) {
-    background: #FFD668;
-    transform: translateY(-2px);
+    filter: brightness(1.07);
 }
 
 .spin:active:not(:disabled),
 .spin.is-busy {
-    transform: scale(.97);
+    transform: translateY(5px);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 0 0 2px var(--ink),
+        0 1px 0 2px var(--edge), 0 6px 12px -6px rgba(0, 0, 0, .75);
 }
 
-/* While the reels turn the button stays solid, with a thin bar sweeping along its bottom edge. */
+/* Free spins: the button turns red like the DEPLOY button that won them. */
+.machine.is-free .spin {
+    --face: linear-gradient(180deg, #FF9A9A 0%, #F0444F 40%, #B81F2C 100%);
+    --edge: #6E0F18;
+    color: var(--cream);
+    text-shadow: 0 1.5px 0 var(--ink);
+}
+
+/* While the reels turn the button stays lit and pressed in, with a thin bar sweeping along its bottom edge. */
 .spin.is-busy:disabled {
     cursor: progress;
 }
@@ -594,111 +862,188 @@ a:hover {
 }
 
 .spin:disabled:not(.is-busy) {
-    opacity: .4;
+    filter: grayscale(.9) brightness(.7);
     cursor: not-allowed;
 }
 
-/* ---------- What pays ---------- */
+/* ---------- Paytable: the glass under the reels ---------- */
 
 .paytable {
-    margin-top: 1.25rem;
-    padding-top: .9rem;
-    border-top: 1px solid var(--line);
-}
-
-.paytable summary {
-    display: inline-flex;
-    gap: .5rem;
-    align-items: center;
-    font-size: .9375rem;
-    color: var(--muted);
-    cursor: pointer;
-    list-style: none;
-}
-
-.paytable summary::-webkit-details-marker {
-    display: none;
-}
-
-.paytable summary::after {
-    content: "";
-    width: .45em;
-    height: .45em;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-2px);
-    transition: transform .3s var(--glide);
-}
-
-.paytable[open] summary::after {
-    transform: rotate(-135deg) translateY(-2px);
-}
-
-.paytable summary:hover {
-    color: var(--ivory);
-}
-
-.paytable::details-content {
-    block-size: 0;
-    overflow: hidden;
-    transition: block-size .35s var(--glide), content-visibility .35s allow-discrete;
-}
-
-.paytable[open]::details-content {
-    block-size: auto;
+    margin-top: 1.15rem;
+    padding: .75rem;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(5, 11, 31, .82), rgba(5, 11, 31, .6));
+    box-shadow: inset 0 0 0 1px rgba(255, 218, 92, .28), inset 0 1px 0 rgba(255, 248, 210, .08);
 }
 
 .paytable dl {
     display: grid;
-    margin: .6rem 0 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    margin: 0;
 }
 
-.paytable dl div {
-    display: flex;
+.pay {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "stack value"
+        "stack rule";
+    column-gap: .7rem;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: .5rem 0;
-    border-bottom: 1px solid var(--line);
+    padding: .5rem .65rem;
+    border-radius: 12px;
+    background: rgba(255, 248, 210, .04);
 }
 
-.paytable dl div:last-child {
-    border-bottom: 0;
+.pay dt {
+    display: contents;
 }
 
-.paytable dt {
+/* A little fanned stack of tiles: three of a kind (or two). */
+/* Wide enough for three tiles, so every rule lines up; a pair sits in the middle. */
+.pay-stack {
+    grid-area: stack;
     display: flex;
-    gap: .1rem;
-    align-items: center;
-    font-size: .9375rem;
+    justify-content: center;
+    min-width: 4.3rem;
+    padding-left: 1rem;
 }
 
-.paytable .glyph {
+.pay-stack .glyph {
     width: 2.1rem;
     height: 2.1rem;
+    margin-left: -1rem;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5));
 }
 
-.paytable dd {
+.pay-stack .glyph:first-child {
+    transform: rotate(-10deg);
+}
+
+.pay-stack .glyph:nth-child(2) {
+    position: relative;
+    z-index: 1;
+    transform: translateY(-2px);
+}
+
+.pay-stack .glyph:nth-child(3) {
+    position: relative;
+    z-index: 2;
+    transform: rotate(10deg);
+}
+
+/* The rule: "×3" on a dark tag lettered like the symbols' ribbons, then what has to line up. */
+.pay-rule {
+    grid-area: rule;
+    align-self: start;
+    display: flex;
+    gap: .4rem;
+    align-items: center;
+    margin-top: .2rem;
+    font-size: .875rem;
+    font-weight: 750;
+    line-height: 1.2;
+    color: var(--cream);
+}
+
+.pay-count {
+    flex: none;
+    padding: .2rem .38rem .12rem;
+    border-radius: 6px;
+    font-family: var(--display);
+    font-size: .6875rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--gold);
+    background: var(--ink);
+    box-shadow: inset 0 0 0 1px rgba(255, 218, 92, .5);
+}
+
+/* The payout: a gold Bungee number with the ink shadow of the symbols' lettering, and its unit quietly beside it. */
+.pay dd {
+    grid-area: value;
+    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .35rem;
+    align-items: baseline;
     margin: 0;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.pay-amount {
+    display: inline-block;
+    white-space: nowrap;
+    font-family: var(--display);
+    font-size: 1.3rem;
+    color: transparent;
+    background: linear-gradient(180deg, #FFF8D2 10%, #FFDA5C 45%, #E6A417 75%, #B87A0E 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 1.5px 0 var(--ink));
+}
+
+.pay-unit {
+    font-size: .75rem;
+    font-weight: 750;
+    color: var(--muted);
+}
+
+/* The jackpot gets the whole first row, bigger tiles and a gold glow. */
+.pay-jackpot {
+    grid-column: 1 / -1;
+    padding: .6rem .9rem;
+    background: radial-gradient(ellipse 60% 120% at 18% 50%, rgba(255, 218, 92, .18), rgba(255, 218, 92, .03) 70%);
+    box-shadow: inset 0 0 0 1px rgba(255, 218, 92, .4);
+}
+
+.pay-jackpot .pay-stack {
+    padding-left: 1.6rem;
+}
+
+.pay-jackpot .glyph {
+    width: 3.3rem;
+    height: 3.3rem;
+    margin-left: -1.6rem;
+}
+
+.pay-jackpot .pay-amount {
+    font-size: clamp(1.6rem, 7vw, 2.1rem);
+    filter: drop-shadow(0 2px 0 var(--ink));
+}
+
+.pay-jackpot .pay-unit {
+    font-size: .875rem;
+}
+
+.pay-jackpot .pay-rule {
+    font-size: 1rem;
+}
+
+.pay-jackpot .pay-count {
+    font-size: .8125rem;
 }
 
 /* ---------- Cashier ---------- */
 
 .cashier {
-    padding-top: .25rem;
+    padding: 1.4rem 1.3rem;
+    border-radius: 22px;
+    background: rgba(6, 13, 36, .8);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -30px rgba(0, 0, 0, .75);
 }
 
 .cashier h2 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 750;
-    letter-spacing: -.005em;
 }
 
 .cashier-lead {
-    margin: .35rem 0 1.25rem;
+    margin: .35rem 0 1.2rem;
     font-size: .9375rem;
     color: var(--muted);
 }
@@ -720,22 +1065,22 @@ a:hover {
     gap: .95rem;
     align-items: center;
     padding: .6rem 1rem .6rem .6rem;
-    border-radius: 20px;
+    border-radius: 18px;
     cursor: pointer;
     transition: background .2s ease, box-shadow .2s ease;
 }
 
 .pack:hover {
-    background: rgba(243, 239, 228, .05);
+    background: rgba(255, 248, 210, .05);
 }
 
 .pack:has(input:checked) {
-    background: rgba(243, 239, 228, .09);
-    box-shadow: inset 0 0 0 1.5px var(--ivory);
+    background: rgba(255, 218, 92, .08);
+    box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 
 .pack:has(input:focus-visible) {
-    outline: 2px solid var(--ivory);
+    outline: 2px solid var(--gold);
     outline-offset: 2px;
 }
 
@@ -760,7 +1105,7 @@ a:hover {
     color: #fff;
     background: var(--chip);
     box-shadow: 0 0 0 3px var(--chip), inset 0 0 0 4px var(--chip), inset 0 0 0 5px rgba(255, 255, 255, .55),
-        0 6px 10px -2px rgba(0, 0, 0, .4);
+        0 6px 10px -2px rgba(0, 0, 0, .45);
     transition: transform .5s var(--spring);
 }
 
@@ -801,7 +1146,7 @@ a:hover {
 }
 
 .currency {
-    margin-top: 1.25rem !important;
+    margin-top: 1.2rem !important;
 }
 
 .currency legend {
@@ -811,7 +1156,7 @@ a:hover {
     color: var(--muted);
 }
 
-/* The currency switch: a pill whose thumb slides to the chosen currency. */
+/* The currency switch: a pill whose gold thumb slides to the chosen currency. */
 .segmented {
     --i: 0;
     position: relative;
@@ -819,7 +1164,8 @@ a:hover {
     grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
     padding: 4px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .24);
+    background: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 0 0 1px rgba(255, 248, 210, .08);
 }
 
 .segmented::before {
@@ -830,7 +1176,8 @@ a:hover {
     left: 4px;
     width: calc((100% - 8px) / var(--n, 3));
     border-radius: 999px;
-    background: var(--ivory);
+    background: var(--gold-face);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
     transform: translateX(calc(var(--i) * 100%));
     transition: transform .4s var(--spring);
 }
@@ -851,7 +1198,7 @@ a:hover {
 .segmented span {
     padding: .5rem 0;
     font-size: .875rem;
-    font-weight: 700;
+    font-weight: 750;
     color: var(--muted);
     text-align: center;
     cursor: pointer;
@@ -863,20 +1210,21 @@ a:hover {
 }
 
 .segmented input:focus-visible + span {
-    outline: 2px solid var(--ivory);
+    outline: 2px solid var(--gold);
     outline-offset: 3px;
     border-radius: 999px;
 }
 
+/* Paying is JPay's part, so its button stays cream rather than casino gold. */
 .buy {
     width: 100%;
     margin-top: 1.25rem;
     padding: .95rem 1.25rem;
     border: 0;
     border-radius: 999px;
-    font: 700 1.0625rem var(--font);
+    font: 750 1.0625rem var(--font);
     color: var(--ink);
-    background: var(--ivory);
+    background: var(--cream);
     cursor: pointer;
     transition: transform .25s var(--spring), background .2s ease, opacity .2s ease;
 }
@@ -908,9 +1256,15 @@ a:hover {
 
 /* ---------- Phones ---------- */
 
+@media (max-width: 34rem) {
+    .paytable dl {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (max-width: 30rem) {
     .machine {
-        padding: 1rem;
+        padding: .9rem .85rem 1rem;
         border-radius: 24px;
     }
 

@@ -2,6 +2,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${casinoName})}"></head>
 <body>
+<!--/* The floor behind everything: chips and symbols drifting slowly; they part around the pointer (floor.js). */-->
+<div class="floor-light" aria-hidden="true"></div>
+<canvas class="floor-canvas" aria-hidden="true" th:attr="data-images=@{/img/symbols/}"></canvas>
 <div th:replace="~{fragments :: demoBar}"></div>
 <header th:replace="~{fragments :: marquee(${casinoName})}"></header>
 
@@ -18,7 +21,10 @@
         </p>
     </div>
 
-    <!--/* The machine: three reels of tech symbols, one pay line through the middle row. */-->
+    <!--/*
+        The machine: a gold cabinet like the symbols' own frames. Three reels on one pay line (gold studs mark it),
+        the spin button, and the paytable on the glass below, always in view.
+    */-->
     <section class="machine" aria-labelledby="machine-title" th:classappend="${freeSpins > 0} ? 'is-free'">
         <div class="machine-top">
             <h1 id="machine-title">Full Stack</h1>
@@ -29,14 +35,17 @@
             </p>
         </div>
 
-        <div class="reels" role="img" aria-label="Slot reels: go, gpu, kubernetes"
-             th:attr="data-symbols=${symbolNames}, data-images=@{/img/symbols/}">
-            <span class="reel" th:each="reel : ${startReels}">
-                <span class="strip">
-                    <span class="cell" th:each="id : ${reel}" th:attr="data-symbol=${id}"><img
-                            th:replace="~{fragments :: glyph(${id})}"></span>
+        <div class="reels-frame">
+            <div class="reels" role="img" aria-label="Slot reels: go, gpu, kubernetes"
+                 th:attr="data-symbols=${symbolNames}, data-images=@{/img/symbols/}">
+                <span class="reel" th:each="reel : ${startReels}">
+                    <span class="strip">
+                        <span class="cell" th:each="id : ${reel}" th:attr="data-symbol=${id}"><img
+                                th:replace="~{fragments :: glyph(${id})}"></span>
+                    </span>
                 </span>
-            </span>
+            </div>
+            <p class="banner" aria-hidden="true"></p>
         </div>
 
         <div class="machine-controls">
@@ -46,32 +55,52 @@
                 <th:block th:if="${freeSpins == 0 and balance < bet}">Buy chips at the <a href="#cashier">cashier</a> to play.</th:block>
             </p>
             <button type="button" class="spin" th:disabled="${balance < bet and freeSpins == 0}"
-                    th:attr="data-url=@{/spin}, data-bet=${bet}"
-                    th:text="${freeSpins > 0} ? 'Free spin (' + ${freeSpins} + ' left)' : 'Spin for ' + ${bet} + ' chips'">Spin for 10 chips</button>
+                    th:attr="data-url=@{/spin}, data-bet=${bet}">
+                <span class="spin-word" th:text="${freeSpins > 0} ? 'Free spin' : 'Spin'">Spin</span>
+                <span class="spin-note" th:text="${freeSpins > 0} ? ${freeSpins} + ' left' : ${bet} + ' chips'">10 chips</span>
+            </button>
         </div>
 
-        <details class="paytable">
-            <summary>What pays</summary>
+        <div class="paytable" role="group" aria-labelledby="paytable-title">
+            <h2 id="paytable-title" class="visually-hidden">What pays</h2>
             <dl>
-                <div>
-                    <dt aria-label="Three GPUs"><img th:replace="~{fragments :: glyph('gpu')}"><img th:replace="~{fragments :: glyph('gpu')}"><img th:replace="~{fragments :: glyph('gpu')}"></dt>
-                    <dd>1 000</dd>
+                <div class="pay pay-jackpot">
+                    <dt>
+                        <span class="pay-stack" aria-hidden="true"><img th:replace="~{fragments :: glyph('gpu')}"><img th:replace="~{fragments :: glyph('gpu')}"><img th:replace="~{fragments :: glyph('gpu')}"></span>
+                        <span class="pay-rule"><span class="pay-count" aria-hidden="true">×3</span><span class="visually-hidden">Three</span> GPUs</span>
+                    </dt>
+                    <dd><span class="pay-amount">1 000</span> <span class="pay-unit">chips</span></dd>
                 </div>
-                <div>
-                    <dt aria-label="Three AWS clouds"><img th:replace="~{fragments :: glyph('aws')}"><img th:replace="~{fragments :: glyph('aws')}"><img th:replace="~{fragments :: glyph('aws')}"></dt>
-                    <dd>500</dd>
+                <div class="pay">
+                    <dt>
+                        <span class="pay-stack" aria-hidden="true"><img th:replace="~{fragments :: glyph('aws')}"><img th:replace="~{fragments :: glyph('aws')}"><img th:replace="~{fragments :: glyph('aws')}"></span>
+                        <span class="pay-rule"><span class="pay-count" aria-hidden="true">×3</span><span class="visually-hidden">Three</span> AWS clouds</span>
+                    </dt>
+                    <dd><span class="pay-amount">500</span> <span class="pay-unit">chips</span></dd>
                 </div>
-                <div>
-                    <dt>Three of the same mascot</dt>
-                    <dd>150</dd>
+                <div class="pay">
+                    <dt>
+                        <span class="pay-stack" aria-hidden="true"><img th:replace="~{fragments :: glyph('go')}"><img th:replace="~{fragments :: glyph('go')}"><img th:replace="~{fragments :: glyph('go')}"></span>
+                        <span class="pay-rule"><span class="pay-count" aria-hidden="true">×3</span><span class="visually-hidden">Three of the</span> same mascot</span>
+                    </dt>
+                    <dd><span class="pay-amount">150</span> <span class="pay-unit">chips</span></dd>
                 </div>
-                <div>
-                    <dt aria-label="Three DEPLOY buttons"><img th:replace="~{fragments :: glyph('deploy')}"><img th:replace="~{fragments :: glyph('deploy')}"><img th:replace="~{fragments :: glyph('deploy')}"></dt>
-                    <dd>5 free spins</dd>
+                <div class="pay">
+                    <dt>
+                        <span class="pay-stack" aria-hidden="true"><img th:replace="~{fragments :: glyph('deploy')}"><img th:replace="~{fragments :: glyph('deploy')}"><img th:replace="~{fragments :: glyph('deploy')}"></span>
+                        <span class="pay-rule"><span class="pay-count" aria-hidden="true">×3</span><span class="visually-hidden">Three</span> DEPLOYs</span>
+                    </dt>
+                    <dd><span class="pay-amount">5</span> <span class="pay-unit">free spins</span></dd>
                 </div>
-                <div><dt>Any two the same</dt><dd>20</dd></div>
+                <div class="pay">
+                    <dt>
+                        <span class="pay-stack" aria-hidden="true"><img th:replace="~{fragments :: glyph('java')}"><img th:replace="~{fragments :: glyph('java')}"></span>
+                        <span class="pay-rule"><span class="pay-count" aria-hidden="true">×2</span><span class="visually-hidden">Two of the</span> same symbol</span>
+                    </dt>
+                    <dd><span class="pay-amount">20</span> <span class="pay-unit">chips</span></dd>
+                </div>
             </dl>
-        </details>
+        </div>
     </section>
 
     <!--/* The cashier: where JPay comes in. */-->
@@ -117,6 +146,7 @@
         </form>
     </aside>
 </main>
+<script th:src="@{/js/floor.js}" src="/js/floor.js" defer></script>
 <script th:src="@{/js/casino.js}" src="/js/casino.js" defer></script>
 </body>
 </html>

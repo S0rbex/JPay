@@ -28,12 +28,15 @@
     const symbols = reelBox.dataset.symbols.split(" ");
     const images = reelBox.dataset.images;
     const verdict = machine.querySelector(".verdict");
+    const banner = machine.querySelector(".banner");
+    const spinWord = button.querySelector(".spin-word");
+    const spinNote = button.querySelector(".spin-note");
     const balanceBox = machine.querySelector(".balance");
     const balance = machine.querySelector(".balance-value");
     const bet = Number(button.dataset.bet);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const CONFETTI = ["#FFC83D", "#FFE9A8", "#F3EFE4", "#F28C28", "#2F7BEA", "#22C55E", "#E5333F"];
+    const CONFETTI = ["#FFDA5C", "#FFF8D2", "#E6A417", "#F28C28", "#2F7BEA", "#22C55E", "#F0444F"];
 
     const chips = (n) => n.toLocaleString("en-US").replace(/,/g, " ");
     const randomSymbol = () => symbols[Math.floor(Math.random() * symbols.length)];
@@ -236,6 +239,29 @@
         balanceBox.append(gain);
     };
 
+    /** The ribbon over the reels: "Jackpot +1 000", "Big win +150", "5 free spins". */
+    const showBanner = (text, free) => {
+        if (!banner || reducedMotion.matches) {
+            return;
+        }
+        banner.textContent = text;
+        banner.classList.toggle("is-free", free);
+        banner.classList.remove("is-showing");
+        void banner.offsetWidth; // restart the animation
+        banner.classList.add("is-showing");
+    };
+
+    /**
+     * Tells the water behind the page (floor.js) that chips just dropped in behind the machine: a pair makes a small
+     * splash, three of a kind a bigger one, the jackpot the biggest.
+     */
+    const splash = (power) => {
+        const box = machine.getBoundingClientRect();
+        window.dispatchEvent(new CustomEvent("casino:win", {
+            detail: { left: box.left, top: box.top, width: box.width, height: box.height, power },
+        }));
+    };
+
     const say = (message) => {
         verdict.textContent = message;
         verdict.classList.remove("is-new");
@@ -245,11 +271,10 @@
 
     // ---------- A spin ----------
 
-    const label = (freeSpins) => freeSpins > 0 ? `Free spin (${freeSpins} left)` : `Spin for ${bet} chips`;
-
     const ready = (canSpin, freeSpins) => {
         button.classList.remove("is-busy");
-        button.textContent = label(freeSpins);
+        spinWord.textContent = freeSpins > 0 ? "Free spin" : "Spin";
+        spinNote.textContent = freeSpins > 0 ? `${freeSpins} left` : `${bet} chips`;
         machine.classList.toggle("is-free", freeSpins > 0);
         button.disabled = !canSpin;
     };
@@ -261,6 +286,7 @@
         button.classList.add("is-busy");
         button.disabled = true;
         machine.classList.remove("is-win", "is-jackpot");
+        banner?.classList.remove("is-showing");
         clearHits();
         say("Good luck…");
 
@@ -315,10 +341,19 @@
             floatGain("+" + result.freeSpinsWon + " free spins");
         }
         const big = result.win > 20 || result.freeSpinsWon > 0;
+        const jackpot = result.win >= 1000;
+        if (result.win > 0 || result.freeSpinsWon > 0) {
+            splash(jackpot ? 2 : result.win >= 500 ? 1.5 : big ? 1 : 0.4);
+        }
         if (big) {
             machine.classList.add("is-win");
-            machine.classList.toggle("is-jackpot", result.win >= 1000);
-            burst(result.win >= 1000 ? 48 : 26);
+            machine.classList.toggle("is-jackpot", jackpot);
+            burst(jackpot ? 48 : 26);
+            if (result.freeSpinsWon > 0) {
+                showBanner(result.freeSpinsWon + " free spins", true);
+            } else {
+                showBanner((jackpot ? "Jackpot +" : "Big win +") + chips(result.win), false);
+            }
         }
         countTo(result.balance, big ? 1000 : 450);
 
