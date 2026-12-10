@@ -74,7 +74,7 @@ public class AdminOverviewController {
                 .toList();
         Set<String> used = merchants.stream().flatMap(m -> m.providerIds().stream()).collect(Collectors.toSet());
 
-        Map<String, ProviderHealth> health = scheduling.latestHealth().stream()
+        Map<String, ProviderHealth> health = scheduling.latestHealth(now).stream()
                 .collect(Collectors.toMap(ProviderHealth::providerId, Function.identity()));
         List<ProviderHealth> connectedHealth = connected.stream()
                 .map(provider -> health.get(provider.id()))

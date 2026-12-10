@@ -23,6 +23,12 @@ class SchedulingStatusTest {
     }
 
     @Test
+    void aJobTurnedOffWithADashHasNoNextRun() {
+        // "-" is Spring's documented way to switch a @Scheduled cron off (Scheduled.CRON_DISABLED).
+        assertThat(SchedulingStatus.nextRun("-", Instant.parse("2026-12-10T12:16:00Z"), KYIV)).isNull();
+    }
+
+    @Test
     void aRunExactlyNowIsAlreadyHappeningSoTheNextOneIsLater() {
         Instant now = Instant.parse("2026-12-10T12:30:00Z");
 

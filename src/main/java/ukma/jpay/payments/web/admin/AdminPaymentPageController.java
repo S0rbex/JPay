@@ -6,7 +6,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +37,8 @@ import ukma.jpay.payments.web.page.PageUi;
 import ukma.jpay.payments.web.page.PaymentCardActions;
 import ukma.jpay.payments.web.page.PaymentLog;
 
+import java.beans.PropertyEditorSupport;
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.Locale;
 import java.util.UUID;
@@ -110,6 +114,21 @@ public class AdminPaymentPageController {
     }
 
     // ---------- New payment ----------
+
+    /**
+     * Reads an amount the way people write it: JPay's own "1 250.00" (spaces between thousands) and a decimal comma
+     * ("12,50") both work. Anything else is a type mismatch, which the form shows as "Enter an amount like 12.50."
+     */
+    @InitBinder("adminPaymentForm")
+    void readAmountsLeniently(WebDataBinder binder) {
+        binder.registerCustomEditor(BigDecimal.class, new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                String plain = text == null ? "" : text.replaceAll("[\\s\\u00A0\\u2009\\u202F]", "").replace(',', '.');
+                setValue(plain.isEmpty() ? null : new BigDecimal(plain));
+            }
+        });
+    }
 
     @GetMapping("/new")
     public String createForm(@RequestParam(name = "merchant", required = false) UUID merchantId, Model model) {

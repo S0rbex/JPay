@@ -92,6 +92,22 @@ class AuditPageIT {
                         .with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("No records match these filters.")));
+        mockMvc.perform(get("/admin/audit").param("page", "999999999").with(admin()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aPagePastTheEndShowsTheLastPage() throws Exception {
+        String email = createMerchant();
+
+        // For example a bookmarked "Older" page after the nightly cleanup removed old records.
+        mockMvc.perform(get("/admin/audit").param("action", "MERCHANT_CREATE").param("page", "100000").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("No records yet"))))
+                .andExpect(content().string(not(containsString("No records match these filters."))))
+                .andExpect(content().string(containsString("Created a merchant")));
+        mockMvc.perform(get("/admin/audit").param("action", "MERCHANT_CREATE").with(admin()))
+                .andExpect(content().string(containsString(email)));
     }
 
     private String createMerchant() throws Exception {

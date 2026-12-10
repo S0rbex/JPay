@@ -19,6 +19,9 @@ public class AuditTrail {
     /** Records per page of the audit log. */
     public static final int PAGE_SIZE = 50;
 
+    /** The highest page whose offset still fits in an int, as the database query needs. */
+    private static final int MAX_PAGE = Integer.MAX_VALUE / PAGE_SIZE - 1;
+
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id"));
 
     private final AuditLogRepository repository;
@@ -27,10 +30,18 @@ public class AuditTrail {
         this.repository = repository;
     }
 
-    /** One page of the records that match the filter, newest first. A page below zero is the first page. */
+    /**
+     * One page of the records that match the filter, newest first. A page below zero is the first page; a page past
+     * the end (a bookmark from before the nightly cleanup, or a made-up number) is the last page.
+     */
     public Page<AuditEntry> search(AuditFilter filter, int page) {
-        return repository.findAll(matching(filter), PageRequest.of(Math.max(page, 0), PAGE_SIZE, NEWEST_FIRST))
-                .map(AuditEntry::of);
+        int wanted = Math.clamp(page, 0, MAX_PAGE);
+        Page<AuditLogEntity> found = repository.findAll(matching(filter), PageRequest.of(wanted, PAGE_SIZE, NEWEST_FIRST));
+        if (found.isEmpty() && wanted > 0 && found.getTotalElements() > 0) {
+            int last = (int) ((found.getTotalElements() - 1) / PAGE_SIZE);
+            found = repository.findAll(matching(filter), PageRequest.of(last, PAGE_SIZE, NEWEST_FIRST));
+        }
+        return found.map(AuditEntry::of);
     }
 
     /** The latest {@code limit} records, newest first. */

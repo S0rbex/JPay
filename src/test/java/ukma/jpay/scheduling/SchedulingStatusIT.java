@@ -66,13 +66,23 @@ class SchedulingStatusIT {
         insertSnapshot(provider, 10, 4, older);
         insertSnapshot(provider, 42, 2, newer);
 
-        assertThat(status.latestHealth()).filteredOn(health -> health.providerId().equals(provider))
+        assertThat(status.latestHealth(Instant.now())).filteredOn(health -> health.providerId().equals(provider))
                 .singleElement()
                 .satisfies(health -> {
                     assertThat(health.attempts()).isEqualTo(42);
                     assertThat(health.failed()).isEqualTo(2);
                     assertThat(health.computedAt()).isEqualTo(newer.toInstant().truncatedTo(ChronoUnit.MICROS));
                 });
+    }
+
+    @Test
+    void aSnapshotOlderThanItsWindowIsNotCurrentHealth() {
+        // The job stopped (or the server was down): yesterday's numbers are not "the last hour".
+        String provider = "stale-" + UUID.randomUUID().toString().substring(0, 8);
+        insertSnapshot(provider, 42, 2, OffsetDateTime.now(ZoneOffset.UTC).minusHours(2));
+
+        assertThat(status.latestHealth(Instant.now()))
+                .noneMatch(health -> health.providerId().equals(provider));
     }
 
     @Test

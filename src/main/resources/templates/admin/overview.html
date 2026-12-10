@@ -158,7 +158,8 @@
                         <td>
                             <time th:if="${job.nextRun != null}" th:with="iso=${@ui.isoTime(job.nextRun)}"
                                   th:datetime="${iso}" th:title="${iso}" th:text="${@ui.time(job.nextRun)}">2026-12-10 14:30</time>
-                            <span th:if="${job.nextRun == null}" th:text="${jobSchedules.get(job.key)}">Every 30 s</span>
+                            <span th:if="${job.nextRun == null and job.every != null}" th:text="${jobSchedules.get(job.key)}">Every 30 s</span>
+                            <span class="muted" th:if="${job.nextRun == null and job.every == null}">Turned off</span>
                         </td>
                         <td th:switch="${job.key}">
                             <th:block th:case="'providerHealth'">

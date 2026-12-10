@@ -62,6 +62,11 @@ class AdminProviderPagesIT {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("providerForm", "priority"));
         mockMvc.perform(post("/admin/providers/{id}", id).with(admin()).with(csrf())
+                        .param("name", "Orphan Pay").param("priority", "1.5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enter a whole number.")))
+                .andExpect(content().string(not(containsString("Failed to convert"))));
+        mockMvc.perform(post("/admin/providers/{id}", id).with(admin()).with(csrf())
                         .param("name", " ").param("priority", "60"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("providerForm", "name"));

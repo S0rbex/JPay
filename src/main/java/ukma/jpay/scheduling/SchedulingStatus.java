@@ -2,6 +2,7 @@ package ukma.jpay.scheduling;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -28,6 +30,8 @@ public class SchedulingStatus {
     private final JdbcClient jdbc;
     private final ZoneId zone = ZoneId.systemDefault();
     private final List<Definition> definitions;
+    /** How far back a health snapshot counts attempts; an older snapshot no longer describes "now". */
+    private final Duration healthWindow;
 
     public SchedulingStatus(
             JdbcClient jdbc,
@@ -36,8 +40,10 @@ public class SchedulingStatus {
             @Value("${jpay.scheduling.daily-summary.cron:0 0 * * * *}") String dailySummaryCron,
             @Value("${jpay.scheduling.stale-monitor.cron:0 */5 * * * *}") String staleMonitorCron,
             @Value("${jpay.scheduling.audit-retention.cron:0 0 3 * * *}") String auditRetentionCron,
-            @Value("${jpay.scheduling.payment-report.rate:PT30S}") Duration paymentReportRate) {
+            @Value("${jpay.scheduling.payment-report.rate:PT30S}") Duration paymentReportRate,
+            @Value("${jpay.scheduling.provider-health.window:PT1H}") Duration healthWindow) {
         this.jdbc = jdbc;
+        this.healthWindow = healthWindow;
         this.definitions = List.of(
                 new Definition("providerHealth", "Provider health",
                         "Counts each provider's attempts and failures in the last hour",
@@ -77,13 +83,19 @@ public class SchedulingStatus {
         }).toList();
     }
 
-    /** The newest snapshot of each provider, in provider id order. */
-    public List<ProviderHealth> latestHealth() {
+    /**
+     * The newest snapshot of each provider, in provider id order, if it was taken within the last window
+     * ({@code jpay.scheduling.provider-health.window}) before {@code now}. An older one (the job stopped, or the
+     * server was down) would pass yesterday's numbers off as the last hour's, so it is left out.
+     */
+    public List<ProviderHealth> latestHealth(Instant now) {
         return jdbc.sql("""
                         SELECT DISTINCT ON (provider_id)
                                provider_id, attempt_count, failed_count, window_start, computed_at
                         FROM provider_health_snapshot
+                        WHERE computed_at > :since
                         ORDER BY provider_id, computed_at DESC, id DESC""")
+                .param("since", OffsetDateTime.ofInstant(now.minus(healthWindow), ZoneOffset.UTC))
                 .query((rs, rowNum) -> new ProviderHealth(rs.getString("provider_id"),
                         rs.getLong("attempt_count"), rs.getLong("failed_count"),
                         rs.getTimestamp("window_start").toInstant(), rs.getTimestamp("computed_at").toInstant()))
@@ -106,8 +118,14 @@ public class SchedulingStatus {
         return jdbc.sql("SELECT count(*) FROM payment_retry_queue").query(Long.class).single();
     }
 
-    /** The first time after {@code now} that {@code cron} fires, in the server's time zone (as Spring runs it). */
+    /**
+     * The first time after {@code now} that {@code cron} fires, in the server's time zone (as Spring runs it);
+     * null when the job is turned off with {@code "-"} ({@link Scheduled#CRON_DISABLED}).
+     */
     static Instant nextRun(String cron, Instant now, ZoneId zone) {
+        if (Scheduled.CRON_DISABLED.equals(cron)) {
+            return null;
+        }
         var next = CronExpression.parse(cron).next(now.atZone(zone));
         return next == null ? null : next.toInstant();
     }

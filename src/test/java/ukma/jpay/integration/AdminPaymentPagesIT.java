@@ -158,6 +158,30 @@ class AdminPaymentPagesIT {
     }
 
     @Test
+    void amountsAreReadTheWayThePagesWriteThem() throws Exception {
+        // "1 250.00" is how JPay itself shows amounts; "12,50" is how many people type them.
+        mockMvc.perform(post("/admin/payments").with(admin()).with(csrf())
+                        .param("merchantId", merchantId.toString()).param("amount", "1 250.00")
+                        .param("currency", "USD").param("merchantReference", "spaced-amount"))
+                .andExpect(redirectedUrlPattern("/admin/payments/*"));
+        mockMvc.perform(post("/admin/payments").with(admin()).with(csrf())
+                        .param("merchantId", merchantId.toString()).param("amount", "12,50")
+                        .param("currency", "USD").param("merchantReference", "comma-amount"))
+                .andExpect(redirectedUrlPattern("/admin/payments/*"));
+        assertThat(jdbc.sql("SELECT amount FROM payments WHERE merchant_reference = 'spaced-amount'")
+                .query(java.math.BigDecimal.class).single()).isEqualByComparingTo("1250.00");
+        assertThat(jdbc.sql("SELECT amount FROM payments WHERE merchant_reference = 'comma-amount'")
+                .query(java.math.BigDecimal.class).single()).isEqualByComparingTo("12.50");
+
+        mockMvc.perform(post("/admin/payments").with(admin()).with(csrf())
+                        .param("merchantId", merchantId.toString()).param("amount", "twelve")
+                        .param("currency", "USD"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enter an amount like 12.50.")))
+                .andExpect(content().string(not(containsString("Failed to convert"))));
+    }
+
+    @Test
     void adminChangesOrderNumberWhileOpen() throws Exception {
         UUID paymentId = api.createPayment(adminToken, merchantId, "3.00", "USD", "old-ref");
 
