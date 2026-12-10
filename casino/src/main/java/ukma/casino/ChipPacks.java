@@ -1,4 +1,4 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import java.math.BigDecimal;
 import java.util.List;

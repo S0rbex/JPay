@@ -23,7 +23,7 @@
                     th:text="' ' + ${processingCount} + (${processingCount == 1} ? ' is' : ' are') + ' waiting for a provider to confirm.'"> 1 is waiting for a provider to confirm.</th:block></span>
             </p>
         </div>
-        <a class="btn btn-secondary" th:href="@{/shop}" th:if="${hasMerchants}">Open the demo casino</a>
+        <a class="btn btn-secondary" th:href="${casinoUrl}" th:if="${hasMerchants and casinoUrl != null}">Open the demo casino</a>
     </div>
 
     <th:block th:unless="${totalCount == 0 and activeMerchant == null}">
@@ -133,9 +133,9 @@
         </picture>
         <th:block th:if="${hasMerchants}">
             <h2>No payments yet</h2>
-            <p>A payment appears here when a merchant's site opens a checkout and the buyer pays on JPay's page.
-                Try it in the demo casino: buy a pack of chips with a test card.</p>
-            <a class="btn" th:href="@{/shop}">Open the demo casino</a>
+            <p>A payment appears here when a merchant's site opens a checkout and the buyer pays on JPay's page.<th:block
+                th:if="${casinoUrl != null}"> Try it in the demo casino: buy a pack of chips with a test card.</th:block></p>
+            <a class="btn" th:href="${casinoUrl}" th:if="${casinoUrl != null}">Open the demo casino</a>
         </th:block>
         <th:block th:unless="${hasMerchants}">
             <h2>Add a merchant first</h2>

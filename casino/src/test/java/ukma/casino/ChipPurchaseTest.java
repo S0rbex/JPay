@@ -1,24 +1,22 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import org.junit.jupiter.api.Test;
-import ukma.jpay.demoshop.ChipPurchaseEntity.Outcome;
-import ukma.jpay.demoshop.ChipPurchaseEntity.Settlement;
-import ukma.jpay.demoshop.ChipPurchaseEntity.State;
+import ukma.casino.ChipPurchase.Outcome;
+import ukma.casino.ChipPurchase.Settlement;
+import ukma.casino.ChipPurchase.State;
 
-import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ChipPurchaseTest {
 
-    private final PlayerEntity player = new PlayerEntity(UUID.randomUUID(), Instant.now());
-    private final ChipPurchaseEntity purchase =
-            new ChipPurchaseEntity(UUID.randomUUID(), player.getId(), 500, Instant.now());
+    private final Player player = new Player(UUID.randomUUID());
+    private final ChipPurchase purchase = new ChipPurchase(UUID.randomUUID(), 500);
 
     @Test
     void aNewPlayerStartsWith500ChipsOnTheHouse() {
-        assertThat(player.getBalance()).isEqualTo(PlayerEntity.STARTING_CHIPS).isEqualTo(500);
+        assertThat(player.getBalance()).isEqualTo(Player.STARTING_CHIPS).isEqualTo(500);
     }
 
     @Test
@@ -70,7 +68,7 @@ class ChipPurchaseTest {
         purchase.settle(player, "INITIATED", true);
         assertThat(purchase.getState()).isEqualTo(State.CLOSED);
 
-        var failed = new ChipPurchaseEntity(UUID.randomUUID(), player.getId(), 100, Instant.now());
+        var failed = new ChipPurchase(UUID.randomUUID(), 100);
         failed.settle(player, "FAILED", false);
         assertThat(failed.getState()).isEqualTo(State.CLOSED);
         assertThat(player.getBalance()).isEqualTo(500);

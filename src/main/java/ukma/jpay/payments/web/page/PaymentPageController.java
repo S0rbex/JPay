@@ -1,5 +1,6 @@
 package ukma.jpay.payments.web.page;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -51,14 +52,18 @@ public class PaymentPageController {
     private final CheckoutService checkoutService;
     private final ProviderCatalog catalog;
     private final PageUi ui;
+    /** The demo casino's address ({@code jpay.demo-casino.url}), or null when there is none. */
+    private final String casinoUrl;
 
     public PaymentPageController(PaymentService paymentService, MerchantService merchantService,
-                                 CheckoutService checkoutService, ProviderCatalog catalog, PageUi ui) {
+                                 CheckoutService checkoutService, ProviderCatalog catalog, PageUi ui,
+                                 @Value("${jpay.demo-casino.url:}") String casinoUrl) {
         this.paymentService = paymentService;
         this.merchantService = merchantService;
         this.checkoutService = checkoutService;
         this.catalog = catalog;
         this.ui = ui;
+        this.casinoUrl = casinoUrl.isBlank() ? null : casinoUrl.strip();
     }
 
     @ModelAttribute("providerNames")
@@ -122,6 +127,7 @@ public class PaymentPageController {
         model.addAttribute("merchants", merchants);
         model.addAttribute("activeMerchant", merchant);
         model.addAttribute("hasMerchants", !merchants.isEmpty());
+        model.addAttribute("casinoUrl", casinoUrl);
         return "payments/list";
     }
 

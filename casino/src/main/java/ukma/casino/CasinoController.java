@@ -1,4 +1,4 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,17 +9,17 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import ukma.jpay.demoshop.ChipPacks.Pack;
-import ukma.jpay.demoshop.JpayCheckoutClient.JpayException;
-import ukma.jpay.demoshop.JpayCheckoutClient.OpenRequest;
-import ukma.jpay.demoshop.JpayCheckoutClient.Session;
-import ukma.jpay.demoshop.SlotMachine.Spin;
+import ukma.casino.ChipPacks.Pack;
+import ukma.casino.JpayClient.JpayException;
+import ukma.casino.JpayClient.OpenRequest;
+import ukma.casino.JpayClient.Session;
+import ukma.casino.SlotMachine.Spin;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -32,15 +32,14 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
- * The demo casino. Buying chips works like any shop with a hosted checkout: the casino's server opens a checkout
- * at JPay, the player pays on JPay's page, and the casino asks JPay how it ended before it adds the chips
- * (see {@link Cashier}).
+ * The casino's pages. Buying chips works like any shop with a hosted checkout: the casino's server opens a
+ * checkout at JPay, the player pays on JPay's page, and the casino asks JPay how it ended before it adds the
+ * chips (see {@link Cashier}).
  */
 @Controller
-@RequestMapping("/shop")
-class DemoShopController {
+class CasinoController {
 
-    private static final Logger log = LoggerFactory.getLogger(DemoShopController.class);
+    private static final Logger log = LoggerFactory.getLogger(CasinoController.class);
     private static final SecureRandom RANDOM = new SecureRandom();
     /** What the reels show before the first spin: each reel's symbol above, on and below the pay line. */
     private static final List<List<String>> START_REELS = List.of(
@@ -48,32 +47,36 @@ class DemoShopController {
             List.of("bell", "seven", "diamond"),
             List.of("lemon", "cherry", "star"));
 
-    private final DemoShopSettings settings;
-    private final JpayCheckoutClient jpay;
+    private final JpayClient jpay;
     private final ChipWallet wallet;
     private final Cashier cashier;
-    private final String shopName;
+    private final String casinoName;
 
-    DemoShopController(DemoShopSettings settings, JpayCheckoutClient jpay, ChipWallet wallet, Cashier cashier,
-                       @Value("${jpay.demo-shop.name:Vyshnia Casino}") String shopName) {
-        this.settings = settings;
+    CasinoController(JpayClient jpay, ChipWallet wallet, Cashier cashier,
+                     @Value("${casino.name:Vyshnia Casino}") String casinoName) {
         this.jpay = jpay;
         this.wallet = wallet;
         this.cashier = cashier;
-        this.shopName = shopName;
+        this.casinoName = casinoName;
     }
 
-    @GetMapping
+    /** For the page's banner: the casino's name, and where JPay's staff pages are. */
+    @ModelAttribute
+    void banner(Model model) {
+        model.addAttribute("casinoName", casinoName);
+        model.addAttribute("jpayUrl", jpay.publicUrl());
+    }
+
+    @GetMapping("/")
     String casino(@CookieValue(name = PlayerCookie.NAME, required = false) String cookie, Model model) {
         UUID playerId = PlayerCookie.parse(cookie);
         model.addAttribute("notices", cashier.settle(playerId));
-        model.addAttribute("shopName", shopName);
         model.addAttribute("packs", ChipPacks.ALL);
         model.addAttribute("currencies", ChipPacks.CURRENCIES);
-        model.addAttribute("connected", settings.apiKey().isPresent());
+        model.addAttribute("connected", jpay.connected());
         model.addAttribute("balance", wallet.balance(playerId));
         model.addAttribute("bet", SlotMachine.BET);
-        model.addAttribute("startingChips", PlayerEntity.STARTING_CHIPS);
+        model.addAttribute("startingChips", Player.STARTING_CHIPS);
         model.addAttribute("symbolNames", String.join(" ", SlotMachine.SYMBOLS));
         model.addAttribute("startReels", START_REELS);
         if (!model.containsAttribute("currency")) {
@@ -82,7 +85,7 @@ class DemoShopController {
         if (!model.containsAttribute("pack")) {
             model.addAttribute("pack", "stack");
         }
-        return "shop/index";
+        return "casino";
     }
 
     /** Buy a pack of chips: open a JPay checkout and send the player to it. */
@@ -95,31 +98,29 @@ class DemoShopController {
         Pack chosen = ChipPacks.find(pack).orElse(null);
         if (chosen == null) {
             redirect.addFlashAttribute("problem", "Pick a pack of chips first.");
-            return "redirect:/shop";
+            return "redirect:/";
         }
         redirect.addFlashAttribute("pack", chosen.id());
-        var apiKey = settings.apiKey();
-        if (apiKey.isEmpty()) {
+        if (!jpay.connected()) {
             redirect.addFlashAttribute("problem", "The cashier isn't connected to JPay yet, so it can't sell chips.");
-            return "redirect:/shop";
+            return "redirect:/";
         }
 
         String reference = "chips-" + (1000 + RANDOM.nextInt(9000));
-        String description = ShopFormat.number(chosen.chips()) + " chips (" + chosen.name() + ")";
-        String returnUrl = ServletUriComponentsBuilder.fromContextPath(request).path("/shop/return").toUriString();
+        String description = CasinoFormat.number(chosen.chips()) + " chips (" + chosen.name() + ")";
+        String returnUrl = ServletUriComponentsBuilder.fromContextPath(request).path("/return").toUriString();
         try {
-            Session session = jpay.open(apiKey.get(),
-                    new OpenRequest(chosen.price(code), code, reference, description, returnUrl));
+            Session session = jpay.open(new OpenRequest(chosen.price(code), code, reference, description, returnUrl));
             UUID playerId = wallet.playerOrNew(PlayerCookie.parse(cookie));
             wallet.expect(playerId, session.paymentId(), chosen.chips());
             PlayerCookie.write(playerId, request, response);
-            log.info("Demo casino: {} for {} {} goes to JPay checkout {}", reference, chosen.price(code), code,
+            log.info("{} for {} {} goes to JPay checkout {}", reference, chosen.price(code), code,
                     session.paymentId());
             return "redirect:" + session.url();
         } catch (JpayException e) {
-            log.warn("Demo casino: couldn't open a checkout: {}", e.getMessage());
+            log.warn("Couldn't open a checkout: {}", e.getMessage());
             redirect.addFlashAttribute("problem", e.getMessage());
-            return "redirect:/shop";
+            return "redirect:/";
         }
     }
 
@@ -129,12 +130,11 @@ class DemoShopController {
      */
     @GetMapping("/return")
     String back(@RequestParam(name = "payment_id", required = false) UUID paymentId, RedirectAttributes redirect) {
-        var apiKey = settings.apiKey();
-        if (paymentId == null || apiKey.isEmpty()) {
-            return "redirect:/shop";
+        if (paymentId == null || !jpay.connected()) {
+            return "redirect:/";
         }
         try {
-            Session session = jpay.get(apiKey.get(), paymentId);
+            Session session = jpay.get(paymentId);
             if (ChipPacks.CURRENCIES.contains(session.currency())) {
                 redirect.addFlashAttribute("currency", session.currency());
             }
@@ -156,7 +156,7 @@ class DemoShopController {
         } catch (JpayException e) {
             redirect.addFlashAttribute("problem", e.getMessage());
         }
-        return "redirect:/shop";
+        return "redirect:/";
     }
 
     /** What a spin answers to the page script. */
@@ -176,26 +176,6 @@ class DemoShopController {
                     "You need " + SlotMachine.BET + " chips to spin. Buy a pack at the cashier.");
         }
         return new SpinResult(true, spin.reels(), spin.win(), balance.getAsInt(), spin.message());
-    }
-
-    @GetMapping("/settings")
-    String settingsPage(Model model) {
-        model.addAttribute("shopName", shopName);
-        model.addAttribute("apiBaseUrl", jpay.baseUrl());
-        settings.apiKey().ifPresent(key -> model.addAttribute("keyHint", DemoShopSettings.hint(key)));
-        return "shop/settings";
-    }
-
-    @PostMapping("/settings")
-    String connect(@RequestParam String apiKey, RedirectAttributes redirect) {
-        if (!apiKey.trim().matches("jpay_sk_[A-Za-z0-9_-]{20,100}")) {
-            redirect.addFlashAttribute("problem",
-                    "That doesn't look like a JPay key. It starts with jpay_sk_ and is about 50 characters long.");
-            return "redirect:/shop/settings";
-        }
-        settings.connect(apiKey);
-        redirect.addFlashAttribute("saved", true);
-        return "redirect:/shop/settings";
     }
 
     static String money(BigDecimal amount, String currency) {

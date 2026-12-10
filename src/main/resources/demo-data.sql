@@ -30,23 +30,20 @@ INSERT INTO payment_attempts (id, payment_id, provider_id, attempt_number, resul
 INSERT INTO checkout_sessions (id, version, payment_id, token, description, return_url, customer_email, cardholder_name,
                                card_brand, card_last4, card_exp_month, card_exp_year, last_error, created_at, expires_at, completed_at) VALUES
 ('50000000-0000-0000-0000-000000000004', 0, '20000000-0000-0000-0000-000000000004', 'cs_demo_paid_after_failover_0000000004',
- '500 chips (Stack)', 'http://localhost:8080/shop/return', 'olena@example.com', 'Olena Kovalenko',
+ '500 chips (Stack)', 'http://localhost:8082/return', 'olena@example.com', 'Olena Kovalenko',
  'Visa', '0119', 12, 2028, NULL, '2026-01-02T09:15:00Z', '2026-01-02T10:15:00Z', '2026-01-02T09:16:10Z'),
 ('50000000-0000-0000-0000-000000000005', 0, '20000000-0000-0000-0000-000000000005', 'cs_demo_paid_second_card_000000000005',
- 'Kobzar, illustrated edition', 'http://localhost:8080/shop/return', 'taras@example.com', 'Taras Melnyk',
+ 'Kobzar, illustrated edition', 'http://localhost:8082/return', 'taras@example.com', 'Taras Melnyk',
  'Mastercard', '4444', 3, 2029, NULL, '2026-01-02T10:40:00Z', '2026-01-02T11:40:00Z', '2026-01-02T10:42:05Z'),
 ('50000000-0000-0000-0000-000000000006', 0, '20000000-0000-0000-0000-000000000006', 'cs_demo_expired_unpaid_000000000006',
- '100 chips (Handful)', 'http://localhost:8080/shop/return', NULL, NULL,
+ '100 chips (Handful)', 'http://localhost:8082/return', NULL, NULL,
  NULL, NULL, NULL, NULL, NULL, '2026-01-02T11:05:00Z', '2026-01-02T12:05:00Z', NULL);
 
--- Vyshnia Casino's secret API key (only its SHA-256 is stored, as for real keys). The demo casino at /shop uses the key
--- itself, jpay_sk_demoShopKey_2026_onlyForLocalDemos, so a checkout works without setting anything up.
+-- Vyshnia Casino's secret API key (only its SHA-256 is stored, as for real keys). The demo casino app (casino/) has the
+-- key itself, jpay_sk_demoShopKey_2026_onlyForLocalDemos, as its default, so a checkout works without setting anything up.
 INSERT INTO merchant_api_keys (id, merchant_id, key_hash, key_prefix, created_at) VALUES
 ('60000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
  '94c57305d0d644ec4fe333a175e2a07ac4e65b3ce6df32f9266a681c53dc8a91', 'jpay_sk_demo', '2026-01-01T09:00:00Z');
-
-INSERT INTO demo_shop_settings (id, api_key, updated_at) VALUES
-(1, 'jpay_sk_demoShopKey_2026_onlyForLocalDemos', '2026-01-01T09:00:00Z');
 
 -- Demo operator (BCrypt hash of operator123). The administrator comes from
 -- jpay.security.bootstrap-admin.password in application-demo.properties.

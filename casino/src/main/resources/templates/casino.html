@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{shop/fragments :: head(${shopName})}"></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${casinoName})}"></head>
 <body>
-<div th:replace="~{shop/fragments :: demoBar}"></div>
-<header th:replace="~{shop/fragments :: marquee(${shopName})}"></header>
+<div th:replace="~{fragments :: demoBar}"></div>
+<header th:replace="~{fragments :: marquee(${casinoName})}"></header>
 
 <main class="floor">
     <!--/* What just happened at the cashier: chips arrived, went back after a refund, or why there are none. */-->
@@ -29,16 +29,16 @@
                 <h1 id="machine-title">Cherry 3</h1>
                 <p class="balance">
                     <span class="balance-label">Your chips</span>
-                    <strong class="balance-value" th:text="${@shop.chips(balance)}">500</strong>
+                    <strong class="balance-value" th:text="${@casino.chips(balance)}">500</strong>
                 </p>
             </div>
 
             <div class="reels" role="img" aria-label="Slot reels: cherry, seven, cherry"
-                 th:attr="data-symbols=${symbolNames}, data-sprite=@{/img/casino/symbols.svg}">
+                 th:attr="data-symbols=${symbolNames}, data-sprite=@{/img/symbols.svg}">
                 <span class="reel" th:each="reel : ${startReels}">
                     <span class="strip">
                         <span class="cell" th:each="id : ${reel}" th:attr="data-symbol=${id}"><svg
-                                th:replace="~{shop/fragments :: glyph(${id})}"></svg></span>
+                                th:replace="~{fragments :: glyph(${id})}"></svg></span>
                     </span>
                 </span>
             </div>
@@ -49,22 +49,22 @@
             </p>
 
             <button type="button" class="spin" th:disabled="${balance < bet}"
-                    th:attr="data-url=@{/shop/spin}, data-bet=${bet}"
+                    th:attr="data-url=@{/spin}, data-bet=${bet}"
                     th:text="'Spin for ' + ${bet} + ' chips'">Spin for 10 chips</button>
 
             <details class="paytable">
                 <summary>What pays</summary>
                 <dl>
                     <div>
-                        <dt aria-label="Three sevens"><svg th:replace="~{shop/fragments :: glyph('seven')}"></svg><svg
-                                th:replace="~{shop/fragments :: glyph('seven')}"></svg><svg
-                                th:replace="~{shop/fragments :: glyph('seven')}"></svg></dt>
+                        <dt aria-label="Three sevens"><svg th:replace="~{fragments :: glyph('seven')}"></svg><svg
+                                th:replace="~{fragments :: glyph('seven')}"></svg><svg
+                                th:replace="~{fragments :: glyph('seven')}"></svg></dt>
                         <dd>500</dd>
                     </div>
                     <div>
-                        <dt aria-label="Three diamonds"><svg th:replace="~{shop/fragments :: glyph('diamond')}"></svg><svg
-                                th:replace="~{shop/fragments :: glyph('diamond')}"></svg><svg
-                                th:replace="~{shop/fragments :: glyph('diamond')}"></svg></dt>
+                        <dt aria-label="Three diamonds"><svg th:replace="~{fragments :: glyph('diamond')}"></svg><svg
+                                th:replace="~{fragments :: glyph('diamond')}"></svg><svg
+                                th:replace="~{fragments :: glyph('diamond')}"></svg></dt>
                         <dd>200</dd>
                     </div>
                     <div><dt>Any other three</dt><dd>100</dd></div>
@@ -77,16 +77,15 @@
     <!--/* The cashier: where JPay comes in. */-->
     <aside class="cashier" id="cashier" aria-labelledby="cashier-title">
         <h2 id="cashier-title">Cashier</h2>
-        <p class="cashier-lead" th:text="'Every new player gets ' + ${@shop.chips(startingChips)} + ' chips on the house. For more, buy a pack with a JPay test card.'">
+        <p class="cashier-lead" th:text="'Every new player gets ' + ${@casino.chips(startingChips)} + ' chips on the house. For more, buy a pack with a JPay test card.'">
             Every new player gets 500 chips on the house. For more, buy a pack with a JPay test card.</p>
 
         <p class="news" th:unless="${connected}">
-            The cashier isn't connected to JPay yet.
-            <a th:href="@{/shop/settings}" sec:authorize="hasRole('ADMIN')">Connect it</a>
-            <span sec:authorize="!hasRole('ADMIN')">An administrator can connect it.</span>
+            The cashier isn't connected to JPay yet. Start the casino with its JPay API key in
+            <code>CASINO_JPAY_API_KEY</code>.
         </p>
 
-        <form class="cashier-form" th:action="@{/shop/checkout}" method="post">
+        <form class="cashier-form" th:action="@{/checkout}" method="post">
             <fieldset class="packs">
                 <legend class="visually-hidden">Pack of chips</legend>
                 <label class="pack" th:each="p, iter : ${packs}" th:classappend="'pack-' + ${iter.index}">
@@ -94,11 +93,11 @@
                     <span class="chip" aria-hidden="true" th:text="${p.chips >= 1000} ? ${p.chips / 1000} + 'K' : ${p.chips}">500</span>
                     <span class="pack-text">
                         <span class="pack-name" th:text="${p.name}">Stack</span>
-                        <span class="pack-chips" th:text="${@shop.chips(p.chips)} + ' chips'">500 chips</span>
+                        <span class="pack-chips" th:text="${@casino.chips(p.chips)} + ' chips'">500 chips</span>
                     </span>
                     <span class="pack-price">
                         <span th:each="code : ${currencies}" th:attr="data-currency=${code}"
-                              th:hidden="${code != currency}" th:text="${@shop.price(p, code)}">$20.00</span>
+                              th:hidden="${code != currency}" th:text="${@casino.price(p, code)}">$20.00</span>
                     </span>
                 </label>
             </fieldset>
@@ -116,6 +115,6 @@
         </form>
     </aside>
 </main>
-<script th:src="@{/js/shop.js}" src="/js/shop.js" defer></script>
+<script th:src="@{/js/casino.js}" src="/js/casino.js" defer></script>
 </body>
 </html>

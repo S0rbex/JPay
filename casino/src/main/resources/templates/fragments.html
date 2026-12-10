@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Vyshnia Casino</title>
+    <meta name="theme-color" content="#7A0C24">
+    <link rel="stylesheet" th:href="@{/css/casino.css}">
+</head>
+<body>
+<!--/* Says plainly that this is a stand-in for a merchant's site, separate from JPay, and not real gambling. */-->
+<div th:fragment="demoBar" class="demo-bar">
+    <p>Demo casino with play money only. It plays a merchant's website, a separate app from JPay, so you can see
+        how a buyer pays through JPay with a test card.</p>
+    <a th:href="${jpayUrl} + '/payments'" href="http://localhost:8080/payments">See payments in JPay</a>
+</div>
+
+<!--/* One reel symbol, drawn in static/img/symbols.svg: cherry, lemon, bell, star, diamond, seven. */-->
+<svg th:fragment="glyph(id)" class="glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use
+        th:href="@{/img/symbols.svg} + '#' + ${id}" href="/img/symbols.svg#cherry"></use></svg>
+
+<header th:fragment="marquee(name)" class="marquee">
+    <a class="marquee-name" th:href="@{/}">
+        <span class="marquee-cherry"><svg th:replace="~{fragments :: glyph('cherry')}"></svg></span>
+        <span th:text="${name}">Vyshnia Casino</span>
+    </a>
+    <p class="marquee-tagline">The cherry is lucky here.</p>
+</header>
+</body>
+</html>

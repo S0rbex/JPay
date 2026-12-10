@@ -32,8 +32,6 @@
     const balanceBox = machine.querySelector(".balance");
     const balance = machine.querySelector(".balance-value");
     const bet = Number(button.dataset.bet);
-    const csrfToken = document.querySelector("meta[name=_csrf]")?.content;
-    const csrfHeader = document.querySelector("meta[name=_csrf_header]")?.content;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const chips = (n) => n.toLocaleString("en-US").replace(/,/g, " ");
@@ -176,13 +174,9 @@
 
         let result;
         try {
-            const headers = { Accept: "application/json" };
-            if (csrfToken && csrfHeader) {
-                headers[csrfHeader] = csrfToken;
-            }
             const response = await fetch(button.dataset.url, {
                 method: "POST",
-                headers,
+                headers: { Accept: "application/json" },
                 credentials: "same-origin",
             });
             if (!response.ok) {

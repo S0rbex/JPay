@@ -1,17 +1,17 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import org.springframework.stereotype.Component;
-import ukma.jpay.demoshop.ChipPacks.Pack;
+import ukma.casino.ChipPacks.Pack;
 
 import java.math.BigDecimal;
 import java.util.Locale;
 
-/** Formatting for the casino's templates ({@code @shop.price(pack, 'USD')}). */
-@Component("shop")
-class ShopFormat {
+/** Formatting for the casino's templates ({@code @casino.price(pack, 'USD')}). */
+@Component("casino")
+class CasinoFormat {
 
     public String money(BigDecimal amount, String currency) {
-        return DemoShopController.money(amount, currency);
+        return CasinoController.money(amount, currency);
     }
 
     public String price(Pack pack, String currency) {

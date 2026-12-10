@@ -1,4 +1,4 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import org.junit.jupiter.api.Test;
 

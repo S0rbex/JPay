@@ -1,4 +1,4 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -13,7 +13,7 @@ final class SlotMachine {
     static final String CHERRY = "cherry";
     static final String SEVEN = "seven";
     static final String DIAMOND = "diamond";
-    /** Symbol names; the page draws each from {@code /img/casino/symbols.svg#<name>}. */
+    /** Symbol names; the page draws each from {@code /img/symbols.svg#<name>}. */
     static final List<String> SYMBOLS = List.of(CHERRY, "lemon", "bell", "star", DIAMOND, SEVEN);
 
     /** One pull: the three symbols, what it pays and how to say it. */

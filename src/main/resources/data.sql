@@ -43,3 +43,6 @@ CREATE TABLE IF NOT EXISTS provider_health_snapshot (
     computed_at   TIMESTAMP WITH TIME ZONE NOT NULL,
     computed_by   VARCHAR(255)             NOT NULL
 );
+
+-- The demo casino used to live inside JPay and keep its chips here; it is a separate app now (casino/).
+DROP TABLE IF EXISTS demo_shop_purchases, demo_shop_players, demo_shop_settings;

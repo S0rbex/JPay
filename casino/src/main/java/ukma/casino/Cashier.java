@@ -1,11 +1,11 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import ukma.jpay.demoshop.ChipPurchaseEntity.Settlement;
-import ukma.jpay.demoshop.JpayCheckoutClient.JpayException;
-import ukma.jpay.demoshop.JpayCheckoutClient.Session;
+import ukma.casino.ChipPurchase.Settlement;
+import ukma.casino.JpayClient.JpayException;
+import ukma.casino.JpayClient.Session;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -24,12 +24,10 @@ class Cashier {
     /** A card may still be going through right at the deadline, so an unpaid checkout is written off a bit later. */
     private static final Duration EXPIRY_GRACE = Duration.ofMinutes(5);
 
-    private final DemoShopSettings settings;
-    private final JpayCheckoutClient jpay;
+    private final JpayClient jpay;
     private final ChipWallet wallet;
 
-    Cashier(DemoShopSettings settings, JpayCheckoutClient jpay, ChipWallet wallet) {
-        this.settings = settings;
+    Cashier(JpayClient jpay, ChipWallet wallet) {
         this.jpay = jpay;
         this.wallet = wallet;
     }
@@ -39,23 +37,22 @@ class Cashier {
     }
 
     List<Notice> settle(UUID playerId) {
-        String apiKey = settings.apiKey().orElse(null);
-        if (playerId == null || apiKey == null) {
+        if (playerId == null || !jpay.connected()) {
             return List.of();
         }
         List<Notice> news = new ArrayList<>();
         for (UUID paymentId : wallet.unsettled(playerId)) {
             try {
-                Session session = jpay.get(apiKey, paymentId);
+                Session session = jpay.get(paymentId);
                 boolean expired = "INITIATED".equals(session.status()) && session.expiresAt() != null
                         && Instant.now().isAfter(session.expiresAt().plus(EXPIRY_GRACE));
                 wallet.settle(playerId, paymentId, session.status(), expired)
                         .ifPresent(settlement -> {
-                            log.info("Demo casino: payment {} is {}: {}", paymentId, session.status(), settlement);
+                            log.info("Payment {} is {}: {}", paymentId, session.status(), settlement);
                             news.add(notice(settlement, session.card()));
                         });
             } catch (JpayException e) {
-                log.warn("Demo casino: couldn't check payment {}: {}", paymentId, e.getMessage());
+                log.warn("Couldn't check payment {}: {}", paymentId, e.getMessage());
                 if (!e.isNotFound()) {
                     // JPay is down or refuses the key: the other purchases would fail the same way. Next visit.
                     break;
@@ -66,7 +63,7 @@ class Cashier {
     }
 
     static Notice notice(Settlement settlement, String card) {
-        String pack = ShopFormat.number(settlement.chips()) + " chips";
+        String pack = CasinoFormat.number(settlement.chips()) + " chips";
         return switch (settlement.outcome()) {
             case CREDITED -> new Notice(true, "+" + pack,
                     (card == null ? "" : "paid with " + card + ". ") + "Good luck!");
@@ -78,7 +75,7 @@ class Cashier {
                     yield new Notice(false, null, "Your payment for " + pack
                             + " was refunded. You'd already played them all, so there was nothing to take back.");
                 }
-                yield new Notice(false, "−" + ShopFormat.number(taken) + " chips.", taken == settlement.chips()
+                yield new Notice(false, "−" + CasinoFormat.number(taken) + " chips.", taken == settlement.chips()
                         ? "Your payment was refunded, so the casino took them back."
                         : "Your payment for " + pack + " was refunded. You'd already played the rest.");
             }

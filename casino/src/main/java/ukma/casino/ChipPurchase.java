@@ -1,21 +1,10 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
-
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
 /** A pack of chips a player went to pay for, and what the casino has done about it so far. */
-@Entity
-@Table(name = "demo_shop_purchases", indexes = @Index(name = "idx_demo_shop_purchases_player", columnList = "player_id"))
-class ChipPurchaseEntity {
+class ChipPurchase {
 
     enum State {
         /** Not paid yet, as far as the casino knows. */
@@ -38,31 +27,13 @@ class ChipPurchaseEntity {
     record Settlement(Outcome outcome, int chips, int taken) {
     }
 
-    @Id
-    @Column(name = "payment_id")
-    private UUID paymentId;
-
-    @Column(name = "player_id", nullable = false, updatable = false)
-    private UUID playerId;
-
-    @Column(nullable = false, updatable = false)
-    private int chips;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    private final UUID paymentId;
+    private final int chips;
     private State state = State.WAITING;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    protected ChipPurchaseEntity() {
-    }
-
-    ChipPurchaseEntity(UUID paymentId, UUID playerId, int chips, Instant createdAt) {
+    ChipPurchase(UUID paymentId, int chips) {
         this.paymentId = paymentId;
-        this.playerId = playerId;
         this.chips = chips;
-        this.createdAt = createdAt;
     }
 
     /**
@@ -71,7 +42,7 @@ class ChipPurchaseEntity {
      *
      * @param expired nobody paid and the checkout link no longer works
      */
-    Optional<Settlement> settle(PlayerEntity player, String paymentStatus, boolean expired) {
+    Optional<Settlement> settle(Player player, String paymentStatus, boolean expired) {
         if (state == State.WAITING) {
             switch (paymentStatus) {
                 case "SUCCEEDED" -> {

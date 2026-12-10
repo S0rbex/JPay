@@ -1,4 +1,4 @@
-package ukma.jpay.demoshop;
+package ukma.casino;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,7 +32,7 @@ final class PlayerCookie {
     static void write(UUID playerId, HttpServletRequest request, HttpServletResponse response) {
         // Lax, not Strict: the player comes back from JPay's page through a link on another site.
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(NAME, playerId.toString())
-                .path(request.getContextPath() + "/shop")
+                .path(request.getContextPath().isEmpty() ? "/" : request.getContextPath())
                 .maxAge(MAX_AGE)
                 .httpOnly(true)
                 .secure(request.isSecure())
