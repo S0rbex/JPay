@@ -3160,3 +3160,73 @@ body.admin {
         grid-column: 2;
     }
 }
+
+/* Audit log (/admin/audit) */
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.audit-filters .field {
+    min-width: 12rem;
+    margin: 0;
+}
+
+.audit-reset {
+    align-self: center;
+    font-size: var(--fs-sm);
+}
+
+.table-audit td {
+    vertical-align: top;
+}
+
+.table-audit tr.is-failed td:first-child {
+    box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.audit-what {
+    display: block;
+    font-weight: 500;
+}
+
+.audit-code {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+}
+
+.audit-details {
+    max-width: 440px;
+}
+
+.audit-details summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+/* Raw arguments and results are technical records, so they keep a monospace face (DESIGN.md 6.17). */
+.audit-raw {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+}
+
+.audit-raw dt {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.audit-raw dd {
+    margin: 0;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: var(--fs-xs);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
