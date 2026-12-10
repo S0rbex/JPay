@@ -218,12 +218,16 @@ class CheckoutFlowIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Test Buyer")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Refund 20.00 USD"))));
+        // Administrators see the operator's card exactly as operators do; refunds are in the admin panel.
         mockMvc.perform(get("/payments/{id}", checkout.paymentId()).with(user("admin").roles("ADMIN")))
-                .andExpect(content().string(containsString("Refund 20.00 USD")));
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Refund 20.00 USD"))));
+        mockMvc.perform(get("/admin/payments/{id}", checkout.paymentId()).with(user("admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("Refund 20.00 USD")))
+                .andExpect(content().string(containsString("Test Buyer")));
 
-        mockMvc.perform(post("/payments/{id}/refund", checkout.paymentId()).with(user("admin").roles("ADMIN"))
-                        .with(csrf()))
-                .andExpect(redirectedUrl("/payments/" + checkout.paymentId()));
+        mockMvc.perform(post("/admin/payments/{id}/refund", checkout.paymentId())
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/payments/" + checkout.paymentId()));
         assertThat(paymentStatus(checkout.paymentId())).isEqualTo("REFUNDED");
     }
 

@@ -153,10 +153,11 @@ class RoleAccessIT {
                 .andExpect(status().isOk());
         // Payments come from buyers on the checkout page: nobody creates them in the web UI, only admins refund.
         mockMvc.perform(get("/payments/new").with(user("admin").roles("ADMIN"))).andExpect(status().is4xxClientError());
-        mockMvc.perform(post("/payments/{id}/refund", paymentId).with(user("operator").roles("OPERATOR"))
+        mockMvc.perform(post("/admin/payments/{id}/refund", paymentId).with(user("operator").roles("OPERATOR"))
                         .with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/payments/{id}/refund", paymentId).with(user("admin").roles("ADMIN")).with(csrf()))
+        mockMvc.perform(post("/admin/payments/{id}/refund", paymentId).with(user("admin").roles("ADMIN"))
+                        .with(csrf()))
                 .andExpect(status().is3xxRedirection());
         mockMvc.perform(post("/admin/merchants/{id}/api-key", merchantId).with(user("operator").roles("OPERATOR"))
                         .with(csrf()))

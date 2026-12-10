@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Payments')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('payments')}"></aside>
+    <main class="admin-main stack">
+        <div class="page-title">
+            <div>
+                <h1 th:text="${activeMerchant != null} ? 'Payments to ' + ${activeMerchant.name} : 'Payments'">Payments</h1>
+                <p th:if="${totalCount == 0}">Every payment, whether a buyer made it on the checkout page or an
+                    administrator created it by hand.</p>
+                <p th:replace="~{payments/parts :: summary}"></p>
+            </div>
+            <a class="btn" th:href="@{/admin/payments/new}" th:if="${hasMerchants}">New payment</a>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: flash}"></th:block>
+
+        <th:block th:unless="${totalCount == 0 and activeMerchant == null}">
+            <div th:replace="~{payments/parts :: filters}"></div>
+            <div th:replace="~{payments/parts :: table}"></div>
+            <div th:replace="~{payments/parts :: filteredEmpty}"></div>
+        </th:block>
+
+        <div class="card empty" th:if="${totalCount == 0 and activeMerchant == null}">
+            <picture>
+                <source th:srcset="@{/img/logo/jpay-icon-dark.svg}" media="(prefers-color-scheme: dark)">
+                <img th:src="@{/img/logo/jpay-icon.svg}" alt="" width="48" height="48">
+            </picture>
+            <th:block th:if="${hasMerchants}">
+                <h2>No payments yet</h2>
+                <p>Buyers' payments appear here. To try the routing without a checkout, create one by hand.</p>
+                <a class="btn" th:href="@{/admin/payments/new}">New payment</a>
+            </th:block>
+            <th:block th:unless="${hasMerchants}">
+                <h2>Add a merchant first</h2>
+                <p>Every payment belongs to a merchant and goes to one of its providers.</p>
+                <a class="btn" th:href="@{/admin/merchants/new}">New merchant</a>
+            </th:block>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/filters.js}" src="/js/filters.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${pageTitle})}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('payments')}"></aside>
+    <main class="admin-main stack payment-page">
+        <a class="back-link" th:href="@{/admin/payments}">Payments</a>
+
+        <th:block th:replace="~{fragments/admin :: flash}"></th:block>
+
+        <section th:replace="~{payments/parts :: hero}"></section>
+
+        <!--/* Status: the track, what happens now, and the action that fits: resolve a stuck payment, or refund a
+                succeeded one. */-->
+        <section class="card payment-section" aria-labelledby="status-title">
+            <h2 id="status-title">Status</h2>
+            <th:block th:replace="~{payments/parts :: statusTrack}"></th:block>
+            <form th:replace="~{payments/parts :: resolvePanel}"></form>
+            <form th:replace="~{payments/parts :: refundPanel}"></form>
+        </section>
+
+        <section th:replace="~{payments/parts :: buyer}"></section>
+
+        <div class="payment-columns">
+            <section th:replace="~{payments/parts :: route}"></section>
+            <section th:replace="~{payments/parts :: attempts}"></section>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/copy.js}" src="/js/copy.js" defer></script>
+</body>
+</html>
