@@ -3266,12 +3266,16 @@ body.admin {
 }
 
 /* The routing diagram: the logo's picture (entry, J, branches) drawn with real merchants and providers. */
+.route-map-wrap {
+    margin: auto 0;
+    overflow-x: auto;
+}
+
 .route-map {
     display: block;
     width: 100%;
     max-width: 640px;
     height: auto;
-    margin: auto 0;
     padding: var(--space-2) var(--space-4) var(--space-4);
     overflow: visible;
 }
@@ -3430,4 +3434,15 @@ body.admin {
     .overview-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Narrow screens: admin tables keep readable columns and scroll sideways in their wrapper (DESIGN.md 6.5),
+   and so does the routing diagram. */
+@media (max-width: 960px) {
+    .table-jobs { min-width: 760px; }
+    .table-audit { min-width: 860px; }
+    .table-admin-merchants { min-width: 900px; }
+    .table-providers { min-width: 720px; }
+    .table-changes { min-width: 480px; }
+    .route-map { min-width: 540px; }
 }

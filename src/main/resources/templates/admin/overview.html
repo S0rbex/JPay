@@ -36,6 +36,7 @@
                     <h2 id="routes-title">Routes</h2>
                     <a th:href="@{/admin/providers}">Change provider order</a>
                 </div>
+                <div class="route-map-wrap">
                 <svg class="route-map" th:attr="viewBox='0 0 ' + ${routeMap.width} + ' ' + ${routeMap.height}"
                      role="img" aria-labelledby="route-map-title route-map-desc">
                     <title id="route-map-title">How JPay routes payments</title>
@@ -88,6 +89,7 @@
                                      : ${h.failed} + ' of ' + ${h.attempts} + ' failed'))">2 of 42 failed</text>
                     </g>
                 </svg>
+                </div>
             </section>
 
             <!--/* Needs you: payments that have waited at their provider too long, longest first. */-->
