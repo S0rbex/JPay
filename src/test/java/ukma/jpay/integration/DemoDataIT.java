@@ -101,6 +101,20 @@ class DemoDataIT {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
+            20000006-0000-4000-8000-000000000000 | Not needed
+            20000004-0000-4000-8000-000000000000 | Doesn't accept EUR
+            20000015-0000-4000-8000-000000000000 | Skipped: doesn't accept UAH
+            20000007-0000-4000-8000-000000000000 | Tried first, didn't answer
+            """, quoteCharacter = '"')
+    void theRouteSaysWhyTheOtherProviderWasNotUsed(UUID paymentId, String reason) throws Exception {
+        String page = mockMvc.perform(get("/payments/{id}", paymentId).with(user("operator").roles("OPERATOR")))
+                .andReturn().getResponse().getContentAsString().replace("&#39;", "'");
+        assertThat(page).contains(reason);
+        assertThat(page.contains("Not needed")).isEqualTo(reason.equals("Not needed"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
             cs_demo_open        | Pay with card
             cs_demo_declined    | Your card was declined.
             cs_demo_stripe_down | We couldn't reach the payment network.

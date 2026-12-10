@@ -208,7 +208,8 @@ public class PaymentPageController {
     /**
      * How the payment was routed: the merchant's providers in priority order, each marked as
      * {@code skipped} (came first but doesn't take the currency), {@code down} (takes the currency but didn't
-     * answer, so JPay moved on), {@code chosen}, or {@code spare} (comes after the chosen one, so it wasn't needed).
+     * answer, so JPay moved on), {@code chosen}, {@code spare} (comes after the chosen one, so it wasn't needed), or
+     * {@code unfit} (comes after the chosen one but doesn't take the currency, so it couldn't have helped).
      */
     private List<RouteStep> route(PaymentDetails details) {
         Payment payment = details.payment();
@@ -229,7 +230,7 @@ public class PaymentPageController {
             if (chosen) {
                 state = "chosen";
             } else if (chosenSeen) {
-                state = "spare";
+                state = currencies.contains(payment.currency()) ? "spare" : "unfit";
             } else if (currencies.contains(payment.currency()) && failedAt(details, provider.id())) {
                 state = "down";
             } else {

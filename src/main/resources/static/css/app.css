@@ -1540,11 +1540,13 @@ fieldset.field {
 }
 
 .route-step.is-skipped .provider-mark,
+.route-step.is-unfit .provider-mark,
 .route-step.is-spare .provider-mark {
     opacity: 0.55;
 }
 
 .route-step.is-skipped .route-step-name,
+.route-step.is-unfit .route-step-name,
 .route-step.is-spare .route-step-name {
     color: var(--muted);
 }

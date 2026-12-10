@@ -154,6 +154,7 @@
                             <th:block th:case="'skipped'" th:text="'Skipped: doesn\'t accept ' + ${payment.currency}">Skipped: doesn't accept UAH</th:block>
                             <th:block th:case="'down'">Tried first, didn't answer</th:block>
                             <th:block th:case="'chosen'" th:text="(${failedOver} ? 'Chosen: next to accept ' : 'Chosen: first to accept ') + ${payment.currency}">Chosen: first to accept UAH</th:block>
+                            <th:block th:case="'unfit'" th:text="'Doesn\'t accept ' + ${payment.currency}">Doesn't accept EUR</th:block>
                             <th:block th:case="*">Not needed</th:block>
                         </span>
                     </span>

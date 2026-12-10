@@ -346,7 +346,8 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
 - **Buyer**: email, картка з терміном дії, ім'я на картці, коли оплачено. Повного номера немає ніде.
 - **Route**: провайдери мерчанта в порядку пріоритету з поясненням для кожного —
   «Skipped: doesn't accept UAH» / «Tried first, didn't answer» (жовтий текст, провайдер приглушений) /
-  «Chosen: first to accept UAH» або «Chosen: next to accept USD» після перемикання (зелена плашка) / «Not needed».
+  «Chosen: first to accept UAH» або «Chosen: next to accept USD» після перемикання (зелена плашка) / «Not needed» /
+  «Doesn't accept EUR», якщо провайдер після обраного не приймає валюту.
 - **Attempts**: #, провайдер, картка, причина відмови дрібно під ними, результат-пігулка, час.
   Кожна картка, яку покупець пробував, — окрема спроба.
 
