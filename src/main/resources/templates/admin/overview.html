@@ -4,12 +4,215 @@
 <body class="admin">
 <div class="admin-shell">
     <aside th:replace="~{fragments/admin :: rail('overview')}"></aside>
-    <main class="admin-main stack">
+    <main class="admin-main stack overview" th:with="threshold=${@ui.duration(stuckAfter)}">
         <div class="page-title">
             <div>
                 <h1>Overview</h1>
+                <!--/* One sentence: who routes through whom, how the providers answered, and what's waiting. */-->
+                <p class="summary"><span>
+                    <th:block th:if="${#lists.isEmpty(merchants)}">No merchants yet: JPay starts routing payments once
+                        <a th:href="@{/admin/merchants/new}">you add one</a>.</th:block><th:block
+                        th:unless="${#lists.isEmpty(merchants)}">JPay routes <strong
+                        th:text="${#lists.size(merchants)} + (${#lists.size(merchants) == 1} ? ' merchant' : ' merchants')">2 merchants</strong>
+                        through <th:block th:each="provider, iter : ${routedProviders}"><th:block
+                        th:text="${provider.name}">Stripe</th:block><th:block
+                        th:if="${iter.count == iter.size - 1}"> and </th:block><th:block
+                        th:if="${iter.count < iter.size - 1}">, </th:block></th:block>.</th:block><th:block
+                        th:if="${hasHealth and healthAttempts > 0}"> In the last hour providers got <strong
+                        th:text="${healthAttempts} + (${healthAttempts == 1} ? ' attempt' : ' attempts')">60 attempts</strong>
+                        and turned down <th:block th:text="${healthFailed == 0} ? 'none' : ${healthFailed}">2</th:block>.</th:block><th:block
+                        th:if="${hasHealth and healthAttempts == 0}"> Providers got no attempts in the last hour.</th:block><th:block
+                        th:if="${stuckCount > 0}"> <a class="summary-alert" th:href="@{/admin/payments(status='attention')}"
+                        th:text="${stuckCount} + (${stuckCount == 1} ? ' payment has' : ' payments have') + ' waited over ' + ${threshold} + '.'">1 payment has waited over 30 min.</a></th:block>
+                </span></p>
             </div>
         </div>
+
+        <div class="overview-grid">
+            <!--/* Routes: the logo's picture with real data. Merchants wire into the J, which branches to the
+                    providers in the order JPay tries them. */-->
+            <section class="card overview-routes" aria-labelledby="routes-title">
+                <div class="card-head">
+                    <h2 id="routes-title">Routes</h2>
+                    <a th:href="@{/admin/providers}">Change provider order</a>
+                </div>
+                <svg class="route-map" th:attr="viewBox='0 0 ' + ${routeMap.width} + ' ' + ${routeMap.height}"
+                     role="img" aria-labelledby="route-map-title route-map-desc">
+                    <title id="route-map-title">How JPay routes payments</title>
+                    <desc id="route-map-desc"
+                          th:text="${#lists.size(merchants)} + ' merchants send payments to JPay, which tries the providers in this order: '
+                                   + ${#strings.listJoin(routeMap.providers.![name], ', ')} + '.'">2 merchants send payments to JPay,
+                        which tries the providers in this order: Stripe, LiqPay.</desc>
+
+                    <g th:each="node : ${routeMap.merchants}" th:classappend="'tone-' + ${@ui.tone(node.name)}">
+                        <path class="wire wire-in" th:attr="d=${node.wire}"/>
+                        <rect class="avatar-plate" x="8" width="30" height="30" rx="7" th:attr="y=${node.y - 15}"/>
+                        <text class="av" x="23" text-anchor="middle" th:attr="y=${node.y + 4}"
+                              th:text="${@ui.initials(node.name)}">VC</text>
+                        <text class="r-name" x="48" th:attr="y=${node.y - 2}"
+                              th:text="${#strings.abbreviate(node.name, 18)}">Vyshnia Casino</text>
+                        <text class="r-meta" x="48" th:attr="y=${node.y + 15}"
+                              th:text="${node.currency} + ', ' + (${#lists.size(node.providerIds) == 1}
+                                        ? ${providerNames.getOrDefault(node.providerIds[0], node.providerIds[0])} + ' only'
+                                        : ${#lists.size(node.providerIds)} + ' providers')">USD, 2 providers</text>
+                    </g>
+                    <text class="r-meta" x="48" th:if="${routeMap.hiddenMerchants > 0}" th:attr="y=${routeMap.moreY + 4}"
+                          th:text="'+' + ${routeMap.hiddenMerchants} + ' more'">+2 more</text>
+
+                    <g class="route-hub" th:attr="transform='translate(' + ${routeMap.hub.x} + ',' + ${routeMap.hub.y} + ')'">
+                        <circle class="hub" th:attr="r=${routeMap.hub.r}"/>
+                        <text class="hub-letter" y="11" text-anchor="middle">J</text>
+                    </g>
+
+                    <g th:each="node : ${routeMap.providers}"
+                       th:with="logo=${@ui.providerLogo(node.id)}, wordmark=${@ui.providerLogoIsWordmark(node.id)},
+                                h=${health.get(node.id)}">
+                        <path class="wire" th:attr="d=${node.wire}"/>
+                        <rect class="plate" x="352" width="96" height="40" rx="8" th:attr="y=${node.y - 20}"/>
+                        <image th:if="${logo != null and wordmark}" x="362" width="76" height="24"
+                               th:attr="href=@{${logo}}, y=${node.y - 12}"/>
+                        <th:block th:if="${logo == null or !wordmark}">
+                            <image th:if="${logo != null}" x="362" width="24" height="24" th:attr="href=@{${logo}}, y=${node.y - 12}"/>
+                            <text class="r-name plate-name" x="394" th:attr="y=${node.y + 5}"
+                                  th:text="${#strings.abbreviate(node.name, 8)}">Stripe</text>
+                        </th:block>
+                        <text class="r-name" x="460" th:attr="y=${node.y - 8}"
+                              th:text="${@ui.ordinal(node.rank)} + ' choice'">1st choice</text>
+                        <text class="r-meta" x="460" th:attr="y=${node.y + 9}"
+                              th:text="${#strings.listJoin(currencies.get(node.id), ', ')}">EUR, USD</text>
+                        <text x="460" th:attr="y=${node.y + 26}"
+                              th:classappend="${h != null and h.failed > 0} ? 'r-warn' : 'r-meta'"
+                              th:text="${h == null} ? 'Not checked yet'
+                                     : (${h.attempts == 0} ? 'No attempts'
+                                     : (${h.failed == 0} ? 'None of ' + ${h.attempts} + ' failed'
+                                     : ${h.failed} + ' of ' + ${h.attempts} + ' failed'))">2 of 42 failed</text>
+                    </g>
+                </svg>
+            </section>
+
+            <!--/* Needs you: payments that have waited at their provider too long, longest first. */-->
+            <section class="card overview-needs" aria-labelledby="needs-title">
+                <div class="card-head">
+                    <h2 id="needs-title">Needs you</h2>
+                    <a th:if="${stuckCount > #lists.size(stuck)}" th:href="@{/admin/payments(status='attention')}"
+                       th:text="'See all ' + ${stuckCount}">See all 5</a>
+                </div>
+                <ul class="needs-list" th:unless="${#lists.isEmpty(stuck)}">
+                    <li th:each="item : ${stuck}" class="needs-item"
+                        th:with="payment=${item.details.payment}, provider=${providerNames.getOrDefault(payment.providerId, payment.providerId)}">
+                        <div class="needs-top">
+                            <span class="needs-amount"><th:block th:text="${@ui.amount(payment.amount)}">500.00</th:block><span
+                                    class="needs-code" th:text="${payment.currency}">UAH</span></span>
+                            <span th:replace="~{fragments/ui :: status(${payment.status.name()})}"></span>
+                        </div>
+                        <p>
+                            <th:block th:text="${item.details.merchant?.name ?: 'No merchant'}">Demo Books</th:block><th:block
+                                th:if="${payment.merchantReference}" th:text="', order ' + ${payment.merchantReference}">, order DB-1042</th:block>.
+                            <th:block th:text="${provider}">LiqPay</th:block> has had it for
+                            <strong th:text="${@ui.duration(item.waited)}">2 h 14 min</strong> without an answer.
+                        </p>
+                        <a class="btn btn-secondary btn-sm" th:href="@{/admin/payments/{id}(id=${payment.id})}"
+                           th:with="label=${'Resolve the payment of ' + @ui.amount(payment.amount) + ' ' + payment.currency + ' by hand'}"
+                           th:aria-label="${label}">Resolve by hand</a>
+                    </li>
+                </ul>
+                <p class="needs-quiet" th:if="${#lists.isEmpty(stuck)}"
+                   th:text="'Nothing needs you. No payment has waited at its provider for over ' + ${threshold} + '.'">Nothing
+                    needs you. No payment has waited at its provider for over 30 min.</p>
+            </section>
+        </div>
+
+        <!--/* Background jobs: when each ran, when it runs next, and what it recorded last time. */-->
+        <section class="card" aria-labelledby="jobs-title">
+            <div class="card-head">
+                <h2 id="jobs-title">Background jobs</h2>
+                <span class="muted">With two JPay instances, the recorded jobs run on one of them at a time</span>
+            </div>
+            <div class="table-wrap">
+                <table class="table table-jobs">
+                    <thead>
+                    <tr>
+                        <th scope="col">Job</th>
+                        <th scope="col">Last run</th>
+                        <th scope="col">Next run</th>
+                        <th scope="col">Latest result</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="job : ${jobs}">
+                        <td>
+                            <span class="job-name" th:text="${job.name}">Provider health</span>
+                            <span class="job-what" th:text="${job.description}">Counts each provider's attempts</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${job.recorded and job.lastRun != null}">
+                                <time th:with="iso=${@ui.isoTime(job.lastRun)}" th:datetime="${iso}" th:title="${iso}"
+                                      th:text="${@ui.time(job.lastRun)}">2026-12-10 14:15</time>
+                                <span class="job-where" th:text="'on ' + ${job.lastRunOn}">on jpay-2</span>
+                            </th:block>
+                            <span class="muted" th:if="${job.recorded and job.lastRun == null}">Not run yet</span>
+                            <span class="muted" th:unless="${job.recorded}">Runs on every instance, not recorded</span>
+                        </td>
+                        <td>
+                            <time th:if="${job.nextRun != null}" th:with="iso=${@ui.isoTime(job.nextRun)}"
+                                  th:datetime="${iso}" th:title="${iso}" th:text="${@ui.time(job.nextRun)}">2026-12-10 14:30</time>
+                            <span th:if="${job.nextRun == null}" th:text="${jobSchedules.get(job.key)}">Every 30 s</span>
+                        </td>
+                        <td th:switch="${job.key}">
+                            <th:block th:case="'providerHealth'">
+                                <span class="muted" th:if="${#lists.isEmpty(connectedHealth)}">Not checked yet</span>
+                                <th:block th:each="h, iter : ${connectedHealth}"><th:block
+                                        th:text="${providerNames.getOrDefault(h.providerId, h.providerId)} + ' '
+                                                 + (${h.attempts == 0} ? 'no attempts'
+                                                 : (${h.failed == 0} ? 'none of ' + ${h.attempts} + ' failed'
+                                                 : ${h.failed} + ' of ' + ${h.attempts} + ' failed'))">Stripe 2 of 42 failed</th:block><th:block
+                                        th:unless="${iter.last}">, </th:block></th:block>
+                            </th:block>
+                            <th:block th:case="'dailySummary'">
+                                <span class="muted" th:if="${dailySummary == null}">Not run yet</span>
+                                <th:block th:if="${dailySummary != null}"
+                                          th:text="${dailySummary.payments} + (${dailySummary.payments == 1} ? ' payment' : ' payments')
+                                                   + ' on ' + ${#temporals.format(dailySummary.date, 'd MMM')}
+                                                   + ', ' + ${dailySummary.succeeded} + ' succeeded, '
+                                                   + ${dailySummary.failed} + ' failed'">14 payments on 10 Dec, 9 succeeded, 2 failed</th:block>
+                            </th:block>
+                            <th:block th:case="'retrySweep'"
+                                      th:text="${retryQueueSize == 0} ? 'Nothing queued'
+                                               : ${retryQueueSize} + (${retryQueueSize == 1} ? ' failed payment queued' : ' failed payments queued')">3 failed payments queued</th:block>
+                            <span th:case="'auditRetention'" class="muted">Logs how many records it deleted</span>
+                            <span th:case="*" class="muted">Writes to the log</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!--/* Latest changes: the newest audit records. */-->
+        <section class="card" aria-labelledby="changes-title">
+            <div class="card-head">
+                <h2 id="changes-title">Latest changes</h2>
+                <a th:href="@{/admin/audit}">Open the audit log</a>
+            </div>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(recentChanges)}">
+                <table class="table table-changes">
+                    <tbody>
+                    <tr th:each="entry : ${recentChanges}" th:classappend="${entry.failed} ? 'is-failed'">
+                        <td class="time">
+                            <time th:with="iso=${@ui.isoTime(entry.occurredAt)}" th:datetime="${iso}" th:title="${iso}"
+                                  th:text="${@ui.time(entry.occurredAt)}">2026-12-10 14:02</time>
+                        </td>
+                        <td th:text="${entry.username == 'anonymous'} ? 'No account' : ${entry.username}">admin</td>
+                        <td>
+                            <th:block th:text="${entry.label}">Refunded a payment</th:block>
+                            <span class="pill pill-failed" th:if="${entry.failed}">FAILED</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="needs-quiet" th:if="${#lists.isEmpty(recentChanges)}">No changes yet.</p>
+        </section>
     </main>
 </div>
 </body>
