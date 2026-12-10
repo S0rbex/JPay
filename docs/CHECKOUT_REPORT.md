@@ -15,7 +15,7 @@ API `POST /api/v1/payments` для операторів лишився (інте
 ## 2. Потік
 
 ```
-Покупець          Демо-казино (/shop)             JPay                                Провайдер
+Покупець       Демо-казино (:8082, casino/)      JPay (:8080)                        Провайдер
    |  "Buy chips"      |                              |                                     |
    |------------------>|  POST /api/v1/checkout/sessions (Bearer jpay_sk_…)               |
    |                   |----------------------------->|  платіж INITIATED + посилання        |
@@ -25,7 +25,7 @@ API `POST /api/v1/payments` для операторів лишився (інте
    |  картка ------------------------------------------>|  charge(card) ---------------------->|
    |                   |                              |<------------- approved / declined ---|
    |  "Payment complete", "Back to casino"            |                                     |
-   |  /shop/return?payment_id=… ->|  GET /api/v1/checkout/sessions/{id}                     |
+   |  :8082/return?payment_id=… ->|  GET /api/v1/checkout/sessions/{id}                     |
    |                   |----------------------------->|  { status: SUCCEEDED, card: "Visa •••• 4242" }
 ```
 
@@ -43,7 +43,7 @@ API `POST /api/v1/payments` для операторів лишився (інте
    - **схвалено** → `INITIATED → PROCESSING → SUCCEEDED`, події `PaymentStatusChanged` (сповіщення мерчанта);
    - **прийнято в обробку** (HTTP-провайдер) → `PROCESSING`, результат прийде вебхуком.
 4. Магазин не вірить редиректу (його можна підробити) і питає JPay API, чим закінчилось. Демо-казино робить це при
-   кожному відкритті `/shop`, тому фішки з'являться, навіть якщо покупець закрив сторінку оплати.
+   кожному відкритті своєї сторінки, тому фішки з'являться, навіть якщо покупець закрив сторінку оплати.
 5. **Refund:** адмін повертає гроші на `/payments/{id}`, платіж стає `REFUNDED`. Казино бачить це при наступному
    відкритті й забирає куплені фішки. Якщо частину вже програно, забирає скільки є, не нижче нуля.
 
@@ -60,8 +60,11 @@ API `POST /api/v1/payments` для операторів лишився (інте
   `@AuditAction(recordArguments = false)` на `pay` не пише аргументи в аудит. Після помилки форми номер і CVC
   не повертаються в HTML. `CheckoutFlowIT.theFullCardNumberIsNeverStoredOrAudited` перевіряє, що номера немає
   в `audit_log`, `checkout_sessions`, `payment_attempts`.
-- `/pay/**` і `/shop/**` відкриті без входу; `/shop/settings`, `POST /payments/*/refund`,
-  `/merchants/*/api-key` — лише ADMIN (URL-правило + `@PreAuthorize`).
+- `/pay/**` відкритий без входу; `POST /payments/*/refund`, `/merchants/*/api-key` — лише ADMIN
+  (URL-правило + `@PreAuthorize`).
+- **Посилання на оплату для браузера.** Мерчант у Docker кличе JPay за внутрішньою адресою `http://app:8080`, яку
+  браузер не відкриє. Тому посилання `/pay/…` будується від `jpay.public-url` (`JPAY_PUBLIC_URL`, напр.
+  `http://localhost:8080`), а без нього — від адреси, на яку прийшов запит мерчанта.
 
 ## 4. Тестові картки (mock-провайдери)
 
@@ -77,17 +80,25 @@ API `POST /api/v1/payments` для операторів лишився (інте
 
 ## 5. Як показати
 
-1. Запустити з профілем `demo` (`admin/admin123`). Демо-казино вже має ключ мерчанта «Vyshnia Casino».
-2. `/shop`: у нового гравця вже є 500 фішок, можна одразу крутити автомат. Щоб докупити: каса → пачка
-   «Stack» (500 фішок) → валюта USD → «Buy chips with JPay».
+1. Запустити два застосунки:
+   - локально: JPay `./mvnw spring-boot:run -Dspring-boot.run.profiles=demo` (`admin/admin123`, порт 8080) і
+     казино `./mvnw -f casino/pom.xml spring-boot:run` (порт 8082). Казино за замовчуванням має демо-ключ
+     мерчанта «Vyshnia Casino», який засіває профіль `demo`;
+   - або Docker: `docker compose up -d`, `./jpay create-admin`, у JPay створити мерчанта «Vyshnia Casino»
+     (провайдери Stripe і LiqPay) → «New key» → записати ключ у `.env` як `CASINO_JPAY_API_KEY` →
+     `docker compose up -d casino`.
+2. `http://localhost:8082`: у нового гравця вже є 500 фішок, можна одразу крутити автомат. Щоб докупити: каса →
+   пачка «Stack» (500 фішок) → валюта USD → «Buy chips with JPay».
 3. На сторінці оплати: спершу картка `…0002` (відмова, платіж чекає далі), потім `…0119` (Stripe не відповів,
    оплатив LiqPay).
 4. «Back to Vyshnia Casino» → казино саме перевіряє оплату в JPay і додає фішки: «+500 chips paid with
    Visa •••• 0119». Можна крутити автомат («Spin for 10 chips»).
 5. Увійти як `admin` → `/payments`: рядок з email і карткою покупця; на картці платежу маршрут
    «Stripe — Tried first, didn't answer», «LiqPay — Chosen: next to accept USD» і три спроби. Натиснути Refund.
-   Потім оновити `/shop`: «−500 chips. Your payment was refunded…».
-6. `/merchants` → «New key»: показ ключа один раз; вставити його на `/shop/settings`.
+   Потім оновити казино: «−500 chips. Your payment was refunded…».
+6. Зупинити JPay (`docker compose stop app`): автомат у казино крутиться далі, а каса пише, що не може достукатися
+   до JPay. Це два окремі сервіси.
+7. `/merchants` → «New key»: показ ключа один раз; казино отримує його через `CASINO_JPAY_API_KEY`.
 
 ## 6. Файли
 
@@ -97,8 +108,10 @@ API `POST /api/v1/payments` для операторів лишився (інте
 - Безпека: `ApiKeyAuthenticator`, `ApiKeyAuthenticationFilter`, `MerchantPrincipal`, правила в `SecurityConfig`.
 - Сторінки: `CheckoutPageController`, `CheckoutForm`, `checkout/pay.html`, `checkout/missing.html`, `checkout.js`;
   журнал `payments/list.html`, `detail.html`; ключі в `merchants/list.html`.
-- Демо-казино: модуль `ukma.jpay.demoshop` (не залежить від інших модулів, ходить у JPay по HTTP):
-  `DemoShopController`, `JpayCheckoutClient`, `ChipPacks` (що продає каса), `ChipWallet` (фішки в базі,
-  500 на старті), `Cashier` (питає JPay про покупки: оплачене додає один раз, повернене забирає), `PlayerCookie`, `SlotMachine` (три барабани, ставка 10, повертає ~93 %).
-- Тести: `CheckoutFlowIT` (11 сценаріїв), `DemoCasinoIT` (4), `CardDetailsTest`, `SlotMachineTest`, `ChipPurchaseTest`, оновлені
-  `RoleAccessIT`, `PaymentPersistenceIntegrationTest`.
+- Демо-казино: окремий застосунок `casino/` (пакет `ukma.casino`, свій `pom.xml`, `Dockerfile`, порт 8082; ходить у
+  JPay лише по HTTP): `CasinoController`, `JpayClient`, `ChipPacks` (що продає каса), `ChipWallet` (фішки в пам'яті,
+  500 на старті), `Cashier` (питає JPay про покупки: оплачене додає один раз, повернене забирає), `PlayerCookie`,
+  `CrossSiteGuard`, `SlotMachine` (три барабани, ставка 10, повертає ~93 %).
+- Тести JPay: `CheckoutFlowIT` (11 сценаріїв), `CheckoutSessionLinkTest`, `CardDetailsTest`, оновлені `RoleAccessIT`,
+  `PaymentPersistenceIntegrationTest`. Тести казино (`./mvnw -f casino/pom.xml test`): `CasinoFlowTest` (казино
+  проти фальшивого JPay по справжньому HTTP), `SlotMachineTest`, `ChipPurchaseTest`.

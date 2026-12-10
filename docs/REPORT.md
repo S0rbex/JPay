@@ -9,7 +9,7 @@
 | Стан | stateless, без сесії | сесія (`JSESSIONID`) |
 | CSRF | вимкнено | увімкнено (токен у формах через `th:action`) |
 | Помилки | JSON: `CustomAuthenticationEntryPoint`, `CustomAccessDeniedHandler` | редирект на `/login`; 403/404 → `templates/error/*.html` |
-| Відкриті шляхи | `/api/v1/auth/**` | `/css/**`, `/img/**`, `/fonts/**`, `/js/**`, `/error`, `/login`, `/password/change`, сторінка оплати `/pay/**`, демо-казино `/shop/**` (крім `/shop/settings`) |
+| Відкриті шляхи | `/api/v1/auth/**` | `/css/**`, `/img/**`, `/fonts/**`, `/js/**`, `/error`, `/login`, `/password/change`, сторінка оплати `/pay/**` |
 
 Чому так: API викликають клієнти без браузера з токеном, тому сесія і CSRF там не потрібні. Браузерні сторінки
 працюють із сесією, тому для них CSRF обов'язковий.
