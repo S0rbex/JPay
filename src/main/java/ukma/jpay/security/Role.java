@@ -6,8 +6,8 @@ package ukma.jpay.security;
  */
 public enum Role {
 
-    ROLE_ADMIN("Administrator", "Manages users, merchants and providers; corrects payment history"),
-    ROLE_OPERATOR("Operator", "Reads merchants, providers and payments; creates payments through the API");
+    ROLE_ADMIN("Administrator", "Sets up merchants, providers and users; refunds and corrects payment history"),
+    ROLE_OPERATOR("Operator", "Watches payments, resolves stuck ones and checks payment documents");
 
     private final String label;
     private final String description;

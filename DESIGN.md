@@ -183,10 +183,11 @@ JPay — оркестратор платежів: приймає платіж і
 
 - Фон `--header-bg` (світла: `--surface`; темна: Ink `#0D2B22`, щоб злитися з фоном `jpay-horizontal-dark.svg`), нижня рамка `--border`, висота 64 px, `position: sticky; top: 0`.
 - Ліворуч лого (`jpay-horizontal.svg`, у темній темі — `-dark`) висотою 36 px.
-- Навігація: розділи в порядку флоу — **Merchants**, потім **Payments**; адміну ще **Users**. Текст `--muted` 500;
+- Навігація: **Payments** (сюди персонал потрапляє після входу), **Merchants**, **Documents**; адміну ще **Users**.
+  Текст `--muted` 500;
   **активний розділ** — `--text` + смуга 2 px `--accent` знизу (це «активний маршрут» з лого).
   Сторінки всередині розділу (форма мерчанта, картка платежу) підсвічують свій розділ.
-  Дії («New merchant», «New payment») — кнопки на сторінці розділу, а не пункти меню.
+  Дії («New merchant», «Read document») — кнопки на сторінці розділу, а не пункти меню.
 - Праворуч: ім'я користувача, бейдж ролі, «Change password» (ghost, small), кнопка «Log out» (secondary, small).
 - Пункти тільки для адміна ховаються через `sec:authorize`, як зараз.
 
@@ -194,9 +195,8 @@ JPay — оркестратор платежів: приймає платіж і
 
 - `admin`: фон `--text` (Ink), текст `--bg` — контрастний, щоб адмін бачив, що має більше прав.
 - `operator`: фон `--surface-2`, текст `--muted`, рамка `--border`.
-- Дії, на які роль не має права, не показуються (`sec:authorize`): «New merchant» — лише адміну,
-  «New payment» — оператору й адміну. У шаблонах `hasAnyRole('OPERATOR', 'ADMIN')`, бо Thymeleaf
-  не знає ієрархії ролей.
+- Дії, на які роль не має права, не показуються (`sec:authorize`): «New merchant», Refund і Users — лише адміну.
+  Дії оператора (Resolve by hand, Read document) бачить увесь персонал, бо адміністратор теж оператор.
 - Розмір `--fs-xs`, 600, `--radius-pill`, падінги `2px 8px`.
 
 ### 6.3 Кнопки
@@ -299,15 +299,20 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
 ### 6.12 Платежі: журнал (`payments/list.html`, `detail.html`)
 
 Платежі створює не персонал, а покупець на сторінці оплати (6.14). Тому для персоналу це **журнал**:
-хто кому скільки заплатив, якою карткою, через якого провайдера і чим закінчилось. Єдина дія — Refund (ADMIN).
-Головне питання — «де зараз гроші і що буде далі». Кожен екран відповідає на нього словами.
+хто кому скільки заплатив, якою карткою, через якого провайдера і чим закінчилось. Дій дві, і кожна з'являється
+лише там, де доречна: **Resolve by hand** для платежу, що завис у провайдера (будь-хто з персоналу), і **Refund**
+для успішного (ADMIN). Головне питання — «де зараз гроші і що буде далі». Кожен екран відповідає на нього словами.
 
 **Список `/payments`**
 - Зведення одним реченням, як у 6.11: «**6 payments**, 3 succeeded for **840.00 UAH** and **20.00 USD**.
-  1 is waiting for the buyer to pay. 2 are waiting for a provider to confirm.» Суми додаємо лише всередині
-  однієї валюти. «Waiting for the buyer» рахує тільки ті, чиє посилання ще діє.
+  1 is waiting for the buyer to pay. 2 are waiting for a provider to confirm. **1 has waited over 30 min and
+  needs attention.**» Суми додаємо лише всередині однієї валюти. «Waiting for the buyer» рахує тільки ті, чиє
+  посилання ще діє. Останнє речення — бурштинове посилання на фільтр «Needs attention», є лише коли є що робити.
 - Фільтр статусів — посилання-«таблетки» з лічильниками (`?status=processing`), щоб вид можна було
-  зберегти в закладки. Поруч — вибір мерчанта (`?merchant=<id>`), застосовується одразу (`filters.js`),
+  зберегти в закладки. Одразу після «All» — **Needs attention** (`?status=attention`): платежі в PROCESSING
+  довше за `jpay.scheduling.stale-monitor.threshold` (30 хв, той самий поріг, що в `StalePaymentMonitorJob`),
+  найдовші спершу. Поки там щось є, таблетка бурштинова (`--warning-bg`, `--warning-text`); порожня — приглушена,
+  як інші. Під статусом такого рядка дрібно «Waiting 2 h 14 min». Порожній вид: «Nothing needs attention». Поруч — вибір мерчанта (`?merchant=<id>`), застосовується одразу (`filters.js`),
   без JS — кнопкою «Show». Заголовок стає «Payments to Vyshnia Casino».
 - Таблиця: Amount (праворуч) · Status · Merchant (аватар + номер замовлення) · **Buyer** · Provider · Created.
   Buyer — email і картка («Visa •••• 4242») другим рядком; «Hasn't paid yet», «Link expired, not paid»
@@ -326,6 +331,15 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
 - Під треком одне речення «що зараз». Для INITIATED: «Waiting for the buyer to pay on the checkout page.
   The link works until 15:32. Their last card didn't go through: **Your card was declined.**» або
   «The buyer didn't pay before the checkout link expired».
+- Для PROCESSING речення залежить від того, чи платіж завис: «**Stripe** has had the payment for **2 h 14 min**.
+  Providers usually answer within 30 min, so its notification has probably been lost.»
+- **Resolve by hand** (будь-хто з персоналу, лише PROCESSING): панель як у Refund; поки платіж завис — бурштинова.
+  Текст пояснює, що зробити: знайти платіж у кабінеті провайдера або спитати підтримку. Поле «How do you know?»
+  (обов'язкове, до 150 символів, напр. «Support ticket 4411: paid on their side») і дві кнопки-відповіді:
+  «Stripe confirmed it's paid» (secondary) і «Stripe says it failed» (`btn-danger-outline`), кожна зі своїм
+  `confirm()` (`data-confirm` на кнопці, `copy.js`). Наслідок той самий, що в повідомлення провайдера: статус,
+  остання спроба, сповіщення мерчанту. Примітка лягає на спробу («Resolved by operator: …») і в аудит.
+  Повідомлення: «Marked as paid. The merchant is told the money went through.»
 - **Refund** (лише ADMIN, лише SUCCEEDED): спокійна панель `--surface-2` з поясненням і кнопкою
   `btn-danger-outline` «Refund 20.00 USD». Перед відправкою — `confirm()` (`data-confirm`, `copy.js`),
   бо дію не можна скасувати. Повідомлення: «Refunded. 20.00 USD goes back to the buyer's card.»
@@ -335,6 +349,22 @@ disabled — `opacity: .5; cursor: not-allowed`. Не більше однієї 
   «Chosen: first to accept UAH» або «Chosen: next to accept USD» після перемикання (зелена плашка) / «Not needed».
 - **Attempts**: #, провайдер, картка, причина відмови дрібно під ними, результат-пігулка, час.
   Кожна картка, яку покупець пробував, — окрема спроба.
+
+### 6.12a Документи (`documents/list.html`, `documents/detail.html`)
+
+Оператор отримує від покупця чи мерчанта чек, рахунок або підтвердження оплати й хоче звірити його з платежем.
+- **`/documents`**: одне речення, навіщо сторінка; картка завантаження — нативне поле файлу (кнопка вибору
+  стилізована як secondary) і кнопка «Read document». Під полем: «JPEG, PNG, GIF or WebP, up to 5 MB. JPay keeps
+  what was read from the image, not the image itself.» Поки модель читає, кнопка неактивна й каже «Reading…»
+  (`upload.js`); завеликий файл зупиняється ще в браузері. Без ключа моделі — жовте попередження, що читати
+  доведеться самому.
+- Нижче — історія (`/api/v1/analyses` у вигляді таблиці, по 20, «Newer» / «Older»): Document (ім'я файлу —
+  посилання на весь рядок, під ним тип або бурштинове «Not read: check it yourself») · Total · Shop or company ·
+  Uploaded (хто, коли).
+- **`/documents/{id}`**: герой як у платежу — сума з документа і пігулка «Read by AI» / «Not read». Секція
+  «What the AI read»: підсумок моделі одним-двома реченнями, далі Total, Shop or company, Date, Paid with,
+  How sure the AI is («High, 93%»), і нагадування перевірити число на самому документі. Секція «File»: ім'я,
+  формат і розмір, модель, скільки читала. Якщо модель не впоралась — попередження з причиною замість результату.
 
 ### 6.13 Користувачі (`users/list.html`, `users/form.html`) і зміна пароля (`password/change.html`)
 
