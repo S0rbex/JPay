@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('New user')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('users')}"></aside>
+    <main class="admin-main stack">
+        <div class="admin-narrow stack">
+            <a class="back-link" th:href="@{/admin/users}">Users</a>
+            <div class="page-title">
+                <div>
+                    <h1>New user</h1>
+                    <p>JPay generates a temporary password and shows it once. The user replaces it at the first
+                        log in.</p>
+                </div>
+            </div>
+
+            <form class="card form" th:action="@{/admin/users}" th:object="${userForm}" method="post" novalidate>
+                <p class="alert alert-error" role="alert" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></p>
+
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input class="input" type="text" autocomplete="off" autofocus th:field="*{username}"
+                           th:errorclass="invalid" th:aria-invalid="${#fields.hasErrors('username')}"
+                           aria-describedby="username-hint">
+                    <span class="hint" id="username-hint" th:unless="${#fields.hasErrors('username')}">
+                        Lowercase letters, digits, dot, dash or underscore.
+                    </span>
+                    <span class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                </div>
+
+                <fieldset class="field">
+                    <legend>Role</legend>
+                    <div class="choice-list">
+                        <label class="choice" th:each="role : ${roles}">
+                            <input type="radio" th:field="*{role}" th:value="${role}">
+                            <span class="choice-text">
+                                <span class="choice-title" th:text="${role.label()}">Operator</span>
+                                <span class="choice-sub" th:text="${role.description()}">Creates payments</span>
+                            </span>
+                        </label>
+                    </div>
+                    <span class="error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></span>
+                </fieldset>
+
+                <div class="form-footer">
+                    <a class="btn btn-secondary" th:href="@{/admin/users}">Cancel</a>
+                    <button type="submit" class="btn">Create user</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

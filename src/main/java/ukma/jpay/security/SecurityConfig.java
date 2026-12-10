@@ -199,7 +199,6 @@ public class SecurityConfig {
                         // its provider (/payments/*/resolve); refunds are for administrators.
                         .requestMatchers(HttpMethod.POST, "/payments/*/refund").hasRole("ADMIN")
                         .requestMatchers("/merchants/*/api-key").hasRole("ADMIN")
-                        .requestMatchers("/users", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Users')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: header('users')}"></header>
-<main class="container stack">
+<head th:replace="~{fragments/admin :: head('Users')}"></head>
+<body class="admin">
+<div class="admin-shell">
+<aside th:replace="~{fragments/admin :: rail('users')}"></aside>
+<main class="admin-main stack">
     <div class="page-title">
         <div>
             <h1>Users</h1>
             <p>Staff accounts. Operators run payments, administrators manage everything.</p>
         </div>
-        <a class="btn" th:href="@{/users/new}">New user</a>
+        <a class="btn" th:href="@{/admin/users/new}">New user</a>
     </div>
 
     <div class="alert alert-success" role="status" th:if="${issued}">
@@ -58,14 +59,14 @@
                     </td>
                     <td>
                         <div class="actions user-actions" th:if="${account.username != currentUsername}">
-                            <form th:action="@{/users/{id}/reset-password(id=${account.id})}" method="post">
+                            <form th:action="@{/admin/users/{id}/reset-password(id=${account.id})}" method="post">
                                 <button type="submit" class="btn btn-secondary btn-sm">Reset password</button>
                             </form>
-                            <form th:if="${account.enabled}" th:action="@{/users/{id}/disable(id=${account.id})}"
+                            <form th:if="${account.enabled}" th:action="@{/admin/users/{id}/disable(id=${account.id})}"
                                   method="post">
                                 <button type="submit" class="btn btn-danger-outline btn-sm">Disable</button>
                             </form>
-                            <form th:unless="${account.enabled}" th:action="@{/users/{id}/enable(id=${account.id})}"
+                            <form th:unless="${account.enabled}" th:action="@{/admin/users/{id}/enable(id=${account.id})}"
                                   method="post">
                                 <button type="submit" class="btn btn-secondary btn-sm">Enable</button>
                             </form>
@@ -79,5 +80,6 @@
              th:text="${#lists.size(users)} + (${#lists.size(users)} == 1 ? ' user' : ' users')"></div>
     </div>
 </main>
+</div>
 </body>
 </html>

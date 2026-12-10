@@ -161,8 +161,11 @@ class RoleAccessIT {
                         .with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/pay/{token}", "cs_unknown")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users").with(user("operator").roles("OPERATOR"))).andExpect(status().isForbidden());
-        mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/users").with(user("operator").roles("OPERATOR")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        // User management lives in the admin panel only.
+        mockMvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request, String bearer) throws Exception {

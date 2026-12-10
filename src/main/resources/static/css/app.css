@@ -2730,6 +2730,12 @@ body.admin {
     padding: var(--space-6) 36px var(--space-8);
 }
 
+/* Forms in the admin panel keep the 560 px form width (DESIGN.md 5), aligned with the page title. */
+.admin-narrow {
+    width: 100%;
+    max-width: 560px;
+}
+
 .rail {
     position: sticky;
     top: 0;

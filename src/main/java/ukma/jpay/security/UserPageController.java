@@ -16,11 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.UUID;
 
 /**
- * User management pages. Only administrators get here: the web filter chain checks {@code /users/**}, and the
+ * User management pages. Only administrators get here: the web filter chain checks {@code /admin/**}, and the
  * class-level {@code @PreAuthorize} checks again in case that rule ever changes.
  */
 @Controller
-@RequestMapping("/users")
+@RequestMapping("/admin/users")
 @PreAuthorize("hasRole('ADMIN')")
 public class UserPageController {
 
@@ -39,13 +39,13 @@ public class UserPageController {
     public String list(Model model, Authentication authentication) {
         model.addAttribute("users", accounts.list());
         model.addAttribute("currentUsername", authentication.getName());
-        return "users/list";
+        return "admin/users/list";
     }
 
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("userForm", new UserForm());
-        return "users/form";
+        return "admin/users/form";
     }
 
     @PostMapping
@@ -53,15 +53,15 @@ public class UserPageController {
                          BindingResult bindingResult,
                          RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            return "users/form";
+            return "admin/users/form";
         }
         try {
             redirectAttributes.addFlashAttribute("issued", accounts.create(form.getUsername(), form.getRole()));
         } catch (AccountOperationException exception) {
             reject(bindingResult, exception);
-            return "users/form";
+            return "admin/users/form";
         }
-        return "redirect:/users";
+        return "redirect:/admin/users";
     }
 
     @PostMapping("/{userId}/reset-password")
@@ -72,7 +72,7 @@ public class UserPageController {
         } catch (AccountOperationException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
-        return "redirect:/users";
+        return "redirect:/admin/users";
     }
 
     @PostMapping("/{userId}/disable")
@@ -95,7 +95,7 @@ public class UserPageController {
         } catch (AccountOperationException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
-        return "redirect:/users";
+        return "redirect:/admin/users";
     }
 
     private static void reject(BindingResult bindingResult, AccountOperationException exception) {
