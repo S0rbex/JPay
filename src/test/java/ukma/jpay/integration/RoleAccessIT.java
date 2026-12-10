@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The role matrix: OPERATOR reads everything and runs payments, ADMIN also manages reference data, users and history.
+ * The role matrix: OPERATOR reads everything; ADMIN also manages reference data and users, and creates or corrects
+ * payments and attempts by hand.
  */
 @IntegrationTest
 class RoleAccessIT {
@@ -51,7 +52,7 @@ class RoleAccessIT {
         admin = AuthTokens.bearer(mockMvc, "admin", TestUsers.ADMIN_PASSWORD);
         operator = AuthTokens.bearer(mockMvc, "operator", TestUsers.OPERATOR_PASSWORD);
         merchantId = api.createMerchant(admin, "stripe");
-        paymentId = api.createPayment(operator, merchantId, "10.00", "USD", "roles");
+        paymentId = api.createPayment(admin, merchantId, "10.00", "USD", "roles");
         attemptId = jdbc.sql("SELECT id FROM payment_attempts WHERE payment_id = ?")
                 .param(paymentId).query(UUID.class).single();
     }
@@ -67,14 +68,15 @@ class RoleAccessIT {
     }
 
     @Test
-    void operatorRunsPaymentsButCannotTouchReferenceDataHistoryOrWebhooks() throws Exception {
+    void operatorCannotWritePaymentsAttemptsReferenceDataOrWebhooks() throws Exception {
+        api.postPayment(operator, merchantId, "1.00", "USD", "by-operator").andExpect(status().isForbidden());
         perform(json(post("/api/v1/payments/{id}/attempts", paymentId),
-                "{\"providerId\": \"stripe\", \"result\": \"SUBMITTED\"}"), operator)
-                .andExpect(status().isCreated());
+                "{\"providerId\": \"stripe\", \"result\": \"SUCCEEDED\"}"), operator)
+                .andExpect(status().isForbidden());
         perform(json(patch("/api/v1/payments/{id}", paymentId), "{\"merchantReference\": \"renamed\"}"), operator)
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         perform(json(patch("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), "{\"result\": \"FAILED\"}"),
-                operator).andExpect(status().isOk());
+                operator).andExpect(status().isForbidden());
 
         perform(json(put("/api/v1/merchants/{id}", merchantId), """
                 {"name": "Hijacked", "contactEmail": "h@example.com", "defaultCurrency": "USD", "providerIds": []}
@@ -91,6 +93,12 @@ class RoleAccessIT {
 
         assertThat(jdbc.sql("SELECT status FROM payments WHERE id = ?").param(paymentId).query(String.class).single())
                 .isEqualTo("PROCESSING");
+        assertThat(jdbc.sql("SELECT merchant_reference FROM payments WHERE id = ?").param(paymentId)
+                .query(String.class).single()).isEqualTo("roles");
+        assertThat(jdbc.sql("SELECT result FROM payment_attempts WHERE payment_id = ?").param(paymentId)
+                .query(String.class).list()).containsExactly("SUBMITTED");
+        assertThat(jdbc.sql("SELECT count(*) FROM payments WHERE merchant_reference = 'by-operator'")
+                .query(Integer.class).single()).isZero();
         assertThat(jdbc.sql("SELECT name FROM merchants WHERE id = ?").param(merchantId).query(String.class).single())
                 .isEqualTo("IT Shop");
     }
@@ -99,18 +107,16 @@ class RoleAccessIT {
     void nobodyRewritesTheHistoryOfAPaymentThatHasEnded() throws Exception {
         api.webhook(admin, "stripe", paymentId, "PAYMENT_SUCCEEDED").andExpect(status().isAccepted());
 
-        for (String staff : List.of(operator, admin)) {
-            perform(json(patch("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), "{\"result\": \"FAILED\"}"),
-                    staff)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.type").value("urn:jpay:problem:payment-settled"))
-                    .andExpect(jsonPath("$.currentStatus").value("SUCCEEDED"));
-            perform(json(post("/api/v1/payments/{id}/attempts", paymentId),
-                    "{\"providerId\": \"stripe\", \"result\": \"SUCCEEDED\"}"), staff)
-                    .andExpect(status().isConflict());
-            perform(json(patch("/api/v1/payments/{id}", paymentId), "{\"merchantReference\": \"other\"}"), staff)
-                    .andExpect(status().isConflict());
-        }
+        perform(json(patch("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), "{\"result\": \"FAILED\"}"),
+                admin)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("urn:jpay:problem:payment-settled"))
+                .andExpect(jsonPath("$.currentStatus").value("SUCCEEDED"));
+        perform(json(post("/api/v1/payments/{id}/attempts", paymentId),
+                "{\"providerId\": \"stripe\", \"result\": \"SUCCEEDED\"}"), admin)
+                .andExpect(status().isConflict());
+        perform(json(patch("/api/v1/payments/{id}", paymentId), "{\"merchantReference\": \"other\"}"), admin)
+                .andExpect(status().isConflict());
         perform(delete("/api/v1/payments/{id}/attempts/{a}", paymentId, attemptId), admin)
                 .andExpect(status().isConflict());
 

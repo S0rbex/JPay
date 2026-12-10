@@ -42,7 +42,6 @@ class ProviderHttpIntegrationIT {
     private JpayApi api;
     @Autowired
     private MockMvc mockMvc;
-    private String user;
     private String admin;
     @Autowired
     private JdbcClient jdbc;
@@ -52,7 +51,6 @@ class ProviderHttpIntegrationIT {
     void setUp() throws Exception {
         api = new JpayApi(mockMvc);
         admin = AuthTokens.bearer(mockMvc, "admin", "admin123");
-        user = AuthTokens.bearer(mockMvc, "operator", "operator123");
         merchantId = api.createMerchant(admin, "stripe");
         stripe.resetAll();
     }
@@ -61,7 +59,7 @@ class ProviderHttpIntegrationIT {
     void providerAcceptsPaymentAndItIsStoredAsProcessing() throws Exception {
         stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(200)));
 
-        UUID paymentId = api.createPayment(user, merchantId, "7.00", "USD", "http-ok");
+        UUID paymentId = api.createPayment(admin, merchantId, "7.00", "USD", "http-ok");
 
         stripe.verify(1, postRequestedFor(urlEqualTo("/v1/payments")));
         assertThat(jdbc.sql("select status from payments where id = ?").param(paymentId).query(String.class).single())
@@ -73,7 +71,7 @@ class ProviderHttpIntegrationIT {
         stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(500)));
         long before = payments("http-500");
 
-        api.postPayment(user, merchantId, "7.00", "USD", "http-500")
+        api.postPayment(admin, merchantId, "7.00", "USD", "http-500")
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.title").value("Payment provider unavailable"));
 
@@ -86,7 +84,7 @@ class ProviderHttpIntegrationIT {
     void providerTimeoutGives504AndRollsBackThePayment() throws Exception {
         stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(200).withFixedDelay(3000)));
 
-        api.postPayment(user, merchantId, "7.00", "USD", "http-timeout")
+        api.postPayment(admin, merchantId, "7.00", "USD", "http-timeout")
                 .andExpect(status().isGatewayTimeout())
                 .andExpect(jsonPath("$.title").value("Payment provider timed out"));
 
@@ -97,7 +95,7 @@ class ProviderHttpIntegrationIT {
     void providerRejectionGives422AndRollsBackThePayment() throws Exception {
         stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(400)));
 
-        api.postPayment(user, merchantId, "7.00", "USD", "http-rejected")
+        api.postPayment(admin, merchantId, "7.00", "USD", "http-rejected")
                 .andExpect(status().isUnprocessableContent());
 
         assertThat(payments("http-rejected")).isZero();

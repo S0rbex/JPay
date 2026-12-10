@@ -44,12 +44,12 @@ class PaymentFlowAndRolesIT {
         UUID merchantId = api.createMerchant(admin, "stripe");
         assertThat(count("merchants where id = ?", merchantId)).isEqualTo(1);
 
-        UUID paymentId = api.createPayment(user, merchantId, "99.90", "USD", "flow-1");
+        UUID paymentId = api.createPayment(admin, merchantId, "99.90", "USD", "flow-1");
         assertThat(statusOf(paymentId)).isEqualTo("PROCESSING");
         assertThat(count("payment_attempts where payment_id = ?", paymentId)).isEqualTo(1);
 
         mockMvc.perform(post("/api/v1/payments/{id}/attempts", paymentId)
-                        .header(HttpHeaders.AUTHORIZATION, user)
+                        .header(HttpHeaders.AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"providerId": "stripe", "result": "SUBMITTED"}

@@ -162,14 +162,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/checkout/**").hasRole("MERCHANT")
                         // All staff can read.
                         .requestMatchers(HttpMethod.GET, "/api/**").hasRole("OPERATOR")
-                        // Operators run payments: create them, fix their reference, record attempts.
-                        .requestMatchers(HttpMethod.POST, "/api/v1/payments", "/api/v1/payments/*/attempts")
-                        .hasRole("OPERATOR")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/payments/*", "/api/v1/payments/*/attempts/*")
-                        .hasRole("OPERATOR")
                         // Operators upload payment documents for AI analysis; reading the history is a GET above.
                         .requestMatchers(HttpMethod.POST, "/api/v1/analyses").hasRole("OPERATOR")
-                        // Merchants, providers, deleting history and provider webhooks: administrators only.
+                        // Everything else is for administrators: merchants, providers, provider webhooks, and
+                        // creating or correcting payments and attempts by hand. Payments normally come from
+                        // merchants through checkout, and attempts are JPay's record of what providers answered.
                         .anyRequest().hasRole("ADMIN")
                 )
                 .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

@@ -98,6 +98,14 @@ class PaymentApiE2EIT {
                 .exchange()
                 .expectStatus().isForbidden();
 
+        // Payments come from merchants; staff create them by hand only as administrators.
+        client.post().uri("/api/v1/payments")
+                .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("merchantId", merchantId, "amount", "1.00", "currency", "USD"))
+                .exchange()
+                .expectStatus().isForbidden();
+
         client.get().uri("/api/v1/merchants")
                 .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
                 .exchange()
@@ -108,9 +116,9 @@ class PaymentApiE2EIT {
 
     @Test
     @Order(5)
-    void userCreatesPaymentThatStartsProcessing() {
+    void adminCreatesPaymentThatStartsProcessing() {
         PaymentResponse payment = client.post().uri("/api/v1/payments")
-                .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("merchantId", merchantId, "amount", "149.90", "currency", "USD",
                         "merchantReference", "e2e-order"))
@@ -128,9 +136,9 @@ class PaymentApiE2EIT {
 
     @Test
     @Order(6)
-    void userAddsPaymentAttempt() {
+    void adminAddsPaymentAttempt() {
         AttemptResponse attempt = client.post().uri("/api/v1/payments/{id}/attempts", paymentId)
-                .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("providerId", "stripe", "result", "SUBMITTED"))
                 .exchange()

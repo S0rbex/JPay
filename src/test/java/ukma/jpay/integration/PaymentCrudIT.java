@@ -49,7 +49,7 @@ class PaymentCrudIT {
 
     @Test
     void createPaymentInsertsPaymentRowAndFirstSubmittedAttempt() throws Exception {
-        String response = api.postPayment(user, merchantId, "19.99", "USD", "order-create")
+        String response = api.postPayment(admin, merchantId, "19.99", "USD", "order-create")
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
                 .andExpect(jsonPath("$.status").value("PROCESSING"))
