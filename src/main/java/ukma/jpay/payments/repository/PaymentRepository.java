@@ -27,5 +27,8 @@ public interface PaymentRepository {
      */
     void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result);
 
+    /** Like {@link #completeLatestAttempt(UUID, String, AttemptResult)}, and keeps a note on the attempt. */
+    void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result, String detail);
+
     List<PaymentDetails> findAllWithDetails();
 }

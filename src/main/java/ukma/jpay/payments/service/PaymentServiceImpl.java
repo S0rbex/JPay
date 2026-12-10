@@ -9,11 +9,13 @@ import ukma.jpay.audit.AuditAction;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
 import ukma.jpay.payments.domain.PaymentStatusChanged;
+import ukma.jpay.payments.domain.ResolutionOutcome;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.InvalidStateTransitionException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotDeletableException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
+import ukma.jpay.payments.error.PaymentNotProcessingException;
 import ukma.jpay.payments.error.PaymentSettledException;
 import ukma.jpay.payments.error.ProviderMismatchException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
@@ -27,6 +29,7 @@ import ukma.jpay.payments.repository.PaymentRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,6 +37,7 @@ import java.util.UUID;
 class PaymentServiceImpl implements PaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentServiceImpl.class);
+    private static final int MAX_ATTEMPT_DETAIL = 200;
 
     private final PaymentRepository paymentRepository;
     private final MerchantRepository merchantRepository;
@@ -154,6 +158,37 @@ class PaymentServiceImpl implements PaymentService {
         attemptResultFor(status).ifPresent(result ->
                 paymentRepository.completeLatestAttempt(paymentId, providerId, result));
         eventPublisher.publishEvent(new PaymentStatusChanged(paymentId, current.status(), status));
+    }
+
+    @Override
+    @Transactional
+    @AuditAction("PAYMENT_RESOLVE")
+    public Payment resolve(UUID paymentId, ResolutionOutcome outcome, String note, String resolvedBy) {
+        Objects.requireNonNull(outcome, "outcome");
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A resolution needs a note saying what the provider answered");
+        }
+        Payment current = get(paymentId);
+        if (current.status() != TransactionStatus.PROCESSING) {
+            throw new PaymentNotProcessingException(paymentId, current.status());
+        }
+        Payment resolved = current.transitionTo(outcome.status());
+        if (!paymentRepository.updateStatus(paymentId, TransactionStatus.PROCESSING, outcome.status())) {
+            // The provider's own notification arrived while staff were resolving it; that answer stands.
+            throw new PaymentNotProcessingException(paymentId, get(paymentId).status());
+        }
+        paymentRepository.completeLatestAttempt(paymentId, current.providerId(), outcome.attemptResult(),
+                resolutionDetail(resolvedBy, note));
+        eventPublisher.publishEvent(new PaymentStatusChanged(paymentId, TransactionStatus.PROCESSING, outcome.status()));
+        log.info("Payment {} resolved by hand as {} by {}", paymentId, outcome, resolvedBy);
+        return resolved;
+    }
+
+    /** "Resolved by operator: Stripe ticket 4411", cut to fit the attempt's detail column. */
+    static String resolutionDetail(String resolvedBy, String note) {
+        String detail = "Resolved by " + (resolvedBy == null || resolvedBy.isBlank() ? "staff" : resolvedBy)
+                + ": " + note.strip();
+        return detail.length() <= MAX_ATTEMPT_DETAIL ? detail : detail.substring(0, MAX_ATTEMPT_DETAIL - 1) + "…";
     }
 
     @Override

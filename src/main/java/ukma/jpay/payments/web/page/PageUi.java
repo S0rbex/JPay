@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -132,6 +133,25 @@ public class PageUi {
     /** "4242424242424242" → "4242 4242 4242 4242", the way it's printed on a card. */
     public String cardGroups(String digits) {
         return digits == null ? "" : digits.replaceAll("(\\d{4})(?=\\d)", "$1 ");
+    }
+
+    /** How long something has been waiting, roughly: "12 min", "2 h 14 min", "3 d 4 h". */
+    public String duration(Duration duration) {
+        if (duration == null) {
+            return "";
+        }
+        long minutes = Math.max(0, duration.toMinutes());
+        if (minutes < 60) {
+            return minutes + " min";
+        }
+        long hours = minutes / 60;
+        if (hours < 24) {
+            long rest = minutes % 60;
+            return rest == 0 ? hours + " h" : hours + " h " + rest + " min";
+        }
+        long days = hours / 24;
+        long restHours = hours % 24;
+        return restHours == 0 ? days + " d" : days + " d " + restHours + " h";
     }
 
     /** First 8 characters of an id ("3f2a9c1e"); the full id goes in a tooltip. */

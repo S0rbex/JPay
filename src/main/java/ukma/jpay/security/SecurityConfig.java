@@ -162,6 +162,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/checkout/**").hasRole("MERCHANT")
                         // All staff can read.
                         .requestMatchers(HttpMethod.GET, "/api/**").hasRole("OPERATOR")
+                        // Operators resolve payments stuck at a provider, as on the payment page.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/*/resolution").hasRole("OPERATOR")
                         // Operators upload payment documents for AI analysis; reading the history is a GET above.
                         .requestMatchers(HttpMethod.POST, "/api/v1/analyses").hasRole("OPERATOR")
                         // Everything else is for administrators: merchants, providers, provider webhooks, and
@@ -191,7 +193,8 @@ public class SecurityConfig {
                         .requestMatchers("/password/change").permitAll()
                         .requestMatchers("/merchants/new").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
-                        // Payments come from buyers on the checkout page; staff only read them. Refunds: admins.
+                        // Payments come from buyers on the checkout page. Any staff member resolves one stuck at
+                        // its provider (/payments/*/resolve); refunds are for administrators.
                         .requestMatchers(HttpMethod.POST, "/payments/*/refund").hasRole("ADMIN")
                         .requestMatchers("/merchants/*/api-key").hasRole("ADMIN")
                         .requestMatchers("/users", "/users/**").hasRole("ADMIN")
@@ -199,7 +202,7 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
-                        .defaultSuccessUrl("/merchants", true)
+                        .defaultSuccessUrl("/payments", true)
                         .failureHandler(SecurityConfig::onLoginFailure)
                         .permitAll()
                 )

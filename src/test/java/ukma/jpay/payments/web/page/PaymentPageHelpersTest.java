@@ -5,6 +5,7 @@ import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.web.page.PaymentPageController.TrackStep;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +19,17 @@ class PaymentPageHelpersTest {
         assertThat(ui.amount(new BigDecimal("1250"))).isEqualTo("1 250.00");
         assertThat(ui.amount(new BigDecimal("19.9"))).isEqualTo("19.90");
         assertThat(ui.amount(new BigDecimal("1234567.005"))).isEqualTo("1 234 567.01");
+    }
+
+    @Test
+    void durationIsRoundedToWhatAPersonWouldSay() {
+        assertThat(ui.duration(Duration.ofSeconds(59))).isEqualTo("0 min");
+        assertThat(ui.duration(Duration.ofMinutes(30))).isEqualTo("30 min");
+        assertThat(ui.duration(Duration.ofMinutes(60))).isEqualTo("1 h");
+        assertThat(ui.duration(Duration.ofMinutes(134))).isEqualTo("2 h 14 min");
+        assertThat(ui.duration(Duration.ofHours(48))).isEqualTo("2 d");
+        assertThat(ui.duration(Duration.ofHours(76).plusMinutes(5))).isEqualTo("3 d 4 h");
+        assertThat(ui.duration(Duration.ofMinutes(-5))).isEqualTo("0 min");
     }
 
     @Test

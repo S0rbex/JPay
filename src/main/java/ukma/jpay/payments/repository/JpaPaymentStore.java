@@ -78,11 +78,17 @@ class JpaPaymentStore implements PaymentRepository {
     @Override
     @Transactional
     public void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result) {
+        completeLatestAttempt(paymentId, providerId, result, null);
+    }
+
+    @Override
+    @Transactional
+    public void completeLatestAttempt(UUID paymentId, String providerId, AttemptResult result, String detail) {
         attempts.findWithDetailsByPaymentId(paymentId).reversed().stream()
                 .filter(attempt -> attempt.getResult() == AttemptResult.SUBMITTED)
                 .filter(attempt -> attempt.getProvider().getId().equals(providerId))
                 .findFirst()
-                .ifPresent(attempt -> attempt.setResult(result));
+                .ifPresent(attempt -> attempt.complete(result, detail));
     }
 
     @Override

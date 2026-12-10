@@ -8,6 +8,6 @@ public class HomePageController {
 
     @GetMapping("/")
     public String home() {
-        return "redirect:/merchants";
+        return "redirect:/payments";
     }
 }

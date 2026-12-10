@@ -34,7 +34,8 @@
         </p>
     </section>
 
-    <!--/* Status: the track, one sentence on what happens now, and (for admins) the refund. */-->
+    <!--/* Status: the track, one sentence on what happens now, then the one action that fits the status:
+            resolving a payment stuck at its provider (any staff), or a refund (admins). */-->
     <section class="card payment-section" aria-labelledby="status-title">
         <h2 id="status-title">Status</h2>
         <ol class="track" th:classappend="'track-' + ${statusKey}">
@@ -58,14 +59,44 @@
                         th:if="${checkout.lastError}"> Their last card didn't go through:
                         <strong th:text="${checkout.lastError}">Your card was declined.</strong></th:block></th:block>
             </th:block>
-            <th:block th:case="'PROCESSING'"><strong th:text="${providerName}">LiqPay</strong> has the payment.
-                It stays processing until the provider reports whether the money went through.</th:block>
+            <th:block th:case="'PROCESSING'"><th:block th:unless="${stuck}"><strong th:text="${providerName}">LiqPay</strong>
+                has the payment. It stays processing until the provider reports whether the money went
+                through.</th:block><th:block th:if="${stuck}"><strong th:text="${providerName}">LiqPay</strong>
+                has had the payment for <strong th:text="${waited}">2 h 14 min</strong>. Providers usually answer
+                within <th:block th:text="${stuckAfter}">30 min</th:block>, so its notification has probably been
+                lost.</th:block></th:block>
             <th:block th:case="'SUCCEEDED'"><strong th:text="${providerName}">LiqPay</strong> confirmed the payment.
                 The money can still be refunded.</th:block>
             <th:block th:case="'FAILED'"><strong th:text="${providerName}">LiqPay</strong> declined the payment.
                 Failed is final.</th:block>
             <th:block th:case="'REFUNDED'">The money went back to the buyer. Refunded is final.</th:block>
         </p>
+
+        <!--/* Any staff member: record what the provider said when its notification never came. Two submit
+                buttons, one per answer; the note is required for both. */-->
+        <form class="resolve-panel" th:if="${status == 'PROCESSING'}" th:classappend="${stuck} ? 'is-stuck'"
+              th:action="@{/payments/{id}/resolve(id=${payment.id})}" method="post" aria-labelledby="resolve-title">
+            <div class="resolve-panel-text">
+                <h3 id="resolve-title">Resolve by hand</h3>
+                <p>Find the payment in <th:block th:text="${providerName}">LiqPay</th:block>'s dashboard or ask its
+                    support, then record their answer. JPay treats it like the provider's own notification: the
+                    merchant is told, and the answer is final.</p>
+            </div>
+            <div class="field">
+                <label for="resolve-note">How do you know?</label>
+                <input class="input" id="resolve-note" name="note" type="text" required maxlength="150"
+                       autocomplete="off" placeholder="Support ticket 4411: paid on their side">
+                <span class="hint">Kept on the payment and in the audit log, with your name.</span>
+            </div>
+            <div class="resolve-actions">
+                <button type="submit" name="outcome" value="SUCCEEDED" class="btn btn-secondary"
+                        data-confirm="Mark this payment as paid? The merchant is told the money went through.">
+                    <th:block th:text="${providerName}">LiqPay</th:block> confirmed it's paid</button>
+                <button type="submit" name="outcome" value="FAILED" class="btn btn-danger-outline"
+                        data-confirm="Mark this payment as failed? The merchant is told it didn't go through.">
+                    <th:block th:text="${providerName}">LiqPay</th:block> says it failed</button>
+            </div>
+        </form>
 
         <form class="refund-panel" sec:authorize="hasRole('ADMIN')" th:if="${status == 'SUCCEEDED'}"
               th:action="@{/payments/{id}/refund(id=${payment.id})}" method="post" aria-labelledby="refund-title"

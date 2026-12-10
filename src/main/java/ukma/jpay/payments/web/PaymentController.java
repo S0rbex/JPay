@@ -18,9 +18,11 @@ import ukma.jpay.payments.service.PaymentService;
 import ukma.jpay.payments.web.dto.CreatePaymentRequest;
 import ukma.jpay.payments.web.dto.PaymentDetailsResponse;
 import ukma.jpay.payments.web.dto.PaymentResponse;
+import ukma.jpay.payments.web.dto.ResolvePaymentRequest;
 import ukma.jpay.payments.web.dto.UpdatePaymentRequest;
 
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +63,18 @@ public class PaymentController {
     public PaymentResponse update(@PathVariable UUID paymentId,
                                   @RequestBody @Valid UpdatePaymentRequest request) {
         return PaymentResponse.from(paymentService.updateReference(paymentId, request.merchantReference()));
+    }
+
+    /**
+     * Resolves a payment stuck in {@code PROCESSING} by hand, when the provider's notification never came: staff
+     * check the provider's dashboard and record its answer here. Same effect as the provider's notification.
+     */
+    @PostMapping("/{paymentId}/resolution")
+    public PaymentResponse resolve(@PathVariable UUID paymentId,
+                                   @RequestBody @Valid ResolvePaymentRequest request,
+                                   Principal principal) {
+        return PaymentResponse.from(
+                paymentService.resolve(paymentId, request.outcome(), request.note(), principal.getName()));
     }
 
     @DeleteMapping("/{paymentId}")

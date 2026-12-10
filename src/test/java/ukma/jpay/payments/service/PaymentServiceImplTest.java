@@ -7,10 +7,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentStatusChanged;
+import ukma.jpay.payments.domain.ResolutionOutcome;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.InvalidStateTransitionException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
+import ukma.jpay.payments.error.PaymentNotProcessingException;
 import ukma.jpay.payments.error.ProviderMismatchException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
 import ukma.jpay.payments.persistence.AttemptResult;
@@ -222,6 +224,70 @@ class PaymentServiceImplTest {
         assertThatThrownBy(() -> service().updateStatus(processing.id(), "stripe", TransactionStatus.SUCCEEDED))
                 .isInstanceOf(InvalidStateTransitionException.class);
         verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void resolveMarksStuckPaymentLikeTheProviderWouldAndKeepsTheNote() {
+        Payment processing = processingPayment();
+        when(paymentRepository.findById(processing.id())).thenReturn(Optional.of(processing));
+        when(paymentRepository.updateStatus(
+                processing.id(), TransactionStatus.PROCESSING, TransactionStatus.SUCCEEDED))
+                .thenReturn(true);
+
+        Payment resolved = service().resolve(
+                processing.id(), ResolutionOutcome.SUCCEEDED, "  Stripe ticket 4411 ", "olena");
+
+        assertThat(resolved.status()).isEqualTo(TransactionStatus.SUCCEEDED);
+        verify(paymentRepository).completeLatestAttempt(
+                processing.id(), "stripe", AttemptResult.SUCCEEDED, "Resolved by olena: Stripe ticket 4411");
+        verify(eventPublisher).publishEvent(new PaymentStatusChanged(
+                processing.id(), TransactionStatus.PROCESSING, TransactionStatus.SUCCEEDED));
+    }
+
+    @Test
+    void onlyAProcessingPaymentCanBeResolved() {
+        Payment processing = processingPayment();
+        for (TransactionStatus status : List.of(TransactionStatus.INITIATED, TransactionStatus.SUCCEEDED,
+                TransactionStatus.FAILED, TransactionStatus.REFUNDED)) {
+            Payment other = new Payment(processing.id(), status, processing.amount(), processing.currency(),
+                    processing.merchantReference(), processing.providerId(), processing.createdAt());
+            when(paymentRepository.findById(processing.id())).thenReturn(Optional.of(other));
+
+            assertThatThrownBy(() -> service().resolve(processing.id(), ResolutionOutcome.FAILED, "ticket", "olena"))
+                    .isInstanceOf(PaymentNotProcessingException.class);
+        }
+        verify(paymentRepository, never()).updateStatus(any(), any(), any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void resolveLosesToTheProviderWhenItAnsweredFirst() {
+        var processing = processingPayment();
+        var failed = processing.transitionTo(TransactionStatus.FAILED);
+        when(paymentRepository.findById(processing.id()))
+                .thenReturn(Optional.of(processing), Optional.of(failed));
+
+        assertThatThrownBy(() -> service().resolve(processing.id(), ResolutionOutcome.SUCCEEDED, "ticket", "olena"))
+                .isInstanceOf(PaymentNotProcessingException.class)
+                .extracting(exception -> ((PaymentNotProcessingException) exception).status())
+                .isEqualTo(TransactionStatus.FAILED);
+        verify(paymentRepository, never()).completeLatestAttempt(any(), any(), any(), any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void resolveNeedsANote() {
+        Payment processing = processingPayment();
+
+        assertThatThrownBy(() -> service().resolve(processing.id(), ResolutionOutcome.SUCCEEDED, " ", "olena"))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void resolutionDetailFitsTheAttemptColumn() {
+        assertThat(PaymentServiceImpl.resolutionDetail("olena", "x".repeat(300))).hasSize(200).endsWith("…");
+        assertThat(PaymentServiceImpl.resolutionDetail(null, "ticket")).isEqualTo("Resolved by staff: ticket");
     }
 
     private void merchantEnables(String... providerIds) {

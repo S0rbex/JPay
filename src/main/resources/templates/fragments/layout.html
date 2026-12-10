@@ -11,7 +11,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<!--/* active: the section the page belongs to ('merchants', 'new-merchant', 'payments', 'users' or '') */-->
+<!--/* active: the section the page belongs to ('payments', 'merchants', 'new-merchant', 'users' or '') */-->
 <header th:fragment="header(active)" class="header">
     <a class="brand" th:href="@{/}" aria-label="JPay home">
         <picture>
@@ -20,12 +20,12 @@
         </picture>
     </a>
     <nav class="nav" aria-label="Main" sec:authorize="isAuthenticated()">
-        <a th:href="@{/merchants}"
-           th:classappend="${active == 'merchants' or active == 'new-merchant'} ? 'active'"
-           th:attr="aria-current=${active == 'merchants' or active == 'new-merchant'} ? 'page' : null">Merchants</a>
         <a th:href="@{/payments}"
            th:classappend="${active == 'payments'} ? 'active'"
            th:attr="aria-current=${active == 'payments'} ? 'page' : null">Payments</a>
+        <a th:href="@{/merchants}"
+           th:classappend="${active == 'merchants' or active == 'new-merchant'} ? 'active'"
+           th:attr="aria-current=${active == 'merchants' or active == 'new-merchant'} ? 'page' : null">Merchants</a>
         <a th:href="@{/users}" sec:authorize="hasRole('ADMIN')"
            th:classappend="${active == 'users'} ? 'active'"
            th:attr="aria-current=${active == 'users'} ? 'page' : null">Users</a>

@@ -20,7 +20,10 @@
                     th:if="${waitingCount > 0}"
                     th:text="' ' + ${waitingCount} + (${waitingCount == 1} ? ' is' : ' are') + ' waiting for the buyer to pay.'"> 1 is waiting for the buyer to pay.</th:block><th:block
                     th:if="${processingCount > 0}"
-                    th:text="' ' + ${processingCount} + (${processingCount == 1} ? ' is' : ' are') + ' waiting for a provider to confirm.'"> 1 is waiting for a provider to confirm.</th:block></span>
+                    th:text="' ' + ${processingCount} + (${processingCount == 1} ? ' is' : ' are') + ' waiting for a provider to confirm.'"> 1 is waiting for a provider to confirm.</th:block><th:block
+                    th:if="${stuckCount > 0}"> <a class="summary-alert"
+                    th:href="${activeMerchant == null} ? @{/payments(status='attention')} : @{/payments(status='attention', merchant=${activeMerchant.id})}"
+                    th:text="${stuckCount} + (${stuckCount == 1} ? ' has' : ' have') + ' waited over ' + ${stuckAfter} + ' and ' + (${stuckCount == 1} ? 'needs' : 'need') + ' attention.'">1 has waited over 30 min and needs attention.</a></th:block></span>
             </p>
         </div>
         <a class="btn btn-secondary" th:href="${casinoUrl}" th:if="${hasMerchants and casinoUrl != null}">Open the demo casino</a>
@@ -30,9 +33,19 @@
         <div class="filter-bar">
             <!--/* Status filter: plain links, so the filtered view can be bookmarked and the back button works. */-->
             <nav class="filters" aria-label="Filter payments by status">
-                <a th:href="${activeMerchant == null} ? @{/payments} : @{/payments(merchant=${activeMerchant.id})}" th:classappend="${activeStatus == null} ? 'active'"
-                   th:attr="aria-current=${activeStatus == null} ? 'page' : null">
+                <a th:href="${activeMerchant == null} ? @{/payments} : @{/payments(merchant=${activeMerchant.id})}" th:classappend="${!filtered} ? 'active'"
+                   th:attr="aria-current=${!filtered} ? 'page' : null">
                     All <span class="filter-count" th:text="${totalCount}">6</span>
+                </a>
+                <!--/* Processing for longer than providers usually take: the operator's to-do list. */-->
+                <a class="filter-attention"
+                   th:href="${activeMerchant == null} ? @{/payments(status='attention')} : @{/payments(status='attention', merchant=${activeMerchant.id})}"
+                   th:classappend="${(attentionOnly ? 'active' : '') + ' ' + (stuckCount == 0 ? 'is-empty' : '')}"
+                   th:attr="aria-current=${attentionOnly} ? 'page' : null"
+                   th:title="'Processing for over ' + ${stuckAfter}">
+                    <span class="filter-dot dot-attention" aria-hidden="true"></span>
+                    Needs attention
+                    <span class="filter-count" th:text="${stuckCount}">1</span>
                 </a>
                 <a th:each="status : ${statuses}"
                    th:href="${activeMerchant == null} ? @{/payments(status=${#strings.toLowerCase(status)})} : @{/payments(status=${#strings.toLowerCase(status)}, merchant=${activeMerchant.id})}"
@@ -82,7 +95,11 @@
                                 <span th:replace="~{fragments/ui :: money(${payment.amount}, ${payment.currency})}"></span>
                             </a>
                         </td>
-                        <td><span th:replace="~{fragments/ui :: status(${payment.status.name()})}"></span></td>
+                        <td>
+                            <span th:replace="~{fragments/ui :: status(${payment.status.name()})}"></span>
+                            <span class="stuck-note" th:if="${stuck.containsKey(payment.id)}"
+                                  th:text="'Waiting ' + ${@ui.duration(stuck.get(payment.id))}">Waiting 2 h 14 min</span>
+                        </td>
                         <td>
                             <div class="merchant">
                                 <span th:replace="~{fragments/ui :: avatar(${details.merchant?.name})}"></span>
@@ -114,14 +131,20 @@
                 </table>
             </div>
             <div class="table-footer"
-                 th:text="${activeStatus == null}
+                 th:text="${!filtered}
                     ? (${totalCount} + (${totalCount == 1} ? ' payment' : ' payments'))
                     : ('Showing ' + ${#lists.size(payments)} + ' of ' + ${totalCount})">6 payments</div>
         </div>
 
         <div class="card empty empty-filter" th:if="${#lists.isEmpty(payments)}">
-            <h2 th:text="${activeStatus != null} ? 'No ' + ${#strings.toLowerCase(activeStatus)} + ' payments' : 'No payments yet'">No failed payments</h2>
-            <p th:text="${activeMerchant != null} ? ${activeMerchant.name} + '\'s payments will appear here.' : 'Payments with this status will appear here.'">Payments with this status will appear here.</p>
+            <th:block th:if="${attentionOnly}">
+                <h2>Nothing needs attention</h2>
+                <p th:text="'No payment has waited at its provider for over ' + ${stuckAfter} + '.'">No payment has waited at its provider for over 30 min.</p>
+            </th:block>
+            <th:block th:unless="${attentionOnly}">
+                <h2 th:text="${activeStatus != null} ? 'No ' + ${#strings.toLowerCase(activeStatus)} + ' payments' : 'No payments yet'">No failed payments</h2>
+                <p th:text="${activeMerchant != null} ? ${activeMerchant.name} + '\'s payments will appear here.' : 'Payments with this status will appear here.'">Payments with this status will appear here.</p>
+            </th:block>
             <a class="btn btn-secondary" th:href="@{/payments}">Show all payments</a>
         </div>
     </th:block>

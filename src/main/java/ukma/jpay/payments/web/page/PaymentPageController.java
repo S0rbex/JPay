@@ -19,33 +19,42 @@ import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
 import ukma.jpay.payments.domain.PaymentDetails.AttemptSummary;
 import ukma.jpay.payments.domain.PaymentProvider;
+import ukma.jpay.payments.domain.ResolutionOutcome;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.InvalidStateTransitionException;
 import ukma.jpay.payments.error.MerchantNotFoundException;
 import ukma.jpay.payments.error.PaymentNotFoundException;
+import ukma.jpay.payments.error.PaymentNotProcessingException;
 import ukma.jpay.payments.service.CheckoutService;
 import ukma.jpay.payments.service.MerchantService;
 import ukma.jpay.payments.service.PaymentService;
 
 import java.math.BigDecimal;
+import java.security.Principal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 
 /**
  * The payments log. Payments come from buyers on the hosted checkout page (or a merchant's server through the
  * API); staff read them here: which merchant, which buyer, which card, which provider and how it ended.
- * The only action is the administrator's refund.
+ * Two actions: any staff member resolves a payment stuck at its provider, and an administrator refunds one.
  */
 @Controller
 @RequestMapping("/payments")
 public class PaymentPageController {
+
+    /** The "Needs attention" filter's value of the {@code status} parameter. */
+    static final String ATTENTION = "attention";
 
     private final PaymentService paymentService;
     private final MerchantService merchantService;
@@ -54,16 +63,23 @@ public class PaymentPageController {
     private final PageUi ui;
     /** The demo casino's address ({@code jpay.demo-casino.url}), or null when there is none. */
     private final String casinoUrl;
+    /**
+     * How long a payment may wait for its provider before it needs attention: the same threshold the stale
+     * payment monitor warns about in the logs.
+     */
+    private final Duration stuckAfter;
 
     public PaymentPageController(PaymentService paymentService, MerchantService merchantService,
                                  CheckoutService checkoutService, ProviderCatalog catalog, PageUi ui,
-                                 @Value("${jpay.demo-casino.url:}") String casinoUrl) {
+                                 @Value("${jpay.demo-casino.url:}") String casinoUrl,
+                                 @Value("${jpay.scheduling.stale-monitor.threshold:PT30M}") Duration stuckAfter) {
         this.paymentService = paymentService;
         this.merchantService = merchantService;
         this.checkoutService = checkoutService;
         this.catalog = catalog;
         this.ui = ui;
         this.casinoUrl = casinoUrl.isBlank() ? null : casinoUrl.strip();
+        this.stuckAfter = stuckAfter;
     }
 
     @ModelAttribute("providerNames")
@@ -85,6 +101,12 @@ public class PaymentPageController {
                 .sorted(Comparator.comparing((PaymentDetails details) -> details.payment().createdAt()).reversed())
                 .toList();
         TransactionStatus filter = parseStatus(status);
+        boolean attentionOnly = filter == null && ATTENTION.equalsIgnoreCase(status);
+        Instant now = Instant.now();
+        // Processing longer than usual: the provider's answer probably got lost, and someone should check.
+        Map<UUID, Duration> stuck = new LinkedHashMap<>();
+        all.forEach(details -> stuckFor(details.payment(), now).ifPresent(waited ->
+                stuck.put(details.payment().id(), waited)));
 
         Map<TransactionStatus, Long> counts = new EnumMap<>(TransactionStatus.class);
         for (TransactionStatus value : TransactionStatus.values()) {
@@ -99,11 +121,19 @@ public class PaymentPageController {
                 .filter(payment -> payment.status() == TransactionStatus.SUCCEEDED)
                 .forEach(payment -> succeededTotals.merge(payment.currency(), payment.amount(), BigDecimal::add));
 
-        List<PaymentDetails> shown = filter == null ? all
-                : all.stream().filter(details -> details.payment().status() == filter).toList();
+        List<PaymentDetails> shown;
+        if (attentionOnly) {
+            // Longest-waiting first: that's the one to look at next.
+            shown = all.stream().filter(details -> stuck.containsKey(details.payment().id()))
+                    .sorted(Comparator.comparing((PaymentDetails details) -> details.payment().createdAt()))
+                    .toList();
+        } else if (filter != null) {
+            shown = all.stream().filter(details -> details.payment().status() == filter).toList();
+        } else {
+            shown = all;
+        }
         Map<UUID, CheckoutSession> checkouts = checkoutService.findByPaymentIds(
                 all.stream().map(details -> details.payment().id()).toList());
-        Instant now = Instant.now();
         // Initiated payments whose checkout link still works: the buyer can still pay them.
         long waitingCount = all.stream()
                 .filter(details -> details.payment().status() == TransactionStatus.INITIATED)
@@ -122,7 +152,13 @@ public class PaymentPageController {
         model.addAttribute("waitingCount", waitingCount);
         model.addAttribute("statuses", TransactionStatus.values());
         model.addAttribute("activeStatus", filter);
-        model.addAttribute("statusParam", filter == null ? null : filter.name().toLowerCase(Locale.ROOT));
+        model.addAttribute("attentionOnly", attentionOnly);
+        model.addAttribute("filtered", filter != null || attentionOnly);
+        model.addAttribute("stuck", stuck);
+        model.addAttribute("stuckCount", stuck.size());
+        model.addAttribute("stuckAfter", ui.duration(stuckAfter));
+        model.addAttribute("statusParam",
+                attentionOnly ? ATTENTION : filter == null ? null : filter.name().toLowerCase(Locale.ROOT));
         model.addAttribute("succeededTotals", succeededTotals);
         model.addAttribute("merchants", merchants);
         model.addAttribute("activeMerchant", merchant);
@@ -153,7 +189,20 @@ public class PaymentPageController {
                 details.provider() != null ? details.provider().name() : payment.providerId());
         model.addAttribute("route", route(details));
         model.addAttribute("track", track(payment.status()));
+        Duration waited = Duration.between(payment.createdAt(), Instant.now());
+        model.addAttribute("waited", ui.duration(waited));
+        model.addAttribute("stuck", stuckFor(payment, Instant.now()).isPresent());
+        model.addAttribute("stuckAfter", ui.duration(stuckAfter));
         return "payments/detail";
+    }
+
+    /** How long the payment has waited for its provider, if that's longer than it should. */
+    private Optional<Duration> stuckFor(Payment payment, Instant now) {
+        if (payment.status() != TransactionStatus.PROCESSING) {
+            return Optional.empty();
+        }
+        Duration waited = Duration.between(payment.createdAt(), now);
+        return waited.compareTo(stuckAfter) > 0 ? Optional.of(waited) : Optional.empty();
     }
 
     /**
@@ -244,6 +293,55 @@ public class PaymentPageController {
 
     /** One provider on the payment's route. */
     public record RouteStep(String id, String name, String state, List<String> currencies) {
+    }
+
+    // ---------- Resolve a stuck payment ----------
+
+    /**
+     * Records what the provider said about a payment stuck in Processing: staff checked the provider's dashboard
+     * (or asked its support) because the provider's own notification never came.
+     */
+    @PostMapping("/{paymentId}/resolve")
+    @PreAuthorize("hasRole('OPERATOR')")
+    public String resolve(@PathVariable UUID paymentId,
+                          @RequestParam(required = false) String outcome,
+                          @RequestParam(required = false) String note,
+                          Principal principal,
+                          RedirectAttributes redirectAttributes) {
+        ResolutionOutcome parsed = parseOutcome(outcome);
+        if (parsed == null) {
+            redirectAttributes.addFlashAttribute("error", "Choose what the provider said: paid or failed.");
+            return "redirect:/payments/" + paymentId;
+        }
+        if (note == null || note.isBlank()) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Write down how you know, for example the provider's ticket number. Nothing was changed.");
+            return "redirect:/payments/" + paymentId;
+        }
+        try {
+            paymentService.resolve(paymentId, parsed, note.strip(), principal.getName());
+            redirectAttributes.addFlashAttribute("message", parsed == ResolutionOutcome.SUCCEEDED
+                    ? "Marked as paid. The merchant is told the money went through."
+                    : "Marked as failed. The merchant is told the payment didn't go through.");
+        } catch (PaymentNotFoundException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (PaymentNotProcessingException exception) {
+            // The provider's notification (or a colleague) got there first; their answer stands.
+            redirectAttributes.addFlashAttribute("error", "This payment isn't waiting for its provider any more: it's "
+                    + exception.status().name().toLowerCase(Locale.ROOT) + " now. Nothing was changed.");
+        }
+        return "redirect:/payments/" + paymentId;
+    }
+
+    private static ResolutionOutcome parseOutcome(String outcome) {
+        if (outcome == null) {
+            return null;
+        }
+        try {
+            return ResolutionOutcome.valueOf(outcome.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
     }
 
     // ---------- Refund ----------

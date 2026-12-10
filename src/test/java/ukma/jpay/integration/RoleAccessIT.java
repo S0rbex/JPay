@@ -29,8 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The role matrix: OPERATOR reads everything; ADMIN also manages reference data and users, and creates or corrects
- * payments and attempts by hand.
+ * The role matrix: OPERATOR reads everything and resolves stuck payments; ADMIN also manages reference data, users,
+ * and creates or corrects payments and attempts by hand.
  */
 @IntegrationTest
 class RoleAccessIT {
@@ -101,6 +101,14 @@ class RoleAccessIT {
                 .query(Integer.class).single()).isZero();
         assertThat(jdbc.sql("SELECT name FROM merchants WHERE id = ?").param(merchantId).query(String.class).single())
                 .isEqualTo("IT Shop");
+    }
+
+    @Test
+    void operatorResolvesAStuckPayment() throws Exception {
+        perform(json(post("/api/v1/payments/{id}/resolution", paymentId),
+                "{\"outcome\": \"SUCCEEDED\", \"note\": \"Stripe ticket 4411\"}"), operator)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCEEDED"));
     }
 
     @Test

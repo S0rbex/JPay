@@ -1159,7 +1159,30 @@ fieldset.field {
 .dot-succeeded { background: var(--st-succeeded); }
 .dot-failed { background: var(--st-failed); }
 .dot-refunded { box-shadow: inset 0 0 0 1.5px var(--st-refunded); }
+.dot-attention { background: var(--warning-text); }
 .filters a.active .filter-dot { box-shadow: 0 0 0 2px var(--bg); }
+
+/* "Needs attention" stands out only while something is waiting in it */
+.filters a.filter-attention:not(.is-empty):not(.active) {
+    border-color: var(--warning-text);
+    background: var(--warning-bg);
+    color: var(--warning-text);
+}
+
+.summary-alert {
+    color: var(--warning-text);
+    font-weight: 600;
+}
+
+/* Under the Processing badge of a payment that has waited too long */
+.stuck-note {
+    display: block;
+    margin-top: 4px;
+    color: var(--warning-text);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    white-space: nowrap;
+}
 
 /* Payments table: the amount link covers the whole row, so any click opens the payment */
 .table-payments tbody tr {
@@ -1392,6 +1415,45 @@ fieldset.field {
     max-width: 52ch;
     color: var(--muted);
     font-size: var(--fs-sm);
+}
+
+/* Resolve by hand: the refund panel's layout plus a note field and the provider's two possible answers.
+   Amber while the payment is overdue, so the page says "this one is yours to sort out". */
+.resolve-panel {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.resolve-panel.is-stuck {
+    border-color: var(--warning-text);
+    background: var(--warning-bg);
+}
+
+.resolve-panel h3 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.resolve-panel p {
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+
+.resolve-panel .field {
+    max-width: 52ch;
+}
+
+.resolve-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 .btn-danger-outline {

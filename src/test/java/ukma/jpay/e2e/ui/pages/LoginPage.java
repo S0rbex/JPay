@@ -17,10 +17,13 @@ public class LoginPage {
         return this;
     }
 
+    /** Signs in, lands on Payments like every staff member, then opens Merchants. */
     public MerchantListPage loginAs(String username, String password) {
         page.locator("input[name=username]").fill(username);
         page.locator("input[name=password]").fill(password);
         page.locator("main button[type=submit]").click();
+        page.waitForURL(baseUrl + "/payments");
+        page.navigate(baseUrl + "/merchants");
         return new MerchantListPage(page, baseUrl);
     }
 }

@@ -1,6 +1,7 @@
 /*
  * Buttons with data-copy="…" copy that text and say "Copied" for a moment.
  * Forms with data-confirm="…" ask that question before they are sent (for actions that can't be undone).
+ * A submit button can carry its own data-confirm, for forms with one button per answer.
  */
 (function () {
     document.addEventListener('click', function (event) {
@@ -22,7 +23,9 @@
 
 (function () {
     document.addEventListener('submit', function (event) {
-        var question = event.target.dataset && event.target.dataset.confirm;
+        var button = event.submitter;
+        var question = (button && button.dataset && button.dataset.confirm)
+            || (event.target.dataset && event.target.dataset.confirm);
         if (question && !window.confirm(question)) {
             event.preventDefault();
         }

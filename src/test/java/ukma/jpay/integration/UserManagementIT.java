@@ -68,7 +68,7 @@ class UserManagementIT {
         mockMvc.perform(get("/api/v1/payments").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
         mockMvc.perform(formLogin("/login").user(username).password(OWN_PASSWORD))
-                .andExpect(redirectedUrl("/merchants"));
+                .andExpect(redirectedUrl("/payments"));
     }
 
     @Test
@@ -98,7 +98,7 @@ class UserManagementIT {
         String token = bearer(apiLogin(username, OWN_PASSWORD));
         MockHttpSession session = (MockHttpSession) mockMvc
                 .perform(formLogin("/login").user(username).password(OWN_PASSWORD))
-                .andExpect(redirectedUrl("/merchants"))
+                .andExpect(redirectedUrl("/payments"))
                 .andReturn().getRequest().getSession(false);
         mockMvc.perform(get("/merchants").session(session)).andExpect(status().isOk());
 

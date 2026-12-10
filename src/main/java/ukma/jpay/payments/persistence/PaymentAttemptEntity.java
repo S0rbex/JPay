@@ -55,7 +55,10 @@ public class PaymentAttemptEntity {
     @Column(name = "card_label", length = 40)
     private String cardLabel;
 
-    /** Why the attempt failed, in words staff can read ("Your card was declined."). */
+    /**
+     * Why the attempt failed, in words staff can read ("Your card was declined."), or, for a payment resolved by
+     * hand, who resolved it and how they know ("Resolved by operator: Stripe ticket 4411").
+     */
     @Size(max = 200)
     @Column(length = 200)
     private String detail;
@@ -81,6 +84,14 @@ public class PaymentAttemptEntity {
 
     public void setCardLabel(String cardLabel) {
         this.cardLabel = cardLabel;
+    }
+
+    /** Sets the provider's answer and, when given, a note on it (who resolved it by hand and why). */
+    public void complete(AttemptResult result, String detail) {
+        setResult(result);
+        if (detail != null) {
+            this.detail = detail;
+        }
     }
 
     /** Marks the attempt failed and says why. */

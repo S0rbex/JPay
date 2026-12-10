@@ -2,6 +2,7 @@ package ukma.jpay.payments.service;
 
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.PaymentDetails;
+import ukma.jpay.payments.domain.ResolutionOutcome;
 import ukma.jpay.payments.domain.TransactionStatus;
 
 import java.math.BigDecimal;
@@ -21,6 +22,15 @@ public interface PaymentService {
     void delete(UUID paymentId);
 
     void updateStatus(UUID paymentId, String providerId, TransactionStatus status);
+
+    /**
+     * Records by hand what the provider said about a payment stuck in {@code PROCESSING}, for when its notification
+     * never arrived. Works like that notification: the payment and its latest attempt get the outcome and the
+     * merchant is told. The note (e.g. the provider's ticket number) is kept on the attempt with who resolved it.
+     *
+     * @throws ukma.jpay.payments.error.PaymentNotProcessingException unless the payment is {@code PROCESSING}
+     */
+    Payment resolve(UUID paymentId, ResolutionOutcome outcome, String note, String resolvedBy);
 
     /**
      * Gives the buyer their money back: asks the payment's provider to refund it and moves it to REFUNDED.
