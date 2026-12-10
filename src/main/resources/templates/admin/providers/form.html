@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${pageTitle})}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('providers')}"></aside>
+    <main class="admin-main stack">
+        <div class="admin-narrow stack">
+            <a class="back-link" th:href="@{/admin/providers}">Providers</a>
+            <div class="page-title">
+                <div>
+                    <h1 th:text="${pageTitle}">Edit Stripe</h1>
+                    <p>The name shows on payments and merchants. The priority decides when JPay tries this provider.</p>
+                </div>
+            </div>
+
+            <form class="card form" th:object="${providerForm}" method="post" novalidate
+                  th:action="@{/admin/providers/{id}(id=${provider.id})}">
+                <div class="field">
+                    <label for="name">Name</label>
+                    <input class="input" type="text" th:field="*{name}" th:errorclass="invalid" maxlength="120"
+                           th:aria-invalid="${#fields.hasErrors('name')}"
+                           th:attr="aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
+                    <span class="error" id="name-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="priority">Priority</label>
+                    <input class="input input-short" type="number" min="1" max="999" inputmode="numeric"
+                           th:field="*{priority}" th:errorclass="invalid"
+                           th:aria-invalid="${#fields.hasErrors('priority')}"
+                           th:attr="aria-describedby=${#fields.hasErrors('priority')} ? 'priority-error' : 'priority-hint'">
+                    <span class="hint" id="priority-hint" th:unless="${#fields.hasErrors('priority')}">
+                        Lower numbers go first.<th:block th:unless="${#lists.isEmpty(others)}"> Now:
+                        <th:block th:each="other, iter : ${others}"><th:block
+                                th:text="${other.name} + ' ' + ${other.priority}">LiqPay 2</th:block><th:block
+                                th:unless="${iter.last}">, </th:block></th:block>.</th:block>
+                    </span>
+                    <span class="error" id="priority-error" th:if="${#fields.hasErrors('priority')}"
+                          th:errors="*{priority}"></span>
+                </div>
+
+                <dl class="facts">
+                    <div>
+                        <dt>Id</dt>
+                        <dd th:text="${provider.id}">stripe</dd>
+                    </div>
+                </dl>
+
+                <div class="form-footer">
+                    <a class="btn btn-secondary" th:href="@{/admin/providers}">Cancel</a>
+                    <button type="submit" class="btn">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

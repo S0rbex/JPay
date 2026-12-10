@@ -33,6 +33,18 @@ class PaymentPageHelpersTest {
     }
 
     @Test
+    void ordinalSaysFirstSecondThird() {
+        assertThat(ui.ordinal(1)).isEqualTo("1st");
+        assertThat(ui.ordinal(2)).isEqualTo("2nd");
+        assertThat(ui.ordinal(3)).isEqualTo("3rd");
+        assertThat(ui.ordinal(4)).isEqualTo("4th");
+        assertThat(ui.ordinal(11)).isEqualTo("11th");
+        assertThat(ui.ordinal(12)).isEqualTo("12th");
+        assertThat(ui.ordinal(22)).isEqualTo("22nd");
+        assertThat(ui.ordinal(113)).isEqualTo("113th");
+    }
+
+    @Test
     void shortIdIsFirstEightCharacters() {
         assertThat(ui.shortId(UUID.fromString("3f2a9c1e-0000-0000-0000-000000000000"))).isEqualTo("3f2a9c1e");
     }

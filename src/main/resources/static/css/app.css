@@ -3024,3 +3024,32 @@ body.admin {
         padding: var(--space-5) var(--space-4) var(--space-6);
     }
 }
+
+/* Providers in routing order (/admin/providers) */
+.order-place {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.order-priority {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.provider-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.table-providers tr.is-unconnected .provider-cell {
+    opacity: 0.7;
+}
+
+.input-short {
+    max-width: 8rem;
+}

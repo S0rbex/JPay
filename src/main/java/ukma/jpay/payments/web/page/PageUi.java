@@ -158,4 +158,16 @@ public class PageUi {
     public String shortId(UUID id) {
         return id == null ? "" : id.toString().substring(0, 8);
     }
+
+    /** A place in an order: 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd". */
+    public String ordinal(int number) {
+        int lastTwo = number % 100;
+        String suffix = lastTwo >= 11 && lastTwo <= 13 ? "th" : switch (number % 10) {
+            case 1 -> "st";
+            case 2 -> "nd";
+            case 3 -> "rd";
+            default -> "th";
+        };
+        return number + suffix;
+    }
 }
