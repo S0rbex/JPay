@@ -15,6 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import ukma.jpay.payments.web.dto.PaymentResponse;
 import ukma.jpay.support.TestcontainersConfiguration;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -29,6 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("demo")
 @Import(TestcontainersConfiguration.class)
 class PaymentPersistenceIntegrationTest {
+
+    /** The demo payment that Stripe didn't answer and LiqPay took. */
+    private static final String FAILOVER = "$[?(@.merchantReference == 'chips-7077')]";
 
     @Autowired
     private MockMvc mockMvc;
@@ -51,16 +55,16 @@ class PaymentPersistenceIntegrationTest {
 
         mockMvc.perform(get("/api/v1/payments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(7))
-                .andExpect(jsonPath("$[0].merchant.name").value("Vyshnia Casino"))
-                .andExpect(jsonPath("$[0].provider.name").value("Stripe"))
-                .andExpect(jsonPath("$[0].attempts.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(17))
+                // Oldest first, so the payment from above comes before the demo ones.
+                .andExpect(jsonPath("$[0].merchant").isEmpty())
+                .andExpect(jsonPath("$[0].attempts").isEmpty())
+                .andExpect(jsonPath("$[1].merchant.name").value("Nordlys Travel"))
+                .andExpect(jsonPath("$[1].provider.name").value("Stripe"))
                 .andExpect(jsonPath("$[1].status").value("SUCCEEDED"))
-                .andExpect(jsonPath("$[3].attempts.length()").value(2))
-                .andExpect(jsonPath("$[3].attempts[0].provider.name").value("Stripe"))
-                .andExpect(jsonPath("$[3].attempts[1].attemptNumber").value(2))
-                .andExpect(jsonPath("$[6].attempts").isEmpty())
-                .andExpect(jsonPath("$[6].merchant").isEmpty());
+                .andExpect(jsonPath(FAILOVER + ".provider.name").value("LiqPay"))
+                .andExpect(jsonPath(FAILOVER + ".attempts[*].provider.name").value(contains("Stripe", "LiqPay")))
+                .andExpect(jsonPath(FAILOVER + ".attempts[*].attemptNumber").value(contains(1, 2)));
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
 
         var response = mockMvc.perform(post("/api/v1/payments")

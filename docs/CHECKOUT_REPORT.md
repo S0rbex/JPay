@@ -81,6 +81,8 @@ API `POST /api/v1/payments` лишився лише для адміністра�
 
 ## 5. Як показати
 
+Готові платежі в усіх статусах, тестові акаунти й повний сценарій показу — у `DEMO.md`.
+
 1. Запустити два застосунки:
    - локально: JPay `./mvnw spring-boot:run -Dspring-boot.run.profiles=demo` (`admin/admin123`, порт 8080) і
      казино `./mvnw -f casino/pom.xml spring-boot:run` (порт 8082). Казино за замовчуванням має демо-ключ
