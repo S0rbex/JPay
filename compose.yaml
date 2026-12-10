@@ -34,6 +34,11 @@ services:
       JPAY_JWT_SECRET: ${JPAY_JWT_SECRET:?set JPAY_JWT_SECRET in .env}
       # Optional: without it AI analyses are stored with the fallback result (status FALLBACK).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Where buyers' browsers open JPay. The casino calls JPay at http://app:8080, which a browser can't open,
+      # so checkout links are built from this address instead.
+      JPAY_PUBLIC_URL: ${JPAY_PUBLIC_URL:-http://localhost:8080}
+      # The "Open the demo casino" buttons on the Payments page.
+      JPAY_DEMO_CASINO_URL: ${CASINO_PUBLIC_URL:-http://localhost:8082}
       # No account passwords here: create the first administrator on the server with ./jpay create-admin.
     volumes:
       - app-logs:/app/logs
@@ -45,6 +50,27 @@ services:
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 40s
+
+  # Demo merchant website: a separate app that takes payments through JPay's checkout API (casino/).
+  # It keeps its players in memory. Give it the merchant's API key from JPay in .env as CASINO_JPAY_API_KEY.
+  casino:
+    build: ./casino
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${CASINO_PORT:-8082}:8082"
+    environment:
+      CASINO_JPAY_URL: http://app:8080
+      CASINO_JPAY_PUBLIC_URL: ${JPAY_PUBLIC_URL:-http://localhost:8080}
+      CASINO_JPAY_API_KEY: ${CASINO_JPAY_API_KEY:-}
+    tmpfs:
+      - /tmp
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   db-data:
