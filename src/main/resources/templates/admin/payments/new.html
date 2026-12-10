@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('New payment')}"></head>
+<body class="admin">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: rail('payments')}"></aside>
+    <main class="admin-main stack">
+        <div class="admin-narrow stack">
+            <a class="back-link" th:href="@{/admin/payments}">Payments</a>
+            <div class="page-title">
+                <div>
+                    <h1>New payment</h1>
+                    <p>The same as a merchant's server sending one to the API: JPay picks the merchant's first provider
+                        that accepts the currency and hands the payment to it right away.</p>
+                </div>
+            </div>
+
+            <form class="card form" th:action="@{/admin/payments}" th:object="${adminPaymentForm}" method="post" novalidate>
+                <p class="alert alert-error" role="alert" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}"></p>
+
+                <div class="field">
+                    <label for="merchantId">Merchant</label>
+                    <select class="input" th:field="*{merchantId}" th:errorclass="invalid"
+                            th:aria-invalid="${#fields.hasErrors('merchantId')}"
+                            th:attr="aria-describedby=${#fields.hasErrors('merchantId')} ? 'merchantId-error' : null">
+                        <option value="">Choose a merchant</option>
+                        <option th:each="merchant : ${merchants}" th:value="${merchant.id}"
+                                th:text="${merchant.name}">Vyshnia Casino</option>
+                    </select>
+                    <span class="error" id="merchantId-error" th:if="${#fields.hasErrors('merchantId')}"
+                          th:errors="*{merchantId}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="amount">Amount</label>
+                    <input class="input input-short" type="text" inputmode="decimal" autocomplete="off"
+                           placeholder="12.50" th:field="*{amount}" th:errorclass="invalid"
+                           th:aria-invalid="${#fields.hasErrors('amount')}"
+                           th:attr="aria-describedby=${#fields.hasErrors('amount')} ? 'amount-error' : null">
+                    <span class="error" id="amount-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></span>
+                </div>
+
+                <fieldset class="field" aria-describedby="currency-hint">
+                    <legend>Currency</legend>
+                    <div class="currency-options">
+                        <label class="currency-option" th:each="option : ${currencyOptions}"
+                               th:with="code=${option.key}, symbol=${@ui.currencySymbol(option.key)}">
+                            <input type="radio" th:field="*{currency}" th:value="${code}">
+                            <span class="coin" aria-hidden="true" th:text="${symbol ?: code.substring(0, 1)}">₴</span>
+                            <span class="currency-option-text">
+                                <span class="currency-option-title">
+                                    <span class="code" th:text="${code}">UAH</span>
+                                    <span class="currency-name" th:text="${@ui.currencyName(code)}">Ukrainian Hryvnia</span>
+                                </span>
+                                <span class="currency-option-providers"
+                                      th:text="${#strings.listJoin(option.value, ', ')}">LiqPay</span>
+                            </span>
+                        </label>
+                    </div>
+                    <span class="hint" id="currency-hint" th:unless="${#fields.hasErrors('currency')}">
+                        Under each currency: the providers that accept it. The merchant needs one of them.
+                    </span>
+                    <span class="error" id="currency-error" th:if="${#fields.hasErrors('currency')}"
+                          th:errors="*{currency}"></span>
+                </fieldset>
+
+                <div class="field">
+                    <label for="merchantReference">Order number <span class="optional">(optional)</span></label>
+                    <input class="input" type="text" maxlength="64" autocomplete="off" th:field="*{merchantReference}"
+                           th:errorclass="invalid" th:aria-invalid="${#fields.hasErrors('merchantReference')}">
+                    <span class="error" th:if="${#fields.hasErrors('merchantReference')}"
+                          th:errors="*{merchantReference}"></span>
+                </div>
+
+                <div class="form-footer">
+                    <a class="btn btn-secondary" th:href="@{/admin/payments}">Cancel</a>
+                    <button type="submit" class="btn">Create payment</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

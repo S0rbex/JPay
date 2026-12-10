@@ -3053,3 +3053,96 @@ body.admin {
 .input-short {
     max-width: 8rem;
 }
+
+/* Admin payment card: corrections and editable attempts (/admin/payments/{id}) */
+.inline-form {
+    margin: 0;
+}
+
+.inline-row {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 480px;
+}
+
+.inline-row .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.corrections .section-note {
+    margin-top: var(--space-3);
+}
+
+.corrections .corrections-ended {
+    margin-top: 0;
+}
+
+.danger-zone {
+    border-color: var(--danger-bg);
+}
+
+/* Each attempt: number, what happened, its result as a select, and Delete. */
+.attempts-editable .attempt {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.attempts-editable .attempt-time {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.attempt-edit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.attempts-editable form {
+    margin: 0;
+}
+
+.input-compact {
+    width: auto;
+    height: 32px;
+    padding-block: 0;
+    font-size: var(--fs-sm);
+}
+
+.btn-ghost-danger {
+    color: var(--danger);
+}
+
+.attempt-add {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.attempt-add h3 {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-md);
+}
+
+.attempt-add-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.attempt-add-fields .field {
+    margin: 0;
+}
+
+@media (max-width: 720px) {
+    .attempts-editable .attempt {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .attempts-editable .attempt > form {
+        grid-column: 2;
+    }
+}
