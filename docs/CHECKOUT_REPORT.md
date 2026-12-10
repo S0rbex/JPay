@@ -114,7 +114,7 @@ API `POST /api/v1/payments` лишився лише для адміністра�
 - Демо-казино: окремий застосунок `casino/` (пакет `ukma.casino`, свій `pom.xml`, `Dockerfile`, порт 8082; ходить у
   JPay лише по HTTP): `CasinoController`, `JpayClient`, `ChipPacks` (що продає каса), `ChipWallet` (фішки в пам'яті,
   500 на старті), `Cashier` (питає JPay про покупки: оплачене додає один раз, повернене забирає), `PlayerCookie`,
-  `CrossSiteGuard`, `SlotMachine` (три барабани, ставка 10, повертає ~93 %).
+  `CrossSiteGuard`, `SlotMachine` (три барабани з 9 тех-символів, ставка 10, безкоштовні спіни за три DEPLOY, повертає ~93 %).
 - Тести JPay: `CheckoutFlowIT` (11 сценаріїв), `CheckoutSessionLinkTest`, `CardDetailsTest`, оновлені `RoleAccessIT`,
   `PaymentPersistenceIntegrationTest`. Тести казино (`./mvnw -f casino/pom.xml test`): `CasinoFlowTest` (казино
   проти фальшивого JPay по справжньому HTTP), `SlotMachineTest`, `ChipPurchaseTest`.

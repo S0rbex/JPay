@@ -41,7 +41,7 @@ class ChipPurchaseTest {
     @Test
     void aRefundNeverTakesTheBalanceBelowZero() {
         purchase.settle(player, "SUCCEEDED", false);
-        player.play(880, 0);
+        player.play(880, 0, 0);
 
         Settlement settlement = purchase.settle(player, "REFUNDED", false).orElseThrow();
 
@@ -76,8 +76,8 @@ class ChipPurchaseTest {
 
     @Test
     void aSpinNeedsEnoughChips() {
-        assertThat(player.play(495, 0)).isTrue();
-        assertThat(player.play(10, 500)).isFalse();
+        assertThat(player.play(495, 0, 0)).isTrue();
+        assertThat(player.play(10, 500, 0)).isFalse();
 
         assertThat(player.getBalance()).isEqualTo(5);
     }

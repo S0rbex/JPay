@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -50,10 +49,26 @@ class ChipWallet {
         return player.getId();
     }
 
-    /** Plays one spin and returns the new balance, or nothing when the player can't afford the bet. */
-    synchronized OptionalInt play(UUID playerId, int bet, int win) {
+    /** After a spin: the new balance, the free spins left, and whether this spin was one of them. */
+    record Played(int balance, int freeSpins, boolean free) {
+    }
+
+    synchronized int freeSpins(UUID playerId) {
+        Player player = playerId == null ? null : players.get(playerId);
+        return player == null ? 0 : player.getFreeSpins();
+    }
+
+    /** Plays one spin, or nothing when the player has no free spin and can't afford the bet. */
+    synchronized Optional<Played> play(UUID playerId, int bet, int win, int freeSpinsWon) {
         Player player = players.get(playerId);
-        return player != null && player.play(bet, win) ? OptionalInt.of(player.getBalance()) : OptionalInt.empty();
+        if (player == null) {
+            return Optional.empty();
+        }
+        boolean free = player.getFreeSpins() > 0;
+        if (!player.play(bet, win, freeSpinsWon)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Played(player.getBalance(), player.getFreeSpins(), free));
     }
 
     /** Notes that this checkout buys this many chips for the player. */

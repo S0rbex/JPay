@@ -28,7 +28,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.List;
 import java.util.Locale;
-import java.util.OptionalInt;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -43,9 +43,9 @@ class CasinoController {
     private static final SecureRandom RANDOM = new SecureRandom();
     /** What the reels show before the first spin: each reel's symbol above, on and below the pay line. */
     private static final List<List<String>> START_REELS = List.of(
-            List.of("star", "cherry", "lemon"),
-            List.of("bell", "seven", "diamond"),
-            List.of("lemon", "cherry", "star"));
+            List.of("rust", "go", "deploy"),
+            List.of("docker", "gpu", "java"),
+            List.of("linux", "kubernetes", "aws"));
 
     private final JpayClient jpay;
     private final ChipWallet wallet;
@@ -75,6 +75,7 @@ class CasinoController {
         model.addAttribute("currencies", ChipPacks.CURRENCIES);
         model.addAttribute("connected", jpay.connected());
         model.addAttribute("balance", wallet.balance(playerId));
+        model.addAttribute("freeSpins", wallet.freeSpins(playerId));
         model.addAttribute("bet", SlotMachine.BET);
         model.addAttribute("startingChips", Player.STARTING_CHIPS);
         model.addAttribute("symbolNames", String.join(" ", SlotMachine.SYMBOLS));
@@ -160,7 +161,8 @@ class CasinoController {
     }
 
     /** What a spin answers to the page script. */
-    record SpinResult(boolean ok, List<String> reels, int win, int balance, String message) {
+    record SpinResult(boolean ok, List<String> reels, int win, int balance, boolean free, int freeSpins,
+                      int freeSpinsWon, String message) {
     }
 
     @PostMapping("/spin")
@@ -170,12 +172,14 @@ class CasinoController {
         UUID playerId = wallet.playerOrNew(PlayerCookie.parse(cookie));
         PlayerCookie.write(playerId, request, response);
         Spin spin = SlotMachine.spin(RANDOM);
-        OptionalInt balance = wallet.play(playerId, SlotMachine.BET, spin.win());
-        if (balance.isEmpty()) {
-            return new SpinResult(false, List.of(), 0, wallet.balance(playerId),
+        Optional<ChipWallet.Played> played = wallet.play(playerId, SlotMachine.BET, spin.win(), spin.freeSpins());
+        if (played.isEmpty()) {
+            return new SpinResult(false, List.of(), 0, wallet.balance(playerId), false, 0, 0,
                     "You need " + SlotMachine.BET + " chips to spin. Buy a pack at the cashier.");
         }
-        return new SpinResult(true, spin.reels(), spin.win(), balance.getAsInt(), spin.message());
+        ChipWallet.Played after = played.get();
+        return new SpinResult(true, spin.reels(), spin.win(), after.balance(), after.free(), after.freeSpins(),
+                spin.freeSpins(), spin.message());
     }
 
     static String money(BigDecimal amount, String currency) {

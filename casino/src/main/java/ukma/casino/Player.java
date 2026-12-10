@@ -16,6 +16,8 @@ class Player {
 
     private final UUID id;
     private int balance = STARTING_CHIPS;
+    /** Spins that cost nothing, won with three DEPLOYs. */
+    private int freeSpins;
     /** By payment id, oldest first. */
     private final SequencedMap<UUID, ChipPurchase> purchases = new LinkedHashMap<>();
 
@@ -23,12 +25,20 @@ class Player {
         this.id = id;
     }
 
-    /** One spin: the bet goes, the win comes. Changes nothing and returns false when there aren't enough chips. */
-    boolean play(int bet, int win) {
-        if (balance < bet) {
+    /**
+     * One spin: a free spin if there's one left, otherwise the bet goes. Then the win comes and any free spins
+     * it won are added. Changes nothing and returns false when there's no free spin and not enough chips.
+     */
+    boolean play(int bet, int win, int freeSpinsWon) {
+        if (freeSpins > 0) {
+            freeSpins--;
+        } else if (balance >= bet) {
+            balance -= bet;
+        } else {
             return false;
         }
-        balance += win - bet;
+        balance += win;
+        freeSpins += freeSpinsWon;
         return true;
     }
 
@@ -65,5 +75,9 @@ class Player {
 
     int getBalance() {
         return balance;
+    }
+
+    int getFreeSpins() {
+        return freeSpins;
     }
 }

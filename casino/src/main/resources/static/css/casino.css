@@ -2,23 +2,30 @@
  * Vyshnia Casino: the demo merchant. It is deliberately not JPay-styled, so it reads as somebody else's website
  * that sends its buyers to JPay's checkout. Play money only.
  *
- * One loud thing: the machine, framed by marquee bulbs that chase only when a spin wins. Everything else stays
- * quiet on the velvet.
+ * A quiet green felt table with one bright thing on it: the machine, whose dark reel windows hold gold-framed
+ * tech symbols (static/img/symbols/). Wins light up in gold. The poker chips in the cashier keep their dashed
+ * edge. Everything else stays flat and calm.
  */
 
 :root {
-    --velvet: #8E0E2A;
-    --velvet-deep: #5E0719;
-    --velvet-dark: #3D0410;
+    --felt: #0E3B31;
+    --felt-deep: #0A2C24;
+    --raised: #134A3E;
+    --ivory: #F3EFE4;
+    --reel: #06201A;
     --gold: #FFC83D;
-    --gold-deep: #C98F00;
-    --cream: #FFF6E0;
-    --ink: #1B0A10;
-    --felt: #1E7B4F;
-    --plum: #5B2A86;
+    --ink: #0B1F1A;
+    --muted: rgba(243, 239, 228, .66);
+    --line: rgba(243, 239, 228, .14);
 
-    --font-sign: "Rockwell Extra Bold", "Rockwell", "Roboto Slab", "Arial Black", Georgia, serif;
-    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --chip-red: #D64541;
+    --chip-black: #101C18;
+    --chip-purple: #6B3FA0;
+
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto,
+        sans-serif;
+    --spring: cubic-bezier(.3, 1.45, .5, 1);
+    --glide: cubic-bezier(.2, .9, .3, 1);
 }
 
 *, *::before, *::after {
@@ -32,37 +39,30 @@
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html {
-        scroll-behavior: auto;
-    }
+    interpolate-size: allow-keywords;
 }
 
 body {
     margin: 0;
     min-height: 100vh;
-    font-family: var(--font-body);
+    font-family: var(--font);
     font-size: 1rem;
     line-height: 1.5;
-    color: var(--cream);
-    background:
-        radial-gradient(ellipse 80% 55% at 50% -5%, rgba(255, 120, 140, .28), transparent 70%),
-        linear-gradient(180deg, var(--velvet) 0%, var(--velvet-deep) 70%, var(--velvet-dark) 100%) fixed;
+    color: var(--ivory);
+    background: var(--felt);
 }
 
 a {
-    color: var(--gold);
-    text-underline-offset: .18em;
+    color: var(--ivory);
+    text-underline-offset: .2em;
 }
 
 a:hover {
-    color: #FFE08A;
+    text-decoration-thickness: 2px;
 }
 
 :focus-visible {
-    outline: 3px solid var(--gold);
+    outline: 2px solid var(--ivory);
     outline-offset: 3px;
 }
 
@@ -80,72 +80,67 @@ a:hover {
 .demo-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem 1.25rem;
+    gap: .15rem 1.25rem;
     align-items: baseline;
     justify-content: center;
-    padding: .55rem 1rem;
+    padding: .5rem 1rem;
     font-size: .8125rem;
-    color: rgba(255, 246, 224, .78);
-    background: var(--ink);
+    color: var(--muted);
+    background: var(--felt-deep);
     text-align: center;
 }
 
 .demo-bar p {
     margin: 0;
-    max-width: 64ch;
+    max-width: 66ch;
 }
 
-/* ---------- Marquee ---------- */
+.demo-bar a {
+    color: var(--ivory);
+}
+
+/* ---------- Marquee: just the name ---------- */
 
 .marquee {
-    padding: 2.25rem 1rem 1.5rem;
-    text-align: center;
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 1.75rem 1.25rem 1.5rem;
 }
 
 .marquee-name {
     display: inline-flex;
-    gap: .35em;
+    gap: .5rem;
     align-items: center;
-    font-family: var(--font-sign);
-    font-size: clamp(2.25rem, 7vw, 3.75rem);
-    line-height: 1;
-    letter-spacing: .01em;
-    color: var(--gold);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -.005em;
+    color: var(--ivory);
     text-decoration: none;
-    text-shadow: 0 3px 0 var(--gold-deep), 0 0 28px rgba(255, 200, 61, .45);
-}
-
-.marquee-name:hover {
-    color: var(--gold);
 }
 
 .marquee-cherry {
-    display: inline-flex;
-    transform: rotate(-12deg);
+    display: block;
+    transition: transform .5s var(--spring);
 }
 
-.marquee-cherry .glyph {
-    width: .95em;
-    height: .95em;
-    filter: drop-shadow(0 3px 0 var(--velvet-dark));
+.marquee-name:hover .marquee-cherry {
+    transform: rotate(-14deg) scale(1.1);
 }
 
-.marquee-tagline {
-    margin: .6rem 0 0;
-    font-size: 1rem;
-    font-style: italic;
-    color: rgba(255, 246, 224, .8);
+.marquee-cherry {
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 /* ---------- The floor: machine and cashier ---------- */
 
 .floor {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
     grid-template-areas:
         "news news"
         "machine cashier";
-    gap: 1.75rem;
+    gap: 1.5rem 2.75rem;
     align-items: start;
     max-width: 62rem;
     margin: 0 auto;
@@ -174,11 +169,12 @@ a:hover {
 /* ---------- News: chips arrived, or why not ---------- */
 
 .news {
-    margin: 0 0 .75rem;
-    padding: .8rem 1.1rem;
-    border-radius: 10px;
-    color: var(--ink);
-    background: var(--cream);
+    margin: 0 0 .6rem;
+    padding: .8rem 1.15rem;
+    border-radius: 16px;
+    color: var(--ivory);
+    background: rgba(243, 239, 228, .09);
+    animation: news-in .55s var(--glide) backwards;
 }
 
 .news:last-child {
@@ -187,97 +183,77 @@ a:hover {
 
 .news a {
     margin-left: .35rem;
-    font-weight: 600;
-    color: var(--velvet);
+    font-weight: 650;
 }
 
 .news-win {
-    background: var(--gold);
+    color: var(--ink);
+    background: var(--ivory);
 }
 
 .news-win strong {
-    font-family: var(--font-sign);
-    font-size: 1.125rem;
-    margin-right: .15rem;
+    margin-right: .2rem;
+    font-weight: 750;
+}
+
+@keyframes news-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
 }
 
 /* ---------- The machine ---------- */
 
 .machine {
+    --win: var(--gold);
     position: relative;
-    padding: 18px;
+    padding: 1.25rem;
     border-radius: 28px;
-    background: linear-gradient(180deg, #2A0710, var(--ink));
-    box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .65), inset 0 0 0 2px rgba(255, 200, 61, .35);
+    background: var(--raised);
+    box-shadow: inset 0 1px 0 rgba(243, 239, 228, .07), 0 36px 60px -34px rgba(0, 0, 0, .65);
+    transition: box-shadow .6s ease;
 }
 
-/*
- * The bulbs: round dots along a rounded rectangle in the cabinet's rim (a dash pattern of zero-length dashes
- * with round caps). The base ring is always lit; on a win a second ring of brighter bulbs, every third one,
- * glides round it.
- */
-.bulbs {
+/* A soft ring that leaves the machine when a spin wins. */
+.machine::after {
+    content: "";
     position: absolute;
-    top: 7px;
-    left: 7px;
-    width: calc(100% - 14px);
-    height: calc(100% - 14px);
-    overflow: visible;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px var(--win);
+    opacity: 0;
     pointer-events: none;
-    transition: filter .5s ease;
 }
 
-.bulbs rect {
-    fill: none;
-    stroke-width: 7;
-    stroke-linecap: round;
+.machine.is-win {
+    box-shadow: inset 0 1px 0 rgba(243, 239, 228, .07), 0 0 64px -14px color-mix(in srgb, var(--win) 60%, transparent),
+        0 36px 60px -34px rgba(0, 0, 0, .65);
 }
 
-.bulbs-base {
-    stroke: #FFD68A;
-    stroke-opacity: .5;
-    stroke-dasharray: 0 10;
-    transition: stroke-opacity .5s ease;
+.machine.is-win::after {
+    animation: ring 1.3s ease-out;
 }
 
-.bulbs-chase {
-    stroke: #FFF6DA;
-    stroke-opacity: 0;
-    stroke-width: 8 !important;
-    stroke-dasharray: 0 30;
-    transition: stroke-opacity .5s ease;
+.machine.is-jackpot::after {
+    animation-iteration-count: 3;
 }
 
-.machine.is-win .bulbs {
-    filter: drop-shadow(0 0 4px rgba(255, 200, 61, .9));
+/* Free spins left: a steady gold edge until they run out. */
+.machine.is-free {
+    box-shadow: inset 0 0 0 1.5px rgba(255, 200, 61, .7), 0 0 50px -18px rgba(255, 200, 61, .6),
+        0 36px 60px -34px rgba(0, 0, 0, .65);
 }
 
-.machine.is-win .bulbs-base {
-    stroke-opacity: .8;
-}
-
-.machine.is-win .bulbs-chase {
-    stroke-opacity: 1;
-    animation: chase .9s linear 4;
-}
-
-.machine.is-jackpot .bulbs-chase {
-    animation-duration: .5s;
-    animation-iteration-count: 14;
-}
-
-@keyframes chase {
-    to {
-        stroke-dashoffset: -30;
+@keyframes ring {
+    from {
+        opacity: .85;
+        transform: scale(1);
     }
-}
-
-.machine-face {
-    position: relative;
-    padding: 1.5rem clamp(1rem, 4vw, 2rem) 1.25rem;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #A3122F, var(--velvet-deep));
-    text-align: center;
+    to {
+        opacity: 0;
+        transform: scale(1.05);
+    }
 }
 
 .machine-top {
@@ -286,174 +262,154 @@ a:hover {
     gap: .75rem 1rem;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.1rem;
 }
 
 .machine-top h1 {
     margin: 0;
-    font-family: var(--font-sign);
-    font-size: 1.75rem;
-    font-weight: normal;
-    line-height: 1;
-    color: var(--cream);
+    font-size: 1.5rem;
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -.01em;
 }
 
 .balance {
     position: relative;
     display: flex;
-    gap: .6rem;
-    align-items: baseline;
+    gap: .55rem;
+    align-items: center;
     margin: 0;
-    padding: .4rem .85rem;
-    border-radius: 8px;
-    background: var(--ink);
-    box-shadow: inset 0 0 0 1px rgba(255, 200, 61, .25);
-}
-
-.balance-label {
-    font-size: .8125rem;
-    color: rgba(255, 246, 224, .7);
+    padding: .3rem .95rem .3rem .4rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .24);
 }
 
 .balance-value {
-    min-width: 4ch;
-    font-family: var(--font-sign);
-    font-size: 1.5rem;
-    font-weight: normal;
-    line-height: 1.1;
-    color: var(--gold);
+    min-width: 3.5ch;
+    font-size: 1.25rem;
+    font-weight: 750;
+    line-height: 1.2;
     font-variant-numeric: tabular-nums;
     text-align: right;
+}
+
+/* A small chip beside the balance; it flips when chips arrive. */
+.mini-chip {
+    --chip: var(--chip-red);
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 3px dashed rgba(255, 255, 255, .92);
+    border-radius: 50%;
+    background: var(--chip);
+    box-shadow: 0 0 0 2px var(--chip), inset 0 0 0 3px var(--chip), inset 0 0 0 4px rgba(255, 255, 255, .5);
+}
+
+.balance.is-paying .mini-chip {
+    animation: flip .8s var(--glide);
+}
+
+@keyframes flip {
+    50% {
+        transform: rotateY(180deg) scale(1.2);
+    }
+    to {
+        transform: rotateY(360deg);
+    }
 }
 
 /* "+100" rising out of the balance after a win. */
 .gain {
     position: absolute;
-    right: .85rem;
-    bottom: 70%;
+    right: .25rem;
+    bottom: calc(100% + .1rem);
+    padding: .1rem .6rem;
+    border-radius: 999px;
+    font-size: .9375rem;
+    font-weight: 750;
+    color: var(--ink);
+    background: var(--ivory);
     white-space: nowrap;
-    font-family: var(--font-sign);
-    font-size: 1.125rem;
-    color: var(--gold);
-    text-shadow: 0 2px 0 var(--ink);
     pointer-events: none;
-    animation: gain 1.4s cubic-bezier(.2, .7, .3, 1) forwards;
+    animation: gain 1.5s var(--glide) forwards;
 }
 
 @keyframes gain {
     0% {
         opacity: 0;
-        transform: translateY(10px) scale(.9);
+        transform: translateY(8px) scale(.85);
     }
-    20% {
+    18% {
         opacity: 1;
         transform: translateY(0) scale(1);
     }
+    80% {
+        opacity: 1;
+    }
     100% {
         opacity: 0;
-        transform: translateY(-12px) scale(1);
-    }
-}
-
-/* Phones: keep the machine's name and the balance on one line. */
-@media (max-width: 30rem) {
-    .machine-top {
-        flex-wrap: nowrap;
-        gap: .5rem;
-    }
-
-    .machine-top h1 {
-        font-size: 1.3rem;
-        white-space: nowrap;
-    }
-
-    .balance {
-        gap: .4rem;
-        padding: .35rem .65rem;
-    }
-
-    .balance-label {
-        font-size: .75rem;
-    }
-
-    .balance-value {
-        font-size: 1.25rem;
-    }
-
-    .gain {
-        right: .65rem;
+        transform: translateY(-14px) scale(1);
     }
 }
 
 /* ---------- Reels ---------- */
 
 .reels {
-    position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: clamp(.4rem, 1.5vw, .75rem);
-    padding: clamp(.4rem, 1.5vw, .75rem);
-    border-radius: 14px;
-    background: var(--ink);
-}
-
-/* The pay line: two gold arrows pointing at the middle row. */
-.reels::before,
-.reels::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    z-index: 2;
-    border: 8px solid transparent;
-    transform: translateY(-50%);
-}
-
-.reels::before {
-    left: -3px;
-    border-left-color: var(--gold);
-}
-
-.reels::after {
-    right: -3px;
-    border-right-color: var(--gold);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(.5rem, 1.6vw, .8rem);
 }
 
 /*
- * A reel window shows one symbol on the pay line and a sliver of its neighbours, shaded like a drum.
- * Sizes are in container units (cqh) of the window, so the strip scales with the reel.
+ * A reel window shows one symbol on the pay line and a sliver of its neighbours, fading into the dark like a
+ * drum. Sizes are in container units (cqh) of the window, so the strip scales with the reel.
  */
 .reel {
     position: relative;
     aspect-ratio: 5 / 6;
     overflow: hidden;
-    border-radius: 9px;
-    background: #FFFDF6;
+    border-radius: 20px;
+    background: var(--reel);
     container-type: size;
-    transition: box-shadow .4s ease;
+    box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 0 transparent;
+    transition: box-shadow .45s ease;
+    animation: seat .75s var(--spring) backwards;
 }
 
+/* The one thing that moves by itself: the three reels settle onto the table when the page opens. */
+.reel:nth-child(2) {
+    animation-delay: .09s;
+}
+
+.reel:nth-child(3) {
+    animation-delay: .18s;
+}
+
+@keyframes seat {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(.95);
+    }
+}
+
+/* The pay line: the middle row is a touch lighter than the slivers above and below. */
 .reel::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 50%, rgba(255, 200, 61, .6), rgba(255, 200, 61, 0) 55%);
-    opacity: 0;
-    transition: opacity .4s ease;
+    background: linear-gradient(180deg, transparent 16.667%, rgba(243, 239, 228, .045) 16.667%,
+        rgba(243, 239, 228, .045) 83.333%, transparent 83.333%);
 }
 
 .reel::after {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 2;
     border-radius: inherit;
-    background: linear-gradient(180deg,
-        rgba(42, 10, 20, .55) 0%,
-        rgba(42, 10, 20, .08) 24%,
-        rgba(42, 10, 20, 0) 34%,
-        rgba(42, 10, 20, 0) 66%,
-        rgba(42, 10, 20, .08) 76%,
-        rgba(42, 10, 20, .55) 100%);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+    background: linear-gradient(180deg, var(--reel) 0%, var(--reel) 7%, rgba(6, 32, 26, .8) 16.667%,
+        rgba(6, 32, 26, 0) 24%, rgba(6, 32, 26, 0) 76%, rgba(6, 32, 26, .8) 83.333%, var(--reel) 93%,
+        var(--reel) 100%);
     pointer-events: none;
 }
 
@@ -476,161 +432,275 @@ a:hover {
 }
 
 .reel .glyph {
-    width: min(54cqh, 78cqw);
-    height: min(54cqh, 78cqw);
-    filter: drop-shadow(0 3px 0 rgba(42, 10, 20, .18));
+    display: block;
+    width: min(64cqh, 92cqw);
+    height: min(64cqh, 92cqw);
+    user-select: none;
 }
 
-/* A symbol that's part of a win: the window glows and the symbol gives two little hops. */
-.reel.is-hit {
-    box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(255, 200, 61, .55);
+/* Each reel gives a small nod when it lands. */
+.reel.is-landed .cell:nth-child(2) .glyph {
+    animation: land .35s var(--glide);
 }
 
-.reel.is-hit::before {
-    opacity: 1;
-}
-
-.reel.is-hit .cell:nth-child(2) .glyph {
-    animation: hop .6s cubic-bezier(.3, .7, .4, 1) 2;
-}
-
-@keyframes hop {
-    40% {
-        transform: translateY(-6%) scale(1.12) rotate(-4deg);
+@keyframes land {
+    0% {
+        transform: scale(.95);
+    }
+    60% {
+        transform: scale(1.025);
     }
 }
 
+/* The first two reels match: the last one glows while it takes its time. */
+.reel.is-teasing {
+    animation: tease .7s ease-in-out infinite alternate;
+}
+
+@keyframes tease {
+    from {
+        box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 2px rgba(255, 200, 61, .35);
+    }
+    to {
+        box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 2.5px var(--gold),
+            0 0 30px -4px rgba(255, 200, 61, .65);
+    }
+}
+
+/* A symbol that's part of a win: the window lights up gold and the symbol hops. */
+.reel.is-hit {
+    box-shadow: inset 0 0 0 1px rgba(243, 239, 228, .08), 0 0 0 3px var(--gold),
+        0 12px 36px -8px rgba(255, 200, 61, .7);
+}
+
+.reel.is-hit .cell:nth-child(2) .glyph {
+    animation: hop .7s var(--glide);
+}
+
+@keyframes hop {
+    35% {
+        transform: translateY(-6%) scale(1.1) rotate(-3deg);
+    }
+    70% {
+        transform: translateY(0) scale(.98) rotate(1.5deg);
+    }
+}
+
+/* Confetti, made of tiny bits in the mascots' colours. */
+.burst {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.burst i {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    border-radius: 3px;
+    will-change: transform, opacity;
+}
+
+/* ---------- Spin ---------- */
+
+.machine-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.1rem;
+}
+
 .verdict {
+    flex: 1 1 11rem;
     min-height: 1.5em;
-    margin: 1.1rem 0 1rem;
-    font-size: 1.0625rem;
-    color: var(--cream);
+    margin: 0;
+    color: var(--muted);
+}
+
+.verdict a {
+    font-weight: 650;
 }
 
 .verdict.is-new {
-    animation: verdict .35s ease-out;
+    animation: verdict .4s var(--glide);
+}
+
+.machine.is-win .verdict {
+    font-weight: 700;
+    color: var(--ivory);
 }
 
 @keyframes verdict {
     from {
         opacity: 0;
-        transform: translateY(5px);
+        transform: translateY(6px);
     }
 }
 
-.machine.is-win .verdict {
-    font-family: var(--font-sign);
-    font-size: 1.25rem;
-    color: var(--gold);
-}
-
 .spin {
-    width: 100%;
-    max-width: 22rem;
-    padding: .95rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 auto;
+    min-width: 12.5rem;
+    padding: .95rem 1.75rem;
     border: 0;
     border-radius: 999px;
-    font-family: var(--font-sign);
-    font-size: 1.375rem;
+    font: 700 1.0625rem var(--font);
     color: var(--ink);
-    background: linear-gradient(180deg, #FFDA73, var(--gold) 45%, #E9A800);
-    box-shadow: 0 5px 0 #8C5F00, 0 12px 24px -10px rgba(0, 0, 0, .6);
+    background: var(--gold);
     cursor: pointer;
-    transition: transform .18s cubic-bezier(.3, .7, .4, 1), box-shadow .18s cubic-bezier(.3, .7, .4, 1),
-        filter .18s ease;
+    transition: transform .25s var(--spring), background .2s ease, opacity .2s ease;
 }
 
 .spin:hover:not(:disabled) {
-    filter: brightness(1.06);
+    background: #FFD668;
+    transform: translateY(-2px);
 }
 
 .spin:active:not(:disabled),
 .spin.is-busy {
-    transform: translateY(4px);
-    box-shadow: 0 1px 0 #8C5F00, 0 6px 14px -8px rgba(0, 0, 0, .6);
+    transform: scale(.97);
 }
 
-/* While the reels turn the button stays gold and pressed in, not greyed out. */
+/* While the reels turn the button stays solid, with a thin bar sweeping along its bottom edge. */
 .spin.is-busy:disabled {
     cursor: progress;
 }
 
+.spin.is-busy::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--ink);
+    opacity: .3;
+    transform-origin: left;
+    animation: sweep 1.6s cubic-bezier(.5, 0, .3, 1) infinite;
+}
+
+@keyframes sweep {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
 .spin:disabled:not(.is-busy) {
-    color: rgba(27, 10, 16, .55);
-    background: #B9A27A;
-    box-shadow: 0 5px 0 #6E5A36;
+    opacity: .4;
     cursor: not-allowed;
 }
 
+/* ---------- What pays ---------- */
+
 .paytable {
     margin-top: 1.25rem;
-    text-align: left;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line);
 }
 
 .paytable summary {
-    width: max-content;
-    margin: 0 auto;
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
     font-size: .9375rem;
-    color: rgba(255, 246, 224, .85);
+    color: var(--muted);
     cursor: pointer;
+    list-style: none;
+}
+
+.paytable summary::-webkit-details-marker {
+    display: none;
+}
+
+.paytable summary::after {
+    content: "";
+    width: .45em;
+    height: .45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform .3s var(--glide);
+}
+
+.paytable[open] summary::after {
+    transform: rotate(-135deg) translateY(-2px);
+}
+
+.paytable summary:hover {
+    color: var(--ivory);
+}
+
+.paytable::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size .35s var(--glide), content-visibility .35s allow-discrete;
+}
+
+.paytable[open]::details-content {
+    block-size: auto;
 }
 
 .paytable dl {
     display: grid;
-    gap: .35rem;
-    max-width: 20rem;
-    margin: .85rem auto 0;
+    margin: .6rem 0 0;
 }
 
 .paytable dl div {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 1rem;
-    padding-bottom: .35rem;
-    border-bottom: 1px solid rgba(255, 246, 224, .15);
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.paytable dl div:last-child {
+    border-bottom: 0;
 }
 
 .paytable dt {
     display: flex;
     gap: .1rem;
     align-items: center;
-    font-size: 1rem;
+    font-size: .9375rem;
 }
 
 .paytable .glyph {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 2.1rem;
+    height: 2.1rem;
 }
 
 .paytable dd {
     margin: 0;
-    font-weight: 600;
-    color: var(--gold);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Cashier ---------- */
 
 .cashier {
-    padding: 1.5rem 1.35rem;
-    border-radius: 20px;
-    background: rgba(27, 10, 16, .55);
-    box-shadow: inset 0 0 0 1px rgba(255, 246, 224, .12);
+    padding-top: .25rem;
 }
 
 .cashier h2 {
     margin: 0;
-    font-family: var(--font-sign);
-    font-size: 1.5rem;
-    font-weight: normal;
-    color: var(--cream);
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -.005em;
 }
 
 .cashier-lead {
-    margin: .3rem 0 1.25rem;
+    margin: .35rem 0 1.25rem;
     font-size: .9375rem;
-    color: rgba(255, 246, 224, .75);
+    color: var(--muted);
 }
 
 .cashier-form fieldset {
@@ -641,70 +711,73 @@ a:hover {
 
 .packs {
     display: grid;
-    gap: .6rem;
+    gap: .45rem;
 }
 
 .pack {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: .9rem;
+    gap: .95rem;
     align-items: center;
-    padding: .65rem .9rem .65rem .65rem;
-    border-radius: 14px;
-    background: rgba(255, 246, 224, .06);
-    box-shadow: inset 0 0 0 1px rgba(255, 246, 224, .14);
+    padding: .6rem 1rem .6rem .6rem;
+    border-radius: 20px;
     cursor: pointer;
+    transition: background .2s ease, box-shadow .2s ease;
 }
 
 .pack:hover {
-    background: rgba(255, 246, 224, .1);
+    background: rgba(243, 239, 228, .05);
 }
 
 .pack:has(input:checked) {
-    background: rgba(255, 200, 61, .14);
-    box-shadow: inset 0 0 0 2px var(--gold);
+    background: rgba(243, 239, 228, .09);
+    box-shadow: inset 0 0 0 1.5px var(--ivory);
 }
 
 .pack:has(input:focus-visible) {
-    outline: 3px solid var(--gold);
+    outline: 2px solid var(--ivory);
     outline-offset: 2px;
 }
 
 .pack input,
-.currency input {
+.segmented input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
 }
 
-/* A poker chip, all CSS: a coloured disc with a dashed white edge. */
+/* A poker chip, all CSS: a coloured disc with a dashed white edge. It tilts and lifts when picked. */
 .chip {
-    --chip: var(--felt);
+    --chip: var(--chip-red);
     display: grid;
     place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    border: 5px dashed rgba(255, 255, 255, .9);
+    width: 3.35rem;
+    height: 3.35rem;
+    border: 5px dashed rgba(255, 255, 255, .92);
     border-radius: 50%;
-    font-family: var(--font-sign);
     font-size: .875rem;
+    font-weight: 750;
     color: #fff;
     background: var(--chip);
     box-shadow: 0 0 0 3px var(--chip), inset 0 0 0 4px var(--chip), inset 0 0 0 5px rgba(255, 255, 255, .55),
-        0 4px 8px rgba(0, 0, 0, .35);
+        0 6px 10px -2px rgba(0, 0, 0, .4);
+    transition: transform .5s var(--spring);
 }
 
 .pack-1 .chip {
-    --chip: var(--ink);
-    color: var(--gold);
+    --chip: var(--chip-black);
 }
 
 .pack-2 .chip {
-    --chip: var(--plum);
+    --chip: var(--chip-purple);
+}
+
+.pack:hover .chip {
+    transform: rotate(-8deg);
 }
 
 .pack:has(input:checked) .chip {
-    transform: rotate(-18deg);
+    transform: translateY(-3px) rotate(-20deg);
 }
 
 .pack-text {
@@ -713,170 +786,167 @@ a:hover {
 }
 
 .pack-name {
-    font-weight: 650;
+    font-weight: 700;
 }
 
 .pack-chips {
     font-size: .875rem;
-    color: rgba(255, 246, 224, .7);
+    color: var(--muted);
 }
 
 .pack-price {
-    font-weight: 650;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .currency {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    align-items: center;
-    margin-top: 1.1rem !important;
+    margin-top: 1.25rem !important;
 }
 
 .currency legend {
-    float: left;
-    margin-right: .35rem;
-    font-size: .9375rem;
-    color: rgba(255, 246, 224, .75);
-}
-
-.currency label span {
-    display: inline-block;
-    padding: .3rem .8rem;
-    border-radius: 999px;
+    margin-bottom: .45rem;
+    padding: 0;
     font-size: .875rem;
-    font-weight: 600;
-    box-shadow: inset 0 0 0 1px rgba(255, 246, 224, .3);
+    color: var(--muted);
+}
+
+/* The currency switch: a pill whose thumb slides to the chosen currency. */
+.segmented {
+    --i: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .24);
+}
+
+.segmented::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / var(--n, 3));
+    border-radius: 999px;
+    background: var(--ivory);
+    transform: translateX(calc(var(--i) * 100%));
+    transition: transform .4s var(--spring);
+}
+
+.segmented:has(label:nth-child(2) input:checked) {
+    --i: 1;
+}
+
+.segmented:has(label:nth-child(3) input:checked) {
+    --i: 2;
+}
+
+.segmented label {
+    position: relative;
+    display: grid;
+}
+
+.segmented span {
+    padding: .5rem 0;
+    font-size: .875rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
     cursor: pointer;
+    transition: color .25s ease;
 }
 
-.currency label:hover span {
-    box-shadow: inset 0 0 0 1px var(--gold);
-}
-
-.currency input:checked + span {
+.segmented input:checked + span {
     color: var(--ink);
-    background: var(--gold);
-    box-shadow: none;
 }
 
-.currency input:focus-visible + span {
-    outline: 3px solid var(--gold);
-    outline-offset: 2px;
+.segmented input:focus-visible + span {
+    outline: 2px solid var(--ivory);
+    outline-offset: 3px;
+    border-radius: 999px;
 }
 
 .buy {
     width: 100%;
     margin-top: 1.25rem;
-    padding: .85rem 1.25rem;
+    padding: .95rem 1.25rem;
     border: 0;
-    border-radius: 12px;
-    font: 600 1.0625rem var(--font-body);
+    border-radius: 999px;
+    font: 700 1.0625rem var(--font);
     color: var(--ink);
-    background: var(--cream);
+    background: var(--ivory);
     cursor: pointer;
+    transition: transform .25s var(--spring), background .2s ease, opacity .2s ease;
 }
 
 .buy:hover:not(:disabled) {
     background: #fff;
+    transform: translateY(-2px);
+}
+
+.buy:active:not(:disabled) {
+    transform: scale(.98);
 }
 
 .buy:disabled {
-    opacity: .5;
+    opacity: .4;
     cursor: not-allowed;
 }
 
 .cashier-note {
-    margin: .6rem 0 0;
+    margin: .7rem 0 0;
     font-size: .8125rem;
-    color: rgba(255, 246, 224, .65);
+    color: var(--muted);
     text-align: center;
 }
 
-/* ---------- Back office (settings) ---------- */
-
-.back-office {
-    max-width: 36rem;
-    margin: 0 auto;
-    padding: 0 1.25rem 4rem;
+.cashier code {
+    font-size: .875em;
 }
 
-.back-office h1 {
-    margin: 0 0 .5rem;
-    font-family: var(--font-sign);
-    font-size: 1.75rem;
-    font-weight: normal;
-}
+/* ---------- Phones ---------- */
 
-.lead {
-    margin: 0 0 1.5rem;
-    color: rgba(255, 246, 224, .82);
-}
+@media (max-width: 30rem) {
+    .machine {
+        padding: 1rem;
+        border-radius: 24px;
+    }
 
-.receipt {
-    display: grid;
-    gap: .5rem;
-    margin: 1.25rem 0;
-    padding: 1rem 1.1rem;
-    border-radius: 12px;
-    background: rgba(27, 10, 16, .55);
-}
+    .machine-top {
+        flex-wrap: nowrap;
+        gap: .5rem;
+    }
 
-.receipt div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: .25rem 1rem;
-}
+    .machine-top h1 {
+        font-size: 1.25rem;
+        white-space: nowrap;
+    }
 
-.receipt dt {
-    color: rgba(255, 246, 224, .7);
-}
+    .machine-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .75rem;
+    }
 
-.receipt dd {
-    margin: 0;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.settings-form {
-    display: grid;
-    gap: .5rem;
-}
-
-.settings-form label {
-    font-weight: 600;
-}
-
-.settings-form input {
-    padding: .75rem .9rem;
-    border: 0;
-    border-radius: 10px;
-    font: inherit;
-    color: var(--ink);
-    background: var(--cream);
-}
-
-.settings-form .buy {
-    margin-top: .5rem;
-}
-
-.link {
-    display: inline-block;
-    margin-top: 1.25rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .machine.is-win .bulbs-chase,
-    .reel.is-hit .cell:nth-child(2) .glyph,
-    .verdict.is-new,
-    .gain {
-        animation: none;
+    .verdict {
+        flex: none;
+        text-align: center;
     }
 
     .spin {
-        transition: none;
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
     }
 }

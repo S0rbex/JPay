@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Vyshnia Casino</title>
-    <meta name="theme-color" content="#7A0C24">
+    <meta name="theme-color" content="#0E3B31">
     <link rel="stylesheet" th:href="@{/css/casino.css}">
 </head>
 <body>
@@ -15,16 +15,15 @@
     <a th:href="${jpayUrl} + '/payments'" href="http://localhost:8080/payments">See payments in JPay</a>
 </div>
 
-<!--/* One reel symbol, drawn in static/img/symbols.svg: cherry, lemon, bell, star, diamond, seven. */-->
-<svg th:fragment="glyph(id)" class="glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use
-        th:href="@{/img/symbols.svg} + '#' + ${id}" href="/img/symbols.svg#cherry"></use></svg>
+<!--/* One reel symbol from static/img/symbols/: gpu, aws, go, rust, kubernetes, docker, java, linux, deploy. */-->
+<img th:fragment="glyph(id)" class="glyph" th:src="@{/img/symbols/{id}.svg(id=${id})}" src="/img/symbols/go.svg"
+     alt="" draggable="false">
 
 <header th:fragment="marquee(name)" class="marquee">
     <a class="marquee-name" th:href="@{/}">
-        <span class="marquee-cherry"><svg th:replace="~{fragments :: glyph('cherry')}"></svg></span>
+        <img class="marquee-cherry" th:src="@{/img/cherry.svg}" src="/img/cherry.svg" alt="">
         <span th:text="${name}">Vyshnia Casino</span>
     </a>
-    <p class="marquee-tagline">The cherry is lucky here.</p>
 </header>
 </body>
 </html>
