@@ -61,7 +61,8 @@ API `POST /api/v1/payments` лишився лише для адміністра�
   `@AuditAction(recordArguments = false)` на `pay` не пише аргументи в аудит. Після помилки форми номер і CVC
   не повертаються в HTML. `CheckoutFlowIT.theFullCardNumberIsNeverStoredOrAudited` перевіряє, що номера немає
   в `audit_log`, `checkout_sessions`, `payment_attempts`.
-- `/pay/**` відкритий без входу; `POST /payments/*/refund`, `/merchants/*/api-key` — лише ADMIN
+- `/pay/**` відкритий без входу; refund (`POST /admin/payments/*/refund`) і API-ключі
+  (`/admin/merchants/*/api-key`) — в адмінці, лише ADMIN
   (URL-правило + `@PreAuthorize`).
 - **Посилання на оплату для браузера.** Мерчант у Docker кличе JPay за внутрішньою адресою `http://app:8080`, яку
   браузер не відкриє. Тому посилання `/pay/…` будується від `jpay.public-url` (`JPAY_PUBLIC_URL`, напр.
