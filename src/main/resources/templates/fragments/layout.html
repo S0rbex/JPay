@@ -24,8 +24,8 @@
            th:classappend="${active == 'payments'} ? 'active'"
            th:attr="aria-current=${active == 'payments'} ? 'page' : null">Payments</a>
         <a th:href="@{/merchants}"
-           th:classappend="${active == 'merchants' or active == 'new-merchant'} ? 'active'"
-           th:attr="aria-current=${active == 'merchants' or active == 'new-merchant'} ? 'page' : null">Merchants</a>
+           th:classappend="${active == 'merchants'} ? 'active'"
+           th:attr="aria-current=${active == 'merchants'} ? 'page' : null">Merchants</a>
         <a th:href="@{/documents}"
            th:classappend="${active == 'documents'} ? 'active'"
            th:attr="aria-current=${active == 'documents'} ? 'page' : null">Documents</a>

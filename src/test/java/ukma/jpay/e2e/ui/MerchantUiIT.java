@@ -89,7 +89,7 @@ class MerchantUiIT {
 
         // name, email and providers; the currency is a choice, so it can't be invalid
         assertThat(form.errors()).hasCount(3);
-        assertThat(page).hasURL(baseUrl() + "/merchants");
+        assertThat(page).hasURL(baseUrl() + "/admin/merchants");
     }
 
     @Test
@@ -99,7 +99,7 @@ class MerchantUiIT {
         assertThat(list.heading()).hasText("Merchants");
         assertThat(list.newMerchantButton()).hasCount(0);
 
-        list.openUrl("/merchants/new");
+        list.openUrl("/admin/merchants/new");
 
         assertThat(list.heading()).containsText("403");
     }

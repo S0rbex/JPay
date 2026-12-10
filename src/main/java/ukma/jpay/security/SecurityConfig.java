@@ -193,12 +193,9 @@ public class SecurityConfig {
                         .requestMatchers("/password/change").permitAll()
                         // The admin panel: every page and form under /admin. Its controllers check again.
                         .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/merchants/new").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/merchants").hasRole("ADMIN")
                         // Payments come from buyers on the checkout page. Any staff member resolves one stuck at
                         // its provider (/payments/*/resolve); refunds are for administrators.
                         .requestMatchers(HttpMethod.POST, "/payments/*/refund").hasRole("ADMIN")
-                        .requestMatchers("/merchants/*/api-key").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

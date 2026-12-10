@@ -164,7 +164,7 @@
             <h2>Add a merchant first</h2>
             <p sec:authorize="hasRole('ADMIN')">Every payment belongs to a merchant and goes to one of its providers.</p>
             <p sec:authorize="!hasRole('ADMIN')">Every payment belongs to a merchant. Ask an administrator to add one.</p>
-            <a class="btn" th:href="@{/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
+            <a class="btn" th:href="@{/admin/merchants/new}" sec:authorize="hasRole('ADMIN')">New merchant</a>
         </th:block>
     </div>
 </main>

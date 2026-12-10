@@ -145,8 +145,9 @@ class RoleAccessIT {
     @Test
     void webPagesFollowTheSameRoles() throws Exception {
         mockMvc.perform(get("/merchants").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
-        mockMvc.perform(get("/merchants/new").with(user("operator").roles("OPERATOR")))
+        mockMvc.perform(get("/admin/merchants/new").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/merchants/new").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mockMvc.perform(get("/payments").with(user("operator").roles("OPERATOR"))).andExpect(status().isOk());
         mockMvc.perform(get("/payments/{id}", paymentId).with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk());
@@ -157,7 +158,7 @@ class RoleAccessIT {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/payments/{id}/refund", paymentId).with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(status().is3xxRedirection());
-        mockMvc.perform(post("/merchants/{id}/api-key", merchantId).with(user("operator").roles("OPERATOR"))
+        mockMvc.perform(post("/admin/merchants/{id}/api-key", merchantId).with(user("operator").roles("OPERATOR"))
                         .with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/pay/{token}", "cs_unknown")).andExpect(status().isNotFound());

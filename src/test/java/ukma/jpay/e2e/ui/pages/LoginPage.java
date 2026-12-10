@@ -21,14 +21,16 @@ public class LoginPage {
 
     /**
      * Signs in and waits for the landing page: the admin panel for administrators, Payments for operators.
-     * Then opens Merchants.
+     * Then opens Merchants where that person works with them: the admin panel's for administrators, the
+     * read-only list for operators.
      */
     public MerchantListPage loginAs(String username, String password) {
         page.locator("input[name=username]").fill(username);
         page.locator("input[name=password]").fill(password);
         page.locator("main button[type=submit]").click();
         page.waitForURL(Pattern.compile(Pattern.quote(baseUrl) + "/(admin|payments)$"));
-        page.navigate(baseUrl + "/merchants");
+        boolean admin = page.url().endsWith("/admin");
+        page.navigate(baseUrl + (admin ? "/admin/merchants" : "/merchants"));
         return new MerchantListPage(page, baseUrl);
     }
 }

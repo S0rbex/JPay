@@ -2730,6 +2730,16 @@ body.admin {
     padding: var(--space-6) 36px var(--space-8);
 }
 
+/* Row actions in admin tables (Edit, Delete …): right-aligned, on one line. */
+.row-actions {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
 /* Forms in the admin panel keep the 560 px form width (DESIGN.md 5), aligned with the page title. */
 .admin-narrow {
     width: 100%;
