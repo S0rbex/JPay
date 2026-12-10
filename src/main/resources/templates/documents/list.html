@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Documents')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('documents')}"></header>
+<main class="container stack">
+    <div class="page-title">
+        <div>
+            <h1>Documents</h1>
+            <p>Got a receipt, invoice or payment confirmation from a buyer or merchant? Upload a photo or scan of it.
+                The AI reads the total, date, shop and card, so you can check them against the payment.</p>
+        </div>
+    </div>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="alert alert-warning" role="status" th:unless="${modelConfigured}">AI reading is off on this server
+        (no model key is set). Uploads are still listed, but you'll need to read each document yourself.</p>
+
+    <!--/* One file at a time; the button says "Reading…" while the model works, which can take a few seconds. */-->
+    <form class="card upload-card" th:action="@{/documents}" method="post" enctype="multipart/form-data"
+          data-busy="Reading…">
+        <div class="field">
+            <label for="document-file">Image of the document</label>
+            <input class="input-file" id="document-file" name="file" type="file" required
+                   accept="image/jpeg,image/png,image/gif,image/webp"
+                   th:attr="data-max-bytes=${maxBytes},data-too-large='This file is over ' + ${maxSize} + '. Crop the photo or take a smaller one.'">
+            <span class="hint" th:text="'JPEG, PNG, GIF or WebP, up to ' + ${maxSize} + '. JPay keeps what was read from the image, not the image itself.'">JPEG, PNG, GIF or WebP, up to 5 MB.</span>
+        </div>
+        <button type="submit" class="btn">Read document</button>
+    </form>
+
+    <section class="card" aria-labelledby="history-title" th:unless="${#lists.isEmpty(documents)}">
+        <h2 id="history-title" class="card-heading">Uploaded documents</h2>
+        <div class="table-wrap">
+            <table class="table table-documents">
+                <thead>
+                <tr>
+                    <th scope="col">Document</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col">Shop or company</th>
+                    <th scope="col">Uploaded</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="document : ${documents}" th:with="result=${document.result}">
+                    <td>
+                        <a class="row-link document-name" th:href="@{/documents/{id}(id=${document.id})}"
+                           th:text="${document.fileName}">receipt.png</a>
+                        <span class="document-type" th:classappend="${document.status.name() == 'FALLBACK'} ? 'is-unread'"
+                              th:text="${document.status.name() == 'FALLBACK'} ? 'Not read: check it yourself' : ${typeLabels.get(result.documentType)}">Receipt</span>
+                    </td>
+                    <td class="num">
+                        <th:block th:if="${result.totalAmount != null}"><span
+                                th:replace="~{fragments/ui :: money(${result.totalAmount}, ${result.currency ?: ''})}"></span></th:block>
+                        <span class="muted" th:if="${result.totalAmount == null}">—</span>
+                    </td>
+                    <td th:text="${result.merchantName ?: '—'}" th:classappend="${result.merchantName == null} ? 'muted'">Kyiv Coffee Roasters</td>
+                    <td class="time">
+                        <span th:text="${document.uploadedBy}">operator</span>,
+                        <time th:with="iso=${@ui.isoTime(document.createdAt)}" th:datetime="${iso}" th:title="${iso}"
+                              th:text="${@ui.time(document.createdAt)}">2026-12-10 11:20</time>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav class="table-footer pager" aria-label="Pages of documents" th:if="${history.totalPages > 1}">
+            <a class="btn btn-ghost btn-sm" th:if="${history.hasPrevious()}"
+               th:href="@{/documents(page=${history.number - 1})}">Newer</a>
+            <span th:text="'Page ' + ${history.number + 1} + ' of ' + ${history.totalPages}">Page 1 of 3</span>
+            <a class="btn btn-ghost btn-sm" th:if="${history.hasNext()}"
+               th:href="@{/documents(page=${history.number + 1})}">Older</a>
+        </nav>
+        <div class="table-footer" th:unless="${history.totalPages > 1}"
+             th:text="${history.totalElements} + (${history.totalElements == 1} ? ' document' : ' documents')">3 documents</div>
+    </section>
+
+    <div class="card empty" th:if="${#lists.isEmpty(documents) and history.number == 0}">
+        <h2>No documents yet</h2>
+        <p>Each document you upload is listed here with what the AI read from it.</p>
+    </div>
+    <div class="card empty" th:if="${#lists.isEmpty(documents) and history.number > 0}">
+        <h2>No more documents</h2>
+        <a class="btn btn-secondary" th:href="@{/documents}">Back to the newest</a>
+    </div>
+</main>
+<script th:src="@{/js/upload.js}" src="/js/upload.js" defer></script>
+</body>
+</html>

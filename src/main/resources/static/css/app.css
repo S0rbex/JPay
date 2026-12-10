@@ -2592,3 +2592,108 @@ fieldset.field {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
 }
+
+/* ---------- Documents ---------- */
+/* Upload: the file field and its button on one line, the button lined up with the field, not the hint */
+.upload-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5);
+}
+
+.upload-card .field {
+    flex: 1 1 320px;
+}
+
+.input-file {
+    max-width: 100%;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--fs-sm);
+}
+
+.input-file::file-selector-button {
+    height: 36px;
+    margin-right: var(--space-3);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--ease);
+}
+
+.input-file::file-selector-button:hover {
+    border-color: var(--text);
+}
+
+.input-file:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.card-heading {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    font-size: var(--fs-md);
+}
+
+/* History: the file name is the row's link, stretched over the row like the payments table */
+.table-documents tbody tr {
+    position: relative;
+    cursor: pointer;
+}
+
+.table-documents tbody tr:has(.row-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.document-name {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.document-type {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+}
+
+.document-type.is-unread {
+    color: var(--warning-text);
+    font-weight: 500;
+}
+
+.table-documents .time {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* A document without a total is titled with words (its type or file name), a size smaller than an amount */
+.payment-amount.is-text {
+    font-size: var(--fs-2xl);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.document-summary {
+    max-width: 62ch;
+    margin-bottom: var(--space-5);
+    font-size: var(--fs-md);
+}

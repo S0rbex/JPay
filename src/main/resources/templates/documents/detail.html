@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('documents')}"></header>
+<main class="container stack document-page">
+    <a class="back-link" th:href="@{/documents}">Documents</a>
+
+    <!--/* Hero: the total when the AI found one (that's what staff compare with a payment), otherwise what the
+            document is, or for an unread one just its file name. */-->
+    <section class="payment-hero" aria-labelledby="document-title"
+             th:with="hasTotal=${read and result.totalAmount != null}">
+        <div class="payment-headline">
+            <h1 id="document-title" class="payment-amount" th:classappend="${hasTotal} ? '' : 'is-text'">
+                <th:block th:if="${hasTotal}">
+                    <span class="payment-amount-value" th:text="${@ui.amount(result.totalAmount)}">1 250.00</span>
+                    <span class="payment-amount-code" th:text="${result.currency}">UAH</span>
+                </th:block>
+                <th:block th:unless="${hasTotal}" th:text="${read} ? ${typeLabel} : ${document.fileName}">Receipt</th:block>
+            </h1>
+            <span class="pill" th:classappend="${read} ? 'pill-succeeded' : 'pill-failed'"
+                  th:text="${read} ? 'Read by AI' : 'Not read'">Read by AI</span>
+        </div>
+        <p class="payment-meta">
+            <th:block th:if="${hasTotal}"><strong th:text="${typeLabel}">Receipt</strong>, </th:block><th:block
+                th:if="${read}"><th:block th:text="${document.fileName}">receipt.png</th:block>. </th:block>Uploaded by
+            <strong th:text="${document.uploadedBy}">operator</strong>
+            <time th:with="iso=${@ui.isoTime(document.createdAt)}" th:datetime="${iso}" th:title="${iso}"
+                  th:text="${@ui.time(document.createdAt)}">2026-12-10 11:20</time>.
+        </p>
+    </section>
+
+    <p class="alert alert-warning" role="status" th:unless="${read}">The AI couldn't read this file, so check the
+        document yourself.<th:block th:if="${document.errorMessage}"> Reason: <th:block
+            th:text="${document.errorMessage}">timeout</th:block></th:block></p>
+
+    <section class="card payment-section" aria-labelledby="read-title" th:if="${read}">
+        <h2 id="read-title">What the AI read</h2>
+        <p class="document-summary" th:text="${result.summary}">Card payment for two coffees at Kyiv Coffee Roasters.</p>
+        <dl class="facts">
+            <div>
+                <dt>Total</dt>
+                <dd th:if="${result.totalAmount != null}"
+                    th:text="${@ui.amount(result.totalAmount)} + ' ' + ${result.currency ?: ''}">1 250.00 UAH</dd>
+                <dd class="muted" th:unless="${result.totalAmount != null}">Not on the document</dd>
+            </div>
+            <div>
+                <dt>Shop or company</dt>
+                <dd th:text="${result.merchantName ?: 'Not on the document'}"
+                    th:classappend="${result.merchantName == null} ? 'muted'">Kyiv Coffee Roasters</dd>
+            </div>
+            <div>
+                <dt>Date</dt>
+                <dd th:text="${result.transactionDate != null} ? ${#strings.replace(result.transactionDate, 'T', ' ')} : 'Not on the document'"
+                    th:classappend="${result.transactionDate == null} ? 'muted'">2026-12-05 14:32</dd>
+            </div>
+            <div>
+                <dt>Paid with</dt>
+                <dd th:text="${result.paymentMethod ?: 'Not on the document'}"
+                    th:classappend="${result.paymentMethod == null} ? 'muted'">Visa card ending 4242</dd>
+            </div>
+            <div>
+                <dt>How sure the AI is</dt>
+                <dd th:text="${confidence}">High, 92%</dd>
+            </div>
+        </dl>
+        <p class="section-note">The AI can misread a blurry or cut-off photo. Before acting on a number, check it on
+            the document itself.</p>
+    </section>
+
+    <section class="card payment-section" aria-labelledby="file-title">
+        <h2 id="file-title">File</h2>
+        <dl class="facts">
+            <div>
+                <dt>Name</dt>
+                <dd th:text="${document.fileName}">receipt.png</dd>
+            </div>
+            <div>
+                <dt>Format and size</dt>
+                <dd th:text="${document.contentType} + ', ' + ${fileSize}">image/png, 340 KB</dd>
+            </div>
+            <div th:if="${read}">
+                <dt>Read by</dt>
+                <dd th:text="${document.model}">claude-opus-5-5</dd>
+            </div>
+            <div th:if="${read}">
+                <dt>Took</dt>
+                <dd th:text="${document.processingTimeMs < 1000} ? ${document.processingTimeMs} + ' ms' : ${#numbers.formatDecimal(document.processingTimeMs / 1000.0, 1, 1)} + ' s'">4.2 s</dd>
+            </div>
+        </dl>
+    </section>
+</main>
+</body>
+</html>

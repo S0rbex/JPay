@@ -117,6 +117,11 @@ public class ImageAnalysisService {
         return toView(saved);
     }
 
+    /** False when no model key is set: uploads are then recorded with the fallback result, without the model. */
+    public boolean modelConfigured() {
+        return modelConfigured;
+    }
+
     public Page<ImageAnalysis> history(AnalysisStatus status, String contentType, int page, int size) {
         PageRequest request = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
