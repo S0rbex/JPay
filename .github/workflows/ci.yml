@@ -32,6 +32,14 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # MerchantUiIT drives a real Chromium through Playwright; a fresh runner lacks the browser's system libraries.
+      - name: Install Chromium for Playwright
+        run: >-
+          ./mvnw -B --no-transfer-progress exec:java -e
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.classpathScope=test
+          -Dexec.args="install --with-deps chromium"
+
       - name: Build, unit and integration tests
         run: ./mvnw -B --no-transfer-progress verify
 
