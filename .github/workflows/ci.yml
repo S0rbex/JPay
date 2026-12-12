@@ -18,7 +18,8 @@ concurrency:
 jobs:
   jpay:
     name: JPay — build, tests, coverage
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is 26.04, which Playwright 1.55 (MerchantUiIT) does not support yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
