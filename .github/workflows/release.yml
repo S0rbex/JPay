@@ -1,0 +1,130 @@
+name: Release
+
+# Started by hand: Actions → Release → Run workflow, then enter the version (for example 1.0.0).
+# Runs the whole CI, publishes both Docker images to GitHub Container Registry
+# and creates the git tag v<version> with a GitHub Release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, for example 1.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Two releases never run at the same time; a second one waits for the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # The input goes through env, never straight into the script, so it can't inject shell commands.
+      - name: Validate version and branch
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must look like 1.0.0, got '$VERSION'" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Releases are made from main only, this run is on $GITHUB_REF" >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "Tag v$VERSION already exists" >&2
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish images and the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: ci
+    permissions:
+      contents: write   # the tag and the GitHub Release
+      packages: write   # push to ghcr.io
+
+    env:
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # Registry paths must be lowercase, and the owner (S0rbex) is not.
+      - name: Image names
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "JPAY_IMAGE=ghcr.io/$owner/jpay" >> "$GITHUB_ENV"
+          echo "CASINO_IMAGE=ghcr.io/$owner/jpay-casino" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the JPay image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.JPAY_IMAGE }}:${{ env.VERSION }}
+            ${{ env.JPAY_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=jpay
+          cache-to: type=gha,mode=max,scope=jpay
+
+      - name: Build and push the casino image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./casino
+          push: true
+          tags: |
+            ${{ env.CASINO_IMAGE }}:${{ env.VERSION }}
+            ${{ env.CASINO_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=casino
+          cache-to: type=gha,mode=max,scope=casino
+
+      # gh creates the tag v<version> on the tested commit and lists the merged PRs since the last release.
+      - name: Create the tag and the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "JPay v$VERSION" \
+            --generate-notes \
+            --notes "Docker images:
+          - \`$JPAY_IMAGE:$VERSION\`
+          - \`$CASINO_IMAGE:$VERSION\`"

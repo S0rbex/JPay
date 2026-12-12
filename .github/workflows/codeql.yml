@@ -1,0 +1,37 @@
+name: CodeQL
+
+# Static security analysis of the Java code (SQL injection, unsafe deserialization, XSS in templates, ...).
+# Results appear under Security → Code scanning. Free for public repositories; a private one needs
+# GitHub Advanced Security.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # build-mode none reads the sources directly, so it doesn't depend on the JDK 25 build.
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: none
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
