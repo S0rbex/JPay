@@ -20,13 +20,13 @@ class RouteMapTest {
         RouteMap map = RouteMap.of(List.of(merchant("Deep Stack Casino"), merchant("Demo Books")),
                 List.of(STRIPE, LIQPAY));
 
-        assertThat(map.width()).isEqualTo(572);
+        assertThat(map.width()).isEqualTo(604);
         assertThat(map.height()).isEqualTo(192);
         assertThat(map.hub().y()).isEqualTo(96);
         assertThat(map.merchants()).extracting(RouteMap.MerchantNode::y).containsExactly(60, 132);
         assertThat(map.providers()).extracting(RouteMap.ProviderNode::y).containsExactly(60, 132);
-        assertThat(map.merchants().getFirst().wire()).isEqualTo("M160 60 H170 C194 60 188 96 212 96 H216");
-        assertThat(map.providers().getLast().wire()).isEqualTo("M284 96 H296 C326 96 316 132 346 132 H352");
+        assertThat(map.merchants().getFirst().wire()).isEqualTo("M196 60 H202 C226 60 220 96 244 96 H248");
+        assertThat(map.providers().getLast().wire()).isEqualTo("M316 96 H328 C358 96 348 132 378 132 H384");
         assertThat(map.providers()).extracting(RouteMap.ProviderNode::rank).containsExactly(1, 2);
         assertThat(map.hiddenMerchants()).isZero();
     }

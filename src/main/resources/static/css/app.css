@@ -3276,7 +3276,7 @@ body.admin {
 .route-map {
     display: block;
     width: 100%;
-    max-width: 640px;
+    max-width: 672px;
     height: auto;
     padding: var(--space-2) var(--space-4) var(--space-4);
     overflow: visible;
@@ -3295,6 +3295,15 @@ body.admin {
 .route-map .r-meta {
     fill: var(--muted);
     font-size: 12.5px;
+}
+
+/* A halo in the card's colour, so a very wide merchant name interrupts its wire instead of running into it. */
+.route-map .route-merchant .r-name,
+.route-map .route-merchant .r-meta {
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 6px;
+    stroke-linejoin: round;
 }
 
 .route-map .r-warn {
@@ -3446,5 +3455,5 @@ body.admin {
     .table-admin-merchants { min-width: 900px; }
     .table-providers { min-width: 720px; }
     .table-changes { min-width: 480px; }
-    .route-map { min-width: 540px; }
+    .route-map { min-width: 570px; }
 }

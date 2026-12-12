@@ -16,12 +16,17 @@ import java.util.List;
 public record RouteMap(int width, int height, Hub hub, List<MerchantNode> merchants, int hiddenMerchants, int moreY,
                        List<ProviderNode> providers) {
 
-    static final int WIDTH = 572;
+    static final int WIDTH = 604;
     static final int ROW = 72;
     static final int PAD = 24;
     static final int MAX_MERCHANTS = 6;
-    private static final int HUB_X = 250;
+    private static final int HUB_X = 282;
     private static final int HUB_RADIUS = 34;
+    /**
+     * Where the merchants' wires start. Their labels start at x = 48, so a name has about 145 units: enough for the
+     * 18 characters the template allows ("Mountain Warehouse" is 141 wide).
+     */
+    private static final int WIRE_X = 196;
 
     /** The "J" node in the middle. */
     public record Hub(int x, int y, int r) {
@@ -49,7 +54,7 @@ public record RouteMap(int width, int height, Hub hub, List<MerchantNode> mercha
             Merchant merchant = shown.get(i);
             int y = leftStart + i * ROW + ROW / 2;
             merchantNodes.add(new MerchantNode(merchant.name(), merchant.defaultCurrency(), merchant.providerIds(), y,
-                    "M160 %d H170 C194 %d 188 %d 212 %d H216".formatted(y, y, hubY, hubY)));
+                    "M%d %d H202 C226 %d 220 %d 244 %d H248".formatted(WIRE_X, y, y, hubY, hubY)));
         }
         int moreY = hidden > 0 ? leftStart + shown.size() * ROW + ROW / 2 : 0;
 
@@ -59,7 +64,7 @@ public record RouteMap(int width, int height, Hub hub, List<MerchantNode> mercha
             PaymentProvider provider = providers.get(i);
             int y = rightStart + i * ROW + ROW / 2;
             providerNodes.add(new ProviderNode(provider.id(), provider.name(), i + 1, y,
-                    "M284 %d H296 C326 %d 316 %d 346 %d H352".formatted(hubY, hubY, y, y)));
+                    "M316 %d H328 C358 %d 348 %d 378 %d H384".formatted(hubY, hubY, y, y)));
         }
         return new RouteMap(WIDTH, height, new Hub(HUB_X, hubY, HUB_RADIUS), List.copyOf(merchantNodes), hidden,
                 moreY, List.copyOf(providerNodes));

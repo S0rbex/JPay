@@ -45,7 +45,8 @@
                                    + ${#strings.listJoin(routeMap.providers.![name], ', ')} + '.'">2 merchants send payments to JPay,
                         which tries the providers in this order: Stripe, LiqPay.</desc>
 
-                    <g th:each="node : ${routeMap.merchants}" th:classappend="'tone-' + ${@ui.tone(node.name)}">
+                    <g class="route-merchant" th:each="node : ${routeMap.merchants}"
+                       th:classappend="'tone-' + ${@ui.tone(node.name)}">
                         <path class="wire wire-in" th:attr="d=${node.wire}"/>
                         <rect class="avatar-plate" x="8" width="30" height="30" rx="7" th:attr="y=${node.y - 15}"/>
                         <text class="av" x="23" text-anchor="middle" th:attr="y=${node.y + 4}"
@@ -69,19 +70,19 @@
                        th:with="logo=${@ui.providerLogo(node.id)}, wordmark=${@ui.providerLogoIsWordmark(node.id)},
                                 h=${health.get(node.id)}">
                         <path class="wire" th:attr="d=${node.wire}"/>
-                        <rect class="plate" x="352" width="96" height="40" rx="8" th:attr="y=${node.y - 20}"/>
-                        <image th:if="${logo != null and wordmark}" x="362" width="76" height="24"
+                        <rect class="plate" x="384" width="96" height="40" rx="8" th:attr="y=${node.y - 20}"/>
+                        <image th:if="${logo != null and wordmark}" x="394" width="76" height="24"
                                th:attr="href=@{${logo}}, y=${node.y - 12}"/>
                         <th:block th:if="${logo == null or !wordmark}">
-                            <image th:if="${logo != null}" x="362" width="24" height="24" th:attr="href=@{${logo}}, y=${node.y - 12}"/>
-                            <text class="r-name plate-name" x="394" th:attr="y=${node.y + 5}"
+                            <image th:if="${logo != null}" x="394" width="24" height="24" th:attr="href=@{${logo}}, y=${node.y - 12}"/>
+                            <text class="r-name plate-name" x="426" th:attr="y=${node.y + 5}"
                                   th:text="${#strings.abbreviate(node.name, 8)}">Stripe</text>
                         </th:block>
-                        <text class="r-name" x="460" th:attr="y=${node.y - 8}"
+                        <text class="r-name" x="492" th:attr="y=${node.y - 8}"
                               th:text="${@ui.ordinal(node.rank)} + ' choice'">1st choice</text>
-                        <text class="r-meta" x="460" th:attr="y=${node.y + 9}"
+                        <text class="r-meta" x="492" th:attr="y=${node.y + 9}"
                               th:text="${#strings.listJoin(currencies.get(node.id), ', ')}">EUR, USD</text>
-                        <text x="460" th:attr="y=${node.y + 26}"
+                        <text x="492" th:attr="y=${node.y + 26}"
                               th:classappend="${h != null and h.failed > 0} ? 'r-warn' : 'r-meta'"
                               th:text="${h == null} ? 'Not checked yet'
                                      : (${h.attempts == 0} ? 'No attempts'
