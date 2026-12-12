@@ -1,0 +1,19 @@
+JPay
+Copyright 2026 Rodion Shapoval and Vitalii Martynyshyn
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party assets under their own terms:
+
+- Sora and Onest fonts (src/main/resources/static/fonts), SIL Open Font License 1.1.
+  Copyright The Sora Project Authors and The Onest Project Authors.
+- Bungee font (casino/src/main/resources/static/fonts), SIL Open Font License 1.1.
+  Copyright 2023 The Bungee Project Authors. See OFL-Bungee.txt in that folder.
+- Slot symbols of the demo casino (casino/src/main/resources/static/img/symbols).
+  The Go gopher was designed by Renée French (CC BY). Tux is by Larry Ewing, made
+  with The GIMP. Ferris is by Karen Rustad Tölva (CC0). See CREDITS.md in that folder.
+
+Stripe, LiqPay, Docker, AWS, Kubernetes, Java and other names and logos are
+trademarks of their owners. They are used here only to identify those products,
+and no affiliation or endorsement is implied. The Apache License does not grant
+permission to use them.
