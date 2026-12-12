@@ -33,12 +33,18 @@ jobs:
           cache: maven
 
       # MerchantUiIT drives a real Chromium through Playwright; a fresh runner lacks the browser's system libraries.
+      # On failure the last lines become an annotation, shown on the run page and in the PR checks.
       - name: Install Chromium for Playwright
-        run: >-
-          ./mvnw -B --no-transfer-progress exec:java -e
-          -Dexec.mainClass=com.microsoft.playwright.CLI
-          -Dexec.classpathScope=test
-          -Dexec.args="install --with-deps chromium"
+        run: |
+          set -o pipefail
+          if ! ./mvnw -B --no-transfer-progress exec:java -e \
+              -Dexec.mainClass=com.microsoft.playwright.CLI \
+              -Dexec.classpathScope=test \
+              -Dexec.args="install --with-deps chromium" 2>&1 | tee playwright-install.log; then
+            msg=$(tail -n 40 playwright-install.log | awk '{ gsub(/%/, "%25"); gsub(/\r/, ""); printf "%s%%0A", $0 }')
+            echo "::error title=Playwright install failed::$msg"
+            exit 1
+          fi
 
       - name: Build, unit and integration tests
         run: ./mvnw -B --no-transfer-progress verify
