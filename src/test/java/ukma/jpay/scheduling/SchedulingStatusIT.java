@@ -61,7 +61,8 @@ class SchedulingStatusIT {
     @Test
     void latestHealthIsTheNewestSnapshotOfEachProvider() {
         String provider = "health-" + UUID.randomUUID().toString().substring(0, 8);
-        OffsetDateTime older = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(30);
+        // PostgreSQL keeps microseconds and rounds the rest; Linux clocks give nanoseconds, so start at whole micros.
+        OffsetDateTime older = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS).minusMinutes(30);
         OffsetDateTime newer = older.plusMinutes(15);
         insertSnapshot(provider, 10, 4, older);
         insertSnapshot(provider, 42, 2, newer);

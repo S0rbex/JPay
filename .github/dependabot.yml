@@ -1,0 +1,24 @@
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directories: ["/", "/casino"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns: ["org.springframework*"]
+      everything-else:
+        patterns: ["*"]
+        exclude-patterns: ["org.springframework*"]
+
+  - package-ecosystem: docker
+    directories: ["/", "/casino"]
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

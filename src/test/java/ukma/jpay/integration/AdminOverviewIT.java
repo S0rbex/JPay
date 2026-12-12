@@ -43,7 +43,9 @@ class AdminOverviewIT {
     void showsStuckPaymentsRoutesAndJobs() throws Exception {
         UUID merchantId = api.createMerchant(adminToken, "stripe");
         UUID paymentId = api.createPayment(adminToken, merchantId, "12.00", "USD", "overview-stuck");
-        jdbc.sql("UPDATE payments SET created_at = created_at - interval '2 hours' WHERE id = ?")
+        // The overview lists only the longest-waiting stuck payments, and other tests leave theirs 2 hours old
+        // in the shared database; 30 days puts this one first whatever order the test classes run in.
+        jdbc.sql("UPDATE payments SET created_at = created_at - interval '30 days' WHERE id = ?")
                 .param(paymentId).update();
 
         mockMvc.perform(get("/admin").with(admin()))
